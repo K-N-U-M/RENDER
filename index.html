@@ -542,6 +542,10 @@
       <button id="btnTurntable" title="Giro cinematográfico automático" class="btn">
         <span>⟳</span><span class="hide-lg">Girar</span>
       </button>
+
+      <button id="btnPhysics" title="Activar/desactivar motor de físicas (agarrar y lanzar objetos · tecla F)" class="btn">
+        <span>⚡</span><span class="hide-md">Físicas</span>
+      </button>
     </div>
 
     <div class="row">
@@ -1203,6 +1207,11 @@
       pop() { tone(320, 0.09, 'sine', 0.055, 580); },
       select() { tone(640, 0.055, 'triangle', 0.035, 720); },
       snap() { tone(240, 0.08, 'triangle', 0.06, 150); tone(480, 0.06, 'sine', 0.03, 520, 0.02); },
+      bounce(intensity = 0.5) {
+        const v = Math.min(0.08, Math.max(0.012, intensity * 0.015));
+        const f = 140 + Math.min(340, intensity * 45);
+        tone(f, 0.075, 'triangle', v, f * 0.55);
+      },
       delete() { tone(310, 0.11, 'sine', 0.05, 140); },
       undo() { tone(440, 0.08, 'sine', 0.04, 330); },
       sparkle() {
@@ -2466,6 +2475,7 @@ void main() {
     recordingReel: false,
     activeChallenge: null,
     adaptiveScale: 1.0,
+    physics: { enabled: false, gravity: -14.0, grabbedIdx: -1, grabPlaneDist: 5.0, grabVel: [0, 0, 0], lastMoveTime: 0 },
     undoStack: [],
     redoStack: []
   };
@@ -3122,6 +3132,165 @@ void main() {
   const elHudFps = document.getElementById('hudFps');
   const elStatusDot = document.getElementById('statusDot');
 
+  // =========================================================================
+  // 3D RIGID-BODY PHYSICS ENGINE (Gravity, Collisions, Grab & Throw)
+  // =========================================================================
+  function ensurePhysicsProps(o) {
+    if (!o.vel) o.vel = [0, 0, 0];
+    if (!o.angVel) o.angVel = [0, 0, 0];
+    if (!o.mass) o.mass = Math.max(0.4, Math.pow(computeBoundingRadius(o), 3) * 2.2);
+  }
+
+  let lastBounceSfxTime = 0;
+  function playBounceSfx(impactSpeed) {
+    const now = performance.now();
+    if (impactSpeed > 1.2 && now - lastBounceSfxTime > 45) {
+      lastBounceSfxTime = now;
+      SFX.bounce(impactSpeed);
+    }
+  }
+
+  function stepPhysics(dtSec) {
+    if (!state.physics.enabled || state.objects.length === 0) return;
+    const subSteps = 2;
+    const h = Math.min(dtSec, 0.04) / subSteps;
+    const g = state.physics.gravity;
+    const restitution = 0.56;
+    const objs = state.objects;
+    let anyMoving = state.physics.grabbedIdx >= 0;
+
+    for (const o of objs) ensurePhysicsProps(o);
+
+    for (let s = 0; s < subSteps; s++) {
+      // 1. Integrate velocities & positions
+      for (let i = 0; i < objs.length; i++) {
+        const o = objs[i];
+        if (i === state.physics.grabbedIdx) {
+          o.vel[0] = 0; o.vel[1] = 0; o.vel[2] = 0;
+          continue;
+        }
+        o.vel[1] += g * h;
+        o.pos[0] += o.vel[0] * h;
+        o.pos[1] += o.vel[1] * h;
+        o.pos[2] += o.vel[2] * h;
+
+        // Spin integration
+        if (o.type !== 0) {
+          o.rot[0] = ((o.rot[0] + o.angVel[0] * h * 57.3 + 180) % 360) - 180;
+          o.rot[1] = ((o.rot[1] + o.angVel[1] * h * 57.3 + 180) % 360) - 180;
+          o.rot[2] = ((o.rot[2] + o.angVel[2] * h * 57.3 + 180) % 360) - 180;
+        }
+
+        // Floor collision (y = 0)
+        const minY = computeFloorSnapY(o);
+        if (o.pos[1] < minY) {
+          o.pos[1] = minY;
+          if (o.vel[1] < 0) {
+            const impact = -o.vel[1];
+            if (impact > 0.65) {
+              o.vel[1] = impact * restitution;
+              playBounceSfx(impact);
+            } else {
+              o.vel[1] = 0;
+            }
+            // Floor friction
+            o.vel[0] *= 0.86;
+            o.vel[2] *= 0.86;
+            o.angVel[0] *= 0.82;
+            o.angVel[1] *= 0.82;
+            o.angVel[2] *= 0.82;
+          }
+        }
+
+        // Arena / Cornell Box bounds
+        const lim = state.sceneMode === 1 ? 2.25 : 4.4;
+        for (const ax of [0, 2]) {
+          const r = computeBoundingRadius(o) * 0.65;
+          if (o.pos[ax] < -lim + r) {
+            o.pos[ax] = -lim + r;
+            if (o.vel[ax] < 0) { playBounceSfx(-o.vel[ax]); o.vel[ax] = -o.vel[ax] * restitution; }
+          } else if (o.pos[ax] > lim - r) {
+            o.pos[ax] = lim - r;
+            if (o.vel[ax] > 0) { playBounceSfx(o.vel[ax]); o.vel[ax] = -o.vel[ax] * restitution; }
+          }
+        }
+        if (state.sceneMode === 1 && o.pos[1] > 3.8) {
+          o.pos[1] = 3.8;
+          if (o.vel[1] > 0) o.vel[1] = -o.vel[1] * restitution;
+        }
+
+        // Air damping
+        o.vel[0] *= 0.996; o.vel[1] *= 0.998; o.vel[2] *= 0.996;
+        o.angVel[0] *= 0.985; o.angVel[1] *= 0.985; o.angVel[2] *= 0.985;
+      }
+
+      // 2. Pairwise Object-to-Object Collisions
+      for (let i = 0; i < objs.length; i++) {
+        for (let j = i + 1; j < objs.length; j++) {
+          const a = objs[i], b = objs[j];
+          const ra = computeBoundingRadius(a) * 0.92;
+          const rb = computeBoundingRadius(b) * 0.92;
+          const dx = b.pos[0] - a.pos[0];
+          const dy = b.pos[1] - a.pos[1];
+          const dz = b.pos[2] - a.pos[2];
+          const distSq = dx * dx + dy * dy + dz * dz;
+          const minDist = ra + rb;
+          if (distSq >= minDist * minDist) continue;
+
+          const dist = Math.sqrt(distSq) || 0.001;
+          const nx = dx / dist, ny = dy / dist, nz = dz / dist;
+          const overlap = minDist - dist;
+
+          const invMa = (i === state.physics.grabbedIdx) ? 0 : (1 / a.mass);
+          const invMb = (j === state.physics.grabbedIdx) ? 0 : (1 / b.mass);
+          const invSum = invMa + invMb;
+          if (invSum <= 0) continue;
+
+          // Positional separation
+          const sep = overlap / invSum;
+          a.pos[0] -= nx * sep * invMa; a.pos[1] -= ny * sep * invMa; a.pos[2] -= nz * sep * invMa;
+          b.pos[0] += nx * sep * invMb; b.pos[1] += ny * sep * invMb; b.pos[2] += nz * sep * invMb;
+
+          // Relative velocity along normal
+          const rvx = b.vel[0] - a.vel[0];
+          const rvy = b.vel[1] - a.vel[1];
+          const rvz = b.vel[2] - a.vel[2];
+          const velAlongN = rvx * nx + rvy * ny + rvz * nz;
+
+          if (velAlongN < 0) {
+            const jImp = -(1 + restitution) * velAlongN / invSum;
+            a.vel[0] -= jImp * invMa * nx; a.vel[1] -= jImp * invMa * ny; a.vel[2] -= jImp * invMa * nz;
+            b.vel[0] += jImp * invMb * nx; b.vel[1] += jImp * invMb * ny; b.vel[2] += jImp * invMb * nz;
+
+            // Subtle spin on impact
+            const spin = Math.min(4.0, Math.abs(velAlongN) * 0.45);
+            a.angVel[0] += nz * spin; a.angVel[2] -= nx * spin;
+            b.angVel[0] -= nz * spin; b.angVel[2] += nx * spin;
+            playBounceSfx(-velAlongN);
+          }
+        }
+      }
+    }
+
+    // Check if any object is still moving (sleep threshold lets Path Tracer converge!)
+    for (let i = 0; i < objs.length; i++) {
+      const o = objs[i];
+      const spd = Math.hypot(o.vel[0], o.vel[1], o.vel[2]);
+      if (spd > 0.045) {
+        anyMoving = true;
+        break;
+      } else if (i !== state.physics.grabbedIdx) {
+        o.vel[0] = 0; o.vel[1] = 0; o.vel[2] = 0;
+        o.angVel[0] = 0; o.angVel[1] = 0; o.angVel[2] = 0;
+      }
+    }
+
+    if (anyMoving) {
+      state.dirtyScene = true;
+      resetAccum();
+    }
+  }
+
   function tick(now) {
     requestAnimationFrame(tick);
     const dt = Math.max(1, now - lastTime);
@@ -3129,6 +3298,9 @@ void main() {
     fpsSmooth = fpsSmooth * 0.88 + (1000 / dt) * 0.12;
 
     if (state.recordingReel || !gl) return;
+    if (state.physics.enabled && !state.paused) {
+      stepPhysics(dt * 0.001);
+    }
     drawOverlayGizmo();
 
     if (state.paused) {
@@ -3147,7 +3319,7 @@ void main() {
     }
     elStatusDot.className = 'dot dot-ok';
 
-    if (state.interacting) updateViewportSize();
+    if (state.interacting || (state.physics.enabled && state.dirtyScene)) updateViewportSize();
     stepPathTrace();
     renderDisplay();
 
@@ -3164,12 +3336,49 @@ void main() {
   let downX = 0, downY = 0, prevX = 0, prevY = 0;
   let prevPinchDist = 0, prevPinchMid = null;
 
+  function hitTestPrimitive(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = (1 - (clientY - rect.top) / rect.height) * 2 - 1;
+    const aspect = rect.width / rect.height;
+    const cam = getCameraBasis();
+    let dx = cam.fwd[0] + cam.right[0] * nx * aspect * cam.tanHalfFov + cam.up[0] * ny * cam.tanHalfFov;
+    let dy = cam.fwd[1] + cam.right[1] * nx * aspect * cam.tanHalfFov + cam.up[1] * ny * cam.tanHalfFov;
+    let dz = cam.fwd[2] + cam.right[2] * nx * aspect * cam.tanHalfFov + cam.up[2] * ny * cam.tanHalfFov;
+    const dl = Math.hypot(dx, dy, dz) || 1;
+    const rd = [dx / dl, dy / dl, dz / dl];
+
+    let bestIdx = -1, bestT = 1e9;
+    for (let i = 0; i < state.objects.length; i++) {
+      const t = intersectPrimitiveCPU(cam.pos, rd, state.objects[i]);
+      if (t > 0.05 && t < bestT) { bestT = t; bestIdx = i; }
+    }
+    return bestIdx;
+  }
+
+  function screenToGrabPoint(clientX, clientY, planeDist) {
+    const rect = canvas.getBoundingClientRect();
+    const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = (1 - (clientY - rect.top) / rect.height) * 2 - 1;
+    const aspect = rect.width / rect.height;
+    const cam = getCameraBasis();
+    const rx = cam.fwd[0] + cam.right[0] * nx * aspect * cam.tanHalfFov + cam.up[0] * ny * cam.tanHalfFov;
+    const ry = cam.fwd[1] + cam.right[1] * nx * aspect * cam.tanHalfFov + cam.up[1] * ny * cam.tanHalfFov;
+    const rz = cam.fwd[2] + cam.right[2] * nx * aspect * cam.tanHalfFov + cam.up[2] * ny * cam.tanHalfFov;
+    return [
+      cam.pos[0] + rx * planeDist,
+      cam.pos[1] + ry * planeDist,
+      cam.pos[2] + rz * planeDist
+    ];
+  }
+
   canvas.addEventListener('pointerdown', (e) => {
     canvas.setPointerCapture(e.pointerId);
     activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (activePointers.size === 2) {
       dragMode = 'pinch';
+      state.physics.grabbedIdx = -1;
       const pts = Array.from(activePointers.values());
       prevPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       prevPinchMid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
@@ -3184,6 +3393,27 @@ void main() {
         pushHistory();
         dragMode = 'gizmo'; dragGizmoAxis = gAxis;
         canvas.style.cursor = 'grabbing';
+      } else if (state.physics.enabled && e.button === 0 && !e.shiftKey) {
+        const hitIdx = hitTestPrimitive(e.clientX, e.clientY);
+        if (hitIdx >= 0) {
+          pushHistory();
+          state.selectedIdx = hitIdx;
+          state.physics.grabbedIdx = hitIdx;
+          const obj = state.objects[hitIdx];
+          ensurePhysicsProps(obj);
+          const cam = getCameraBasis();
+          const vx = obj.pos[0] - cam.pos[0], vy = obj.pos[1] - cam.pos[1], vz = obj.pos[2] - cam.pos[2];
+          state.physics.grabPlaneDist = Math.max(1.2, vx * cam.fwd[0] + vy * cam.fwd[1] + vz * cam.fwd[2]);
+          state.physics.grabVel = [0, 0, 0];
+          state.physics.lastMoveTime = performance.now();
+          dragMode = 'grab';
+          canvas.style.cursor = 'grabbing';
+          SFX.select();
+          syncUI();
+          return;
+        }
+        dragMode = 'orbit';
+        if (state.turntable) { state.turntable = false; syncTurntableBtn(); }
       } else {
         dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
         if (state.turntable) { state.turntable = false; syncTurntableBtn(); }
@@ -3226,6 +3456,35 @@ void main() {
     const dx = e.clientX - prevX, dy = e.clientY - prevY;
     prevX = e.clientX; prevY = e.clientY;
 
+    if (dragMode === 'grab' && state.physics.grabbedIdx >= 0) {
+      const obj = state.objects[state.physics.grabbedIdx];
+      if (!obj) return;
+      const now = performance.now();
+      const dt = Math.max(0.004, Math.min(0.06, (now - state.physics.lastMoveTime) * 0.001));
+      state.physics.lastMoveTime = now;
+
+      const targetPt = screenToGrabPoint(e.clientX, e.clientY, state.physics.grabPlaneDist);
+      const minY = computeFloorSnapY(obj);
+      targetPt[0] = Math.max(-4.3, Math.min(4.3, targetPt[0]));
+      targetPt[1] = Math.max(minY, Math.min(4.2, targetPt[1]));
+      targetPt[2] = Math.max(-4.3, Math.min(4.3, targetPt[2]));
+
+      const vx = (targetPt[0] - obj.pos[0]) / dt;
+      const vy = (targetPt[1] - obj.pos[1]) / dt;
+      const vz = (targetPt[2] - obj.pos[2]) / dt;
+      // Exponential smoothing for natural throw feel
+      state.physics.grabVel[0] = state.physics.grabVel[0] * 0.45 + vx * 0.55;
+      state.physics.grabVel[1] = state.physics.grabVel[1] * 0.45 + vy * 0.55;
+      state.physics.grabVel[2] = state.physics.grabVel[2] * 0.45 + vz * 0.55;
+
+      obj.pos[0] = targetPt[0];
+      obj.pos[1] = targetPt[1];
+      obj.pos[2] = targetPt[2];
+      state.dirtyScene = true;
+      markInteracting();
+      return;
+    }
+
     if (dragMode === 'gizmo' && dragGizmoAxis >= 0) {
       const obj = state.objects[state.selectedIdx];
       if (!obj) return;
@@ -3258,10 +3517,25 @@ void main() {
 
   function onPointerEnd(e) {
     const wasGizmo = dragMode === 'gizmo';
+    const wasGrab = dragMode === 'grab';
     activePointers.delete(e.pointerId);
     if (activePointers.size === 0) {
+      if (wasGrab && state.physics.grabbedIdx >= 0) {
+        const obj = state.objects[state.physics.grabbedIdx];
+        if (obj) {
+          ensurePhysicsProps(obj);
+          const stale = (performance.now() - state.physics.lastMoveTime) > 120;
+          const gv = stale ? [0, 0, 0] : state.physics.grabVel;
+          const spd = Math.hypot(gv[0], gv[1], gv[2]);
+          const maxSpd = 18.0;
+          const scale = spd > maxSpd ? (maxSpd / spd) : 1.0;
+          obj.vel = [gv[0] * scale, gv[1] * scale, gv[2] * scale];
+          if (spd > 1.5) SFX.pop();
+        }
+        state.physics.grabbedIdx = -1;
+      }
       const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
-      if (dragMode !== 'pinch' && !wasGizmo && moved < 6) pickPrimitive(e.clientX, e.clientY);
+      if (dragMode !== 'pinch' && !wasGizmo && !wasGrab && moved < 6) pickPrimitive(e.clientX, e.clientY);
       dragMode = 'none'; dragGizmoAxis = -1; canvas.style.cursor = 'grab';
     }
   }
@@ -3714,6 +3988,21 @@ void main() {
   document.getElementById('btnTurntable').addEventListener('click', () => {
     state.turntable = !state.turntable; syncTurntableBtn(); SFX.select();
   });
+  function togglePhysics() {
+    state.physics.enabled = !state.physics.enabled;
+    state.physics.grabbedIdx = -1;
+    document.getElementById('btnPhysics').classList.toggle('btn-active', state.physics.enabled);
+    if (state.physics.enabled) {
+      pushHistory();
+      for (const o of state.objects) ensurePhysicsProps(o);
+      SFX.sparkle();
+      showToast('⚡ Físicas activadas · ¡Agarra cualquier objeto y lánzalo!');
+    } else {
+      SFX.select();
+      showToast('Físicas pausadas');
+    }
+  }
+  document.getElementById('btnPhysics').addEventListener('click', togglePhysics);
   document.getElementById('btnShare').addEventListener('click', async () => {
     const hash = encodeSceneToHash();
     const shareUrl = location.origin + location.pathname + hash;
