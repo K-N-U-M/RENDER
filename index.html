@@ -1,0 +1,3167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Motor de Render PBR — WebGL 2 Path Tracer</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    :root {
+      --background: #0d0f12;
+      --card: #15181e;
+      --border: #262b35;
+      --foreground: #eceff4;
+      --muted-foreground: #949ba8;
+      --primary: #e59f47;
+      --primary-foreground: #111317;
+      --secondary: #222731;
+      --secondary-foreground: #eceff4;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --error: #f87171;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--primary);
+      cursor: pointer;
+      border: 2px solid var(--background);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--primary);
+      cursor: pointer;
+      border: 2px solid var(--background);
+    }
+    input[type="color"] {
+      -webkit-appearance: none;
+      appearance: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
+    input[type="color"]::-webkit-color-swatch { border: none; border-radius: 4px; }
+    .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col h-screen select-none">
+
+  <!-- Top Studio Bar -->
+  <header class="shrink-0 border-b border-[var(--border)] bg-[var(--card)] px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-20">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-7 h-7 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-xs shrink-0">
+        PT
+      </div>
+      <div class="min-w-0">
+        <div class="text-sm font-semibold leading-tight truncate">Motor de Render PBR</div>
+        <div class="text-xs text-[var(--muted-foreground)] leading-tight truncate">WebGL 2 · GLSL Path Tracer</div>
+      </div>
+    </div>
+
+    <!-- Scene Preset Selector -->
+    <div class="flex items-center gap-1.5 overflow-x-auto thin-scroll">
+      <span class="text-xs text-[var(--muted-foreground)] hidden sm:inline mr-0.5">Escena:</span>
+      <select id="sceneSelect" class="text-xs bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-md px-2 py-1.5 focus:outline-none focus:border-[var(--primary)]">
+        <option value="studio">Estudio PBR</option>
+        <option value="cornell">Caja de Cornell (GI)</option>
+        <option value="outdoor">Exterior Solar</option>
+        <option value="neon">Noche Neón</option>
+      </select>
+
+      <div class="h-4 w-px bg-[var(--border)] mx-1 hidden md:block"></div>
+
+      <!-- Add Primitive Buttons -->
+      <div class="hidden md:flex items-center gap-1">
+        <button data-add="0" class="add-prim-btn text-xs px-2 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] hover:text-[var(--secondary-foreground)] transition">+ Esfera</button>
+        <button data-add="1" class="add-prim-btn text-xs px-2 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] hover:text-[var(--secondary-foreground)] transition">+ Cubo</button>
+        <button data-add="2" class="add-prim-btn text-xs px-2 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] hover:text-[var(--secondary-foreground)] transition">+ Cilindro</button>
+        <button data-add="3" class="add-prim-btn text-xs px-2 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] hover:text-[var(--secondary-foreground)] transition">+ Cono</button>
+        <button data-add="4" class="add-prim-btn text-xs px-2 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] hover:text-[var(--secondary-foreground)] transition">+ Toroide</button>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex items-center gap-1.5">
+      <button id="btnResetCam" title="Restablecer cámara" class="text-xs px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition">
+        Cámara
+      </button>
+      <button id="btnExport" title="Descargar imagen PNG" class="text-xs px-2.5 py-1.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition font-medium">
+        PNG
+      </button>
+      <button id="btnTogglePanel" class="lg:hidden text-xs px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+        Panel
+      </button>
+    </div>
+  </header>
+
+  <!-- Gemini AI Scene Builder Bar -->
+  <section class="shrink-0 border-b border-[var(--border)] bg-[var(--background)] px-3 py-2 z-20">
+    <form id="aiForm" class="flex flex-wrap sm:flex-nowrap items-center gap-1.5">
+      <button type="button" id="btnAiConfig" title="Configurar API Key y modelo de Gemini" class="shrink-0 flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] transition">
+        <span id="aiKeyDot" class="w-2 h-2 rounded-full bg-[var(--warning)]"></span>
+        <span id="aiModelBadge" class="font-medium">Gemini</span>
+      </button>
+
+      <div class="flex-1 min-w-[180px] relative">
+        <input
+          id="aiPrompt"
+          type="text"
+          autocomplete="off"
+          placeholder="Pide a Gemini construir en la escena (ej: 'un robot cromado con ojos neón', 'un templo griego al atardecer')…"
+          class="select-text w-full text-xs bg-[var(--card)] text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] border border-[var(--border)] rounded-md px-2.5 py-1.5 focus:outline-none focus:border-[var(--primary)]"
+        />
+      </div>
+
+      <select id="aiMode" title="Cómo aplicar la generación" class="shrink-0 text-xs bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] rounded-md px-2 py-1.5 focus:outline-none focus:border-[var(--primary)]">
+        <option value="replace">Nueva escena</option>
+        <option value="edit">Editar / Añadir</option>
+      </select>
+
+      <select id="aiExamples" title="Cargar un ejemplo de prompt" class="hidden xl:block shrink-0 text-xs bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)] rounded-md px-2 py-1.5 focus:outline-none focus:border-[var(--primary)] max-w-[140px]">
+        <option value="">Ejemplos…</option>
+        <option value="Construye un robot futurista metálico con ojos neón cian y pecho luminoso">Robot futurista</option>
+        <option value="Un templo griego de mármol blanco con columnas y un orbe dorado al atardecer">Templo griego</option>
+        <option value="Un sistema solar con el sol brillante en el centro y Saturno con anillo de oro en noche neón">Sistema solar</option>
+        <option value="Un muñeco de nieve con sombrero de copa negro, nariz de cono naranja y esfera de cristal">Muñeco de nieve</option>
+        <option value="Un cohete espacial cromado con nariz roja cerámica y propulsor luminoso">Cohete espacial</option>
+        <option value="Un árbol de pino geométrico con esferas doradas y estrella luminosa en la punta">Árbol luminoso</option>
+        <option value="Una ciudad nocturna futurista con rascacielos de vidrio, cromo y torres neón">Ciudad neón</option>
+        <option value="Añade una esfera de vidrio esmeralda flotando sobre un aro de oro">Añadir joya (editar)</option>
+      </select>
+
+      <button type="submit" id="btnAiBuild" class="shrink-0 text-xs px-3 py-1.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 disabled:opacity-50 transition font-medium flex items-center gap-1.5">
+        <span id="aiBuildLabel">Construir</span>
+      </button>
+
+      <button type="button" id="btnAiUndo" disabled title="Deshacer última generación de IA" class="shrink-0 text-xs px-2 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] disabled:opacity-40 transition">
+        Deshacer
+      </button>
+    </form>
+
+    <!-- Compact AI Status Feedback -->
+    <div id="aiStatusRow" class="hidden mt-1.5 flex items-center justify-between gap-2 text-xs">
+      <div id="aiStatusText" class="text-[var(--muted-foreground)] truncate"></div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="btnAiFallback" class="hidden text-xs px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] transition">Usar modo local</button>
+        <button type="button" id="btnAiCloseStatus" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-1">✕</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Gemini API Configuration Modal -->
+  <div id="aiModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] shadow-2xl p-4 space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <div class="font-semibold text-sm">Configurar Gemini AI</div>
+        <button type="button" id="btnCloseModal" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-1.5 py-0.5 rounded">✕</button>
+      </div>
+
+      <p class="text-[var(--muted-foreground)] leading-relaxed">
+        Conecta tu API Key de Google AI Studio para que Gemini construya y edite escenas 3D directamente en el motor mediante JSON estructurado. La clave se guarda solo en tu navegador (<code class="font-mono">localStorage</code>). Sin clave, el motor usa un constructor procedimental local de demostración.
+      </p>
+
+      <div class="space-y-1">
+        <label for="inputApiKey" class="font-medium text-[var(--foreground)]">Gemini API Key</label>
+        <input
+          id="inputApiKey"
+          type="password"
+          autocomplete="off"
+          placeholder="AIza..."
+          class="select-text w-full bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-md px-2.5 py-1.5 font-mono text-xs focus:outline-none focus:border-[var(--primary)]"
+        />
+      </div>
+
+      <div class="space-y-1">
+        <label for="inputModel" class="font-medium text-[var(--foreground)]">Modelo Gemini</label>
+        <div class="flex gap-1.5">
+          <select id="selectModelPreset" class="bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-md px-2 py-1.5 text-xs">
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Rápido)</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro (Preciso)</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            <option value="custom">Personalizado…</option>
+          </select>
+          <input
+            id="inputModel"
+            type="text"
+            value="gemini-2.5-flash"
+            class="select-text flex-1 bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-md px-2.5 py-1.5 font-mono text-xs focus:outline-none focus:border-[var(--primary)]"
+          />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-[var(--border)]">
+        <button type="button" id="btnClearApiKey" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] text-[var(--error)] hover:bg-[var(--secondary)] transition">
+          Borrar clave
+        </button>
+        <div class="flex gap-1.5">
+          <button type="button" id="btnCancelModal" class="px-3 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition">
+            Cancelar
+          </button>
+          <button type="button" id="btnSaveApiKey" class="px-3 py-1.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 font-medium transition">
+            Guardar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex min-h-0 relative overflow-hidden">
+
+    <!-- 3D Render Viewport -->
+    <main id="viewportWrap" class="flex-1 relative min-w-0 min-h-0 bg-black overflow-hidden">
+      <canvas id="glCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing touch-none"></canvas>
+
+      <!-- WebGL Error Fallback Banner -->
+      <div id="glError" class="hidden absolute inset-0 flex items-center justify-center p-6 bg-[var(--background)] text-center">
+        <div class="max-w-md space-y-2 border border-[var(--border)] bg-[var(--card)] p-5 rounded-xl">
+          <div class="text-sm font-semibold text-[var(--error)]">WebGL 2 no disponible</div>
+          <p id="glErrorMsg" class="text-xs text-[var(--muted-foreground)]"></p>
+        </div>
+      </div>
+
+      <!-- Floating Telemetry HUD (Bottom-Left) -->
+      <div class="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-2 text-xs font-mono tabular-nums">
+        <div class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur-sm flex items-center gap-2.5 shadow-sm">
+          <span class="flex items-center gap-1.5">
+            <span id="statusDot" class="w-2 h-2 rounded-full bg-[var(--success)]"></span>
+            <span id="hudSpp" class="text-[var(--foreground)] font-semibold">0 SPP</span>
+          </span>
+          <span class="text-[var(--border)]">|</span>
+          <span id="hudFps" class="text-[var(--muted-foreground)]">0 FPS</span>
+          <span class="text-[var(--border)] hidden sm:inline">|</span>
+          <span id="hudRes" class="text-[var(--muted-foreground)] hidden sm:inline">0×0</span>
+          <span class="text-[var(--border)] hidden md:inline">|</span>
+          <span id="hudPrec" class="text-[var(--muted-foreground)] hidden md:inline">HDR32F</span>
+        </div>
+        <div id="hudSelected" class="hidden sm:flex px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur-sm text-[var(--foreground)] shadow-sm">
+          Sin selección
+        </div>
+      </div>
+
+      <!-- Controls Hint (Top-Left, subtle) -->
+      <div class="pointer-events-none hidden sm:flex absolute top-3 left-3 px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)]/80 backdrop-blur-sm text-xs text-[var(--muted-foreground)]">
+        Arrastrar: Orbitar · Shift+Arrastrar: Pan · Rueda: Zoom · Clic: Seleccionar
+      </div>
+
+      <!-- Pause / Accumulate Toggle (Bottom-Right) -->
+      <div class="absolute bottom-3 right-3 flex items-center gap-1.5">
+        <button id="btnPause" class="text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur-sm text-[var(--foreground)] hover:bg-[var(--secondary)] transition shadow-sm">
+          Pausar
+        </button>
+      </div>
+    </main>
+
+    <!-- Right Inspector Sidebar -->
+    <aside id="inspectorPanel" class="hidden lg:flex flex-col w-80 xl:w-84 shrink-0 border-l border-[var(--border)] bg-[var(--card)] min-h-0 z-10 absolute lg:static inset-y-0 right-0 shadow-xl lg:shadow-none">
+      <!-- Tabs -->
+      <div class="shrink-0 flex border-b border-[var(--border)] text-xs font-medium">
+        <button data-tab="scene" class="tab-btn flex-1 py-2.5 text-center border-b-2 border-[var(--primary)] text-[var(--foreground)]">
+          Escena y Materiales
+        </button>
+        <button data-tab="render" class="tab-btn flex-1 py-2.5 text-center border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+          Cámara y Motor
+        </button>
+      </div>
+
+      <!-- TAB 1: Scene & Materials -->
+      <div id="tab-scene" class="flex-1 overflow-y-auto thin-scroll p-3 space-y-4 text-xs">
+        <!-- Mobile Add Primitives Row -->
+        <div class="md:hidden space-y-1.5">
+          <div class="text-[var(--muted-foreground)] font-medium">Añadir primitiva</div>
+          <div class="grid grid-cols-3 gap-1">
+            <button data-add="0" class="add-prim-btn px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--background)]">+ Esfera</button>
+            <button data-add="1" class="add-prim-btn px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--background)]">+ Cubo</button>
+            <button data-add="2" class="add-prim-btn px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--background)]">+ Cilindro</button>
+            <button data-add="3" class="add-prim-btn px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--background)]">+ Cono</button>
+            <button data-add="4" class="add-prim-btn px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--background)]">+ Toroide</button>
+          </div>
+        </div>
+
+        <!-- Object List -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-[var(--foreground)]">Primitivas (<span id="primCount">0</span>/28)</span>
+            <div class="flex gap-1">
+              <button id="btnDupObj" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition">Duplicar</button>
+              <button id="btnDelObj" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--error)] hover:bg-[var(--secondary)] transition">Eliminar</button>
+            </div>
+          </div>
+          <div id="objectList" class="space-y-1 max-h-36 overflow-y-auto thin-scroll pr-0.5"></div>
+        </div>
+
+        <!-- Selected Object Editor -->
+        <div id="objEditor" class="space-y-4 pt-3 border-t border-[var(--border)]">
+          <!-- Type & Quick Material Presets -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-[var(--muted-foreground)] font-medium">Primitiva</label>
+              <select id="editType" class="bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded px-2 py-1 text-xs">
+                <option value="0">Esfera</option>
+                <option value="1">Cubo / Caja</option>
+                <option value="2">Cilindro</option>
+                <option value="3">Cono</option>
+                <option value="4">Toroide</option>
+              </select>
+            </div>
+
+            <div class="space-y-1">
+              <div class="text-[var(--muted-foreground)] font-medium">Presets de Material PBR</div>
+              <div class="grid grid-cols-4 gap-1">
+                <button data-mat="matte" class="mat-preset px-1.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition">Mate</button>
+                <button data-mat="chrome" class="mat-preset px-1.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition">Cromo</button>
+                <button data-mat="gold" class="mat-preset px-1.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition">Oro</button>
+                <button data-mat="glass" class="mat-preset px-1.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition">Vidrio</button>
+                <button data-mat="emerald" class="mat-preset px-1.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition">Cristal</button>
+                <button data-mat="ceramic" class="mat-preset px-1.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition">Laca</button>
+                <button data-mat="copper" class="mat-preset px-1.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition">Cobre</button>
+                <button data-mat="light" class="mat-preset px-1.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition">Luz</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- PBR Material Controls -->
+          <div class="space-y-2.5 pt-2 border-t border-[var(--border)]">
+            <div class="font-semibold text-[var(--foreground)]">Material PBR</div>
+
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-[var(--muted-foreground)]">Color Albedo</label>
+              <div class="flex items-center gap-2">
+                <span id="valAlbedo" class="font-mono text-[var(--muted-foreground)]">#ffffff</span>
+                <input id="editAlbedo" type="color" class="w-8 h-6" />
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Metalicidad</span><span id="valMetal" class="font-mono tabular-nums">0.00</span></div>
+              <input id="editMetal" type="range" min="0" max="1" step="0.01" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Rugosidad (GGX)</span><span id="valRough" class="font-mono tabular-nums">0.20</span></div>
+              <input id="editRough" type="range" min="0.01" max="1" step="0.01" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Transmisión (Vidrio)</span><span id="valTrans" class="font-mono tabular-nums">0.00</span></div>
+              <input id="editTrans" type="range" min="0" max="1" step="0.01" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Refracción (IOR)</span><span id="valIor" class="font-mono tabular-nums">1.50</span></div>
+              <input id="editIor" type="range" min="1.05" max="2.50" step="0.01" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Barniz (Clearcoat)</span><span id="valCoat" class="font-mono tabular-nums">0.00</span></div>
+              <input id="editCoat" type="range" min="0" max="1" step="0.01" class="w-full" />
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <label class="text-[var(--muted-foreground)]">Color Emisión</label>
+              <input id="editEmitColor" type="color" class="w-8 h-6" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Intensidad Emisión</span><span id="valEmit" class="font-mono tabular-nums">0.0</span></div>
+              <input id="editEmit" type="range" min="0" max="25" step="0.2" class="w-full" />
+            </div>
+          </div>
+
+          <!-- Transform Controls -->
+          <div class="space-y-2.5 pt-2 border-t border-[var(--border)]">
+            <div class="font-semibold text-[var(--foreground)]">Transformación</div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Posición X</span><span id="valPosX" class="font-mono tabular-nums">0.00</span></div>
+              <input id="editPosX" type="range" min="-4" max="4" step="0.05" class="w-full" />
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Posición Y</span><span id="valPosY" class="font-mono tabular-nums">0.50</span></div>
+              <input id="editPosY" type="range" min="0" max="4" step="0.05" class="w-full" />
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Posición Z</span><span id="valPosZ" class="font-mono tabular-nums">0.00</span></div>
+              <input id="editPosZ" type="range" min="-4" max="4" step="0.05" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between"><span id="lblSizeX" class="text-[var(--muted-foreground)]">Radio / Escala X</span><span id="valSizeX" class="font-mono tabular-nums">0.60</span></div>
+              <input id="editSizeX" type="range" min="0.1" max="2.0" step="0.02" class="w-full" />
+            </div>
+            <div id="rowSizeY" class="space-y-1">
+              <div class="flex justify-between"><span id="lblSizeY" class="text-[var(--muted-foreground)]">Altura / Escala Y</span><span id="valSizeY" class="font-mono tabular-nums">0.60</span></div>
+              <input id="editSizeY" type="range" min="0.08" max="2.0" step="0.02" class="w-full" />
+            </div>
+            <div id="rowSizeZ" class="space-y-1">
+              <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Escala Z</span><span id="valSizeZ" class="font-mono tabular-nums">0.60</span></div>
+              <input id="editSizeZ" type="range" min="0.1" max="2.0" step="0.02" class="w-full" />
+            </div>
+
+            <div id="rowRot" class="space-y-2 pt-1">
+              <div class="space-y-1">
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Rotación X (°)</span><span id="valRotX" class="font-mono tabular-nums">0°</span></div>
+                <input id="editRotX" type="range" min="-180" max="180" step="1" class="w-full" />
+              </div>
+              <div class="space-y-1">
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Rotación Y (°)</span><span id="valRotY" class="font-mono tabular-nums">0°</span></div>
+                <input id="editRotY" type="range" min="-180" max="180" step="1" class="w-full" />
+              </div>
+              <div class="space-y-1">
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Rotación Z (°)</span><span id="valRotZ" class="font-mono tabular-nums">0°</span></div>
+                <input id="editRotZ" type="range" min="-180" max="180" step="1" class="w-full" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Camera & Engine -->
+      <div id="tab-render" class="hidden flex-1 overflow-y-auto thin-scroll p-3 space-y-4 text-xs">
+        <div class="space-y-2.5">
+          <div class="font-semibold text-[var(--foreground)]">Integrador Path Tracing</div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Rebotes de luz (GI)</span><span id="valBounces" class="font-mono tabular-nums">7</span></div>
+            <input id="cfgBounces" type="range" min="2" max="12" step="1" value="7" class="w-full" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Muestras por frame</span><span id="valSppFrame" class="font-mono tabular-nums">2</span></div>
+            <input id="cfgSppFrame" type="range" min="1" max="6" step="1" value="2" class="w-full" />
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-[var(--muted-foreground)]">Escala de resolución</label>
+            <select id="cfgResScale" class="bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded px-2 py-1 text-xs">
+              <option value="0.5">0.5× (Ultra rápido)</option>
+              <option value="0.75">0.75× (Balanceado)</option>
+              <option value="1.0" selected>1.0× (Nativo)</option>
+              <option value="1.25">1.25× (Alta nitidez)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 pt-3 border-t border-[var(--border)]">
+          <div class="font-semibold text-[var(--foreground)]">Cámara Física y Lente</div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Exposición (ACES)</span><span id="valExposure" class="font-mono tabular-nums">1.10</span></div>
+            <input id="cfgExposure" type="range" min="0.3" max="3.0" step="0.05" value="1.10" class="w-full" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Campo de visión (FOV)</span><span id="valFov" class="font-mono tabular-nums">40°</span></div>
+            <input id="cfgFov" type="range" min="22" max="75" step="1" value="40" class="w-full" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Apertura DoF (Desenfoque)</span><span id="valAperture" class="font-mono tabular-nums">0.000</span></div>
+            <input id="cfgAperture" type="range" min="0" max="0.16" step="0.005" value="0" class="w-full" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Distancia focal</span><span id="valFocus" class="font-mono tabular-nums">5.80</span></div>
+            <input id="cfgFocus" type="range" min="1.0" max="15.0" step="0.1" value="5.8" class="w-full" />
+          </div>
+
+          <button id="btnAutoFocus" class="w-full py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition">
+            Enfocar primitiva seleccionada
+          </button>
+        </div>
+
+        <div class="space-y-2.5 pt-3 border-t border-[var(--border)]">
+          <div class="font-semibold text-[var(--foreground)]">Entorno y Suelo</div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Ángulo de luz / Sol</span><span id="valSunAz" class="font-mono tabular-nums">42°</span></div>
+            <input id="cfgSunAz" type="range" min="0" max="360" step="1" value="42" class="w-full" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Elevación solar</span><span id="valSunEl" class="font-mono tabular-nums">38°</span></div>
+            <input id="cfgSunEl" type="range" min="5" max="85" step="1" value="38" class="w-full" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Intensidad entorno</span><span id="valEnvInt" class="font-mono tabular-nums">1.00</span></div>
+            <input id="cfgEnvInt" type="range" min="0.0" max="2.5" step="0.05" value="1.0" class="w-full" />
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-[var(--muted-foreground)]">Patrón del suelo</label>
+            <select id="cfgFloorMode" class="bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded px-2 py-1 text-xs">
+              <option value="0">Cuadrícula arquitectónica</option>
+              <option value="1">Ajedrezado sutil</option>
+              <option value="2">Liso continuo</option>
+            </select>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Rugosidad del suelo</span><span id="valFloorRough" class="font-mono tabular-nums">0.22</span></div>
+            <input id="cfgFloorRough" type="range" min="0.02" max="0.95" step="0.01" value="0.22" class="w-full" />
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-[var(--border)] text-[var(--muted-foreground)] space-y-1 leading-relaxed">
+          <div class="font-semibold text-[var(--foreground)]">Pipeline Físico Activo</div>
+          <p>• Intersección analítica exacta (Esfera, OBB, Cilindro, Cono) + SDF exacto acotado (Toroide).</p>
+          <p>• Microfacetas GGX con muestreo VNDF (Heitz 2018) sin artefactos rasantes.</p>
+          <p>• Refracción dieléctrica con Fresnel-Schlick, TIR y absorción volumétrica Beer-Lambert.</p>
+          <p>• Next Event Estimation (NEE) para sombras suaves rápidas + ACES Filmic Tone Mapping.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const MAX_PRIMS = 28;
+    const PRIM_NAMES = ['Esfera', 'Cubo', 'Cilindro', 'Cono', 'Toroide'];
+
+    // =========================================================================
+    // SHADERS (GLSL ES 3.00)
+    // =========================================================================
+    const QUAD_VS = `#version 300 es
+precision highp float;
+const vec2 POS[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
+out vec2 v_uv;
+void main() {
+  vec2 p = POS[gl_VertexID];
+  v_uv = p * 0.5 + 0.5;
+  gl_Position = vec4(p, 0.0, 1.0);
+}`;
+
+    const PATHTRACE_FS = `#version 300 es
+precision highp float;
+precision highp int;
+
+#define MAX_PRIMS 28
+#define PI 3.14159265359
+#define INV_PI 0.31830988618
+#define TWO_PI 6.28318530718
+#define INF 1e20
+
+in vec2 v_uv;
+out vec4 fragColor;
+
+uniform sampler2D u_prevTex;
+uniform vec2 u_res;
+uniform int u_frame;
+uniform int u_sppPerFrame;
+uniform int u_maxBounces;
+uniform int u_isLDR;
+
+// Camera
+uniform vec3 u_camPos;
+uniform vec3 u_camRight;
+uniform vec3 u_camUp;
+uniform vec3 u_camFwd;
+uniform float u_tanHalfFov;
+uniform float u_aperture;
+uniform float u_focusDist;
+
+// Environment
+uniform int u_sceneMode; // 0: Studio, 1: Cornell, 2: Outdoor Sun, 3: Neon Night
+uniform vec3 u_sunDir;
+uniform float u_envIntensity;
+uniform int u_floorMode;
+uniform float u_floorRough;
+uniform float u_exposure;
+
+// Scene Primitives
+uniform int u_primCount;
+uniform vec4 u_posType[MAX_PRIMS];      // xyz: pos, w: type (0..4)
+uniform vec4 u_sizeBound[MAX_PRIMS];    // xyz: size params, w: bounding radius
+uniform vec4 u_quat[MAX_PRIMS];         // xyzw: unit quaternion
+uniform vec4 u_albedoMetal[MAX_PRIMS];  // rgb: albedo, w: metallic
+uniform vec4 u_roughTransIorCoat[MAX_PRIMS]; // x: rough, y: trans, z: ior, w: clearcoat
+uniform vec4 u_emission[MAX_PRIMS];     // rgb: emit color, w: emit strength
+
+// =========================================================================
+// PCG RNG
+// =========================================================================
+uint g_seed;
+
+uint pcgHash(uint v) {
+  uint state = v * 747796405u + 2891336453u;
+  uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+  return (word >> 22u) ^ word;
+}
+
+float rand() {
+  g_seed = pcgHash(g_seed);
+  return float(g_seed) * (1.0 / 4294967296.0);
+}
+
+// =========================================================================
+// MATH & QUATERNION HELPERS
+// =========================================================================
+vec3 qrot(vec4 q, vec3 v) {
+  vec3 t = 2.0 * cross(q.xyz, v);
+  return v + q.w * t + cross(q.xyz, t);
+}
+
+vec3 qinvrot(vec4 q, vec3 v) {
+  vec3 t = 2.0 * cross(-q.xyz, v);
+  return v + q.w * t + cross(-q.xyz, t);
+}
+
+void buildONB(vec3 n, out vec3 t, out vec3 b) {
+  float s = n.z >= 0.0 ? 1.0 : -1.0;
+  float a = -1.0 / (s + n.z);
+  float c = n.x * n.y * a;
+  t = vec3(1.0 + s * n.x * n.x * a, s * c, -s * n.x);
+  b = vec3(c, s + n.y * n.y * a, -n.y);
+}
+
+float luminance(vec3 c) {
+  return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
+
+vec3 acesToneMap(vec3 x) {
+  const float a = 2.51;
+  const float b = 0.03;
+  const float c = 2.43;
+  const float d = 0.59;
+  const float e = 0.14;
+  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+}
+
+// =========================================================================
+// MATERIAL & HIT STRUCTURES
+// =========================================================================
+struct Material {
+  vec3 albedo;
+  float metallic;
+  float roughness;
+  float transmission;
+  float ior;
+  float clearcoat;
+  vec3 emission;
+};
+
+struct HitInfo {
+  float t;
+  vec3 pos;
+  vec3 normal; // always outward geometric normal
+  bool frontFace;
+  Material mat;
+  int lightTag; // 0: normal/prim, 1: NEE-sampled scene area light
+};
+
+// =========================================================================
+// ANALYTICAL PRIMITIVE INTERSECTORS
+// =========================================================================
+bool hitSphere(vec3 ro, vec3 rd, vec3 center, float radius, float tMin, float tMax, out float tOut, out vec3 nOut) {
+  vec3 oc = ro - center;
+  float b = dot(oc, rd);
+  float c = dot(oc, oc) - radius * radius;
+  float disc = b * b - c;
+  if (disc < 0.0) return false;
+  float sq = sqrt(disc);
+  float t = -b - sq;
+  if (t < tMin || t > tMax) {
+    t = -b + sq;
+    if (t < tMin || t > tMax) return false;
+  }
+  tOut = t;
+  nOut = normalize((oc + rd * t) / radius);
+  return true;
+}
+
+bool hitBoundingSphere(vec3 ro, vec3 rd, vec3 center, float radius, float tMax, out float tEnter, out float tExit) {
+  vec3 oc = ro - center;
+  float b = dot(oc, rd);
+  float c = dot(oc, oc) - radius * radius;
+  float disc = b * b - c;
+  if (disc < 0.0) return false;
+  float sq = sqrt(disc);
+  tEnter = -b - sq;
+  tExit = -b + sq;
+  return tExit >= 0.0 && tEnter <= tMax;
+}
+
+bool hitBox(vec3 ro, vec3 rd, vec3 pos, vec4 q, vec3 he, float tMin, float tMax, out float tOut, out vec3 nOut) {
+  vec3 lro = qinvrot(q, ro - pos);
+  vec3 lrd = qinvrot(q, rd);
+  vec3 safeRd = vec3(
+    abs(lrd.x) < 1e-8 ? (lrd.x >= 0.0 ? 1e-8 : -1e-8) : lrd.x,
+    abs(lrd.y) < 1e-8 ? (lrd.y >= 0.0 ? 1e-8 : -1e-8) : lrd.y,
+    abs(lrd.z) < 1e-8 ? (lrd.z >= 0.0 ? 1e-8 : -1e-8) : lrd.z
+  );
+  vec3 invD = 1.0 / safeRd;
+  vec3 t0 = (-he - lro) * invD;
+  vec3 t1 = ( he - lro) * invD;
+  vec3 tminV = min(t0, t1);
+  vec3 tmaxV = max(t0, t1);
+  float tNear = max(max(tminV.x, tminV.y), tminV.z);
+  float tFar  = min(min(tmaxV.x, tmaxV.y), tmaxV.z);
+  if (tFar < max(tNear, tMin) || tNear > tMax) return false;
+
+  vec3 ln;
+  if (tNear >= tMin) {
+    tOut = tNear;
+    if (tminV.x > tminV.y && tminV.x > tminV.z) ln = vec3(-sign(safeRd.x), 0.0, 0.0);
+    else if (tminV.y > tminV.z) ln = vec3(0.0, -sign(safeRd.y), 0.0);
+    else ln = vec3(0.0, 0.0, -sign(safeRd.z));
+  } else {
+    if (tFar > tMax) return false;
+    tOut = tFar;
+    if (tmaxV.x < tmaxV.y && tmaxV.x < tmaxV.z) ln = vec3(sign(safeRd.x), 0.0, 0.0);
+    else if (tmaxV.y < tmaxV.z) ln = vec3(0.0, sign(safeRd.y), 0.0);
+    else ln = vec3(0.0, 0.0, sign(safeRd.z));
+  }
+  nOut = normalize(qrot(q, ln));
+  return true;
+}
+
+bool hitCylinder(vec3 ro, vec3 rd, vec3 pos, vec4 q, float r, float h, float tMin, float tMax, out float tOut, out vec3 nOut) {
+  vec3 lro = qinvrot(q, ro - pos);
+  vec3 lrd = qinvrot(q, rd);
+  float bestT = tMax;
+  bool hit = false;
+  vec3 ln = vec3(0.0, 1.0, 0.0);
+
+  // Side surface
+  float a = dot(lrd.xz, lrd.xz);
+  if (a > 1e-8) {
+    float b = dot(lro.xz, lrd.xz);
+    float c = dot(lro.xz, lro.xz) - r * r;
+    float disc = b * b - a * c;
+    if (disc >= 0.0) {
+      float sq = sqrt(disc);
+      float invA = 1.0 / a;
+      float t1 = (-b - sq) * invA;
+      if (t1 > tMin && t1 < bestT) {
+        float y = lro.y + lrd.y * t1;
+        if (abs(y) <= h) {
+          bestT = t1;
+          vec2 pxz = lro.xz + lrd.xz * t1;
+          ln = normalize(vec3(pxz.x, 0.0, pxz.y));
+          hit = true;
+        }
+      }
+      float t2 = (-b + sq) * invA;
+      if (t2 > tMin && t2 < bestT) {
+        float y = lro.y + lrd.y * t2;
+        if (abs(y) <= h) {
+          bestT = t2;
+          vec2 pxz = lro.xz + lrd.xz * t2;
+          ln = normalize(vec3(pxz.x, 0.0, pxz.y));
+          hit = true;
+        }
+      }
+    }
+  }
+
+  // Caps
+  if (abs(lrd.y) > 1e-8) {
+    float invY = 1.0 / lrd.y;
+    for (int s = 0; s < 2; s++) {
+      float capY = s == 0 ? h : -h;
+      float tc = (capY - lro.y) * invY;
+      if (tc > tMin && tc < bestT) {
+        vec2 pxz = lro.xz + lrd.xz * tc;
+        if (dot(pxz, pxz) <= r * r) {
+          bestT = tc;
+          ln = vec3(0.0, s == 0 ? 1.0 : -1.0, 0.0);
+          hit = true;
+        }
+      }
+    }
+  }
+
+  if (hit) {
+    tOut = bestT;
+    nOut = normalize(qrot(q, ln));
+  }
+  return hit;
+}
+
+bool hitCone(vec3 ro, vec3 rd, vec3 pos, vec4 q, float r, float h, float tMin, float tMax, out float tOut, out vec3 nOut) {
+  vec3 lro = qinvrot(q, ro - pos);
+  vec3 lrd = qinvrot(q, rd);
+  float bestT = tMax;
+  bool hit = false;
+  vec3 ln = vec3(0.0, 1.0, 0.0);
+
+  float H = max(2.0 * h, 1e-4);
+  float k = r / H;
+  float k2 = k * k;
+  float oy = lro.y - h;
+
+  float a = dot(lrd.xz, lrd.xz) - k2 * lrd.y * lrd.y;
+  float b = dot(lro.xz, lrd.xz) - k2 * oy * lrd.y;
+  float c = dot(lro.xz, lro.xz) - k2 * oy * oy;
+
+  if (abs(a) > 1e-7) {
+    float disc = b * b - a * c;
+    if (disc >= 0.0) {
+      float sq = sqrt(disc);
+      float invA = 1.0 / a;
+      float roots[2];
+      roots[0] = (-b - sq) * invA;
+      roots[1] = (-b + sq) * invA;
+      for (int i = 0; i < 2; i++) {
+        float tc = roots[i];
+        if (tc > tMin && tc < bestT) {
+          float py = lro.y + lrd.y * tc;
+          if (py >= -h && py <= h) {
+            bestT = tc;
+            vec3 p = lro + lrd * tc;
+            ln = normalize(vec3(p.x, k2 * max(h - p.y, 1e-5), p.z));
+            hit = true;
+          }
+        }
+      }
+    }
+  } else if (abs(b) > 1e-7) {
+    float tc = -c / (2.0 * b);
+    if (tc > tMin && tc < bestT) {
+      float py = lro.y + lrd.y * tc;
+      if (py >= -h && py <= h) {
+        bestT = tc;
+        vec3 p = lro + lrd * tc;
+        ln = normalize(vec3(p.x, k2 * max(h - p.y, 1e-5), p.z));
+        hit = true;
+      }
+    }
+  }
+
+  // Base cap at y = -h
+  if (abs(lrd.y) > 1e-8) {
+    float tc = (-h - lro.y) / lrd.y;
+    if (tc > tMin && tc < bestT) {
+      vec2 pxz = lro.xz + lrd.xz * tc;
+      if (dot(pxz, pxz) <= r * r) {
+        bestT = tc;
+        ln = vec3(0.0, -1.0, 0.0);
+        hit = true;
+      }
+    }
+  }
+
+  if (hit) {
+    tOut = bestT;
+    nOut = normalize(qrot(q, ln));
+  }
+  return hit;
+}
+
+float sdTorus(vec3 p, float R, float r) {
+  vec2 q = vec2(length(p.xz) - R, p.y);
+  return length(q) - r;
+}
+
+bool hitTorus(vec3 ro, vec3 rd, vec3 pos, vec4 q, float R, float r, float tEnter, float tExit, float tMin, float tMax, out float tOut, out vec3 nOut) {
+  vec3 lro = qinvrot(q, ro - pos);
+  vec3 lrd = qinvrot(q, rd);
+  float t = max(tMin, tEnter);
+  float tLim = min(tMax, tExit);
+  if (t >= tLim) return false;
+
+  float d0 = sdTorus(lro + lrd * t, R, r);
+  float sgn = d0 < 0.0 ? -1.0 : 1.0;
+
+  for (int i = 0; i < 48; i++) {
+    vec3 p = lro + lrd * t;
+    float d = sdTorus(p, R, r) * sgn;
+    if (d < 0.00025) {
+      tOut = t;
+      float lenXZ = max(length(p.xz), 1e-6);
+      vec3 ringC = vec3(p.xz * (R / lenXZ), 0.0);
+      nOut = normalize(qrot(q, normalize(p - ringC)));
+      return true;
+    }
+    t += max(d, 0.0005);
+    if (t > tLim) break;
+  }
+  return false;
+}
+
+// =========================================================================
+// SCENE INTERSECTION (Primitives + Architectural Floor / Cornell Box / Softbox)
+// =========================================================================
+Material makeFloorMaterial(vec3 p) {
+  Material m;
+  m.metallic = 0.0;
+  m.transmission = 0.0;
+  m.ior = 1.5;
+  m.clearcoat = 0.0;
+  m.emission = vec3(0.0);
+
+  vec3 baseA, baseB;
+  float rough = u_floorRough;
+  if (u_sceneMode == 0) { // Studio
+    baseA = vec3(0.20, 0.21, 0.23);
+    baseB = vec3(0.14, 0.15, 0.17);
+  } else if (u_sceneMode == 2) { // Outdoor travertine
+    baseA = vec3(0.68, 0.64, 0.58);
+    baseB = vec3(0.58, 0.54, 0.48);
+  } else { // Neon Night wet slate
+    baseA = vec3(0.06, 0.07, 0.09);
+    baseB = vec3(0.035, 0.04, 0.055);
+    m.clearcoat = 0.55;
+  }
+
+  if (u_floorMode == 0) {
+    // Architectural grid tiles
+    vec2 g = abs(fract(p.xz * 0.5 - 0.5) - 0.5) / 0.5;
+    float line = smoothstep(0.015, 0.035, min(g.x, g.y));
+    vec2 cell = floor(p.xz * 0.5);
+    float varTile = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+    m.albedo = mix(baseB * 0.72, mix(baseB, baseA, 0.6 + 0.4 * varTile), line);
+    m.roughness = clamp(rough + (1.0 - line) * 0.25 + (varTile - 0.5) * 0.05, 0.02, 0.98);
+  } else if (u_floorMode == 1) {
+    // Subtle checkerboard
+    vec2 c = floor(p.xz);
+    float chk = mod(c.x + c.y, 2.0);
+    m.albedo = mix(baseB, baseA, chk);
+    m.roughness = clamp(rough + chk * 0.05, 0.02, 0.98);
+  } else {
+    m.albedo = baseA;
+    m.roughness = clamp(rough, 0.02, 0.98);
+  }
+  return m;
+}
+
+bool intersectScene(vec3 ro, vec3 rd, float tMin, float tMax, out HitInfo hit) {
+  hit.t = tMax;
+  hit.lightTag = 0;
+  bool found = false;
+
+  // 1. Floor or Cornell Box Architecture
+  if (u_sceneMode == 1) {
+    // Cornell Box: x in [-2.6, 2.6], y in [0.0, 4.2], z in [-2.6, 2.6]
+    const float W = 2.6;
+    const float H = 4.2;
+
+    // Floor (y = 0)
+    if (abs(rd.y) > 1e-7) {
+      float tf = -ro.y / rd.y;
+      if (tf > tMin && tf < hit.t) {
+        vec3 p = ro + rd * tf;
+        if (abs(p.x) <= W && abs(p.z) <= W) {
+          hit.t = tf;
+          hit.pos = p;
+          hit.normal = vec3(0.0, 1.0, 0.0);
+          hit.mat = Material(vec3(0.74, 0.72, 0.69), 0.0, clamp(u_floorRough, 0.05, 0.95), 0.0, 1.5, 0.0, vec3(0.0));
+          hit.lightTag = 0;
+          found = true;
+        }
+      }
+      // Ceiling (y = H)
+      float tc = (H - ro.y) / rd.y;
+      if (tc > tMin && tc < hit.t) {
+        vec3 p = ro + rd * tc;
+        if (abs(p.x) <= W && abs(p.z) <= W) {
+          hit.t = tc;
+          hit.pos = p;
+          hit.normal = vec3(0.0, -1.0, 0.0);
+          bool isLight = abs(p.x) <= 0.85 && abs(p.z) <= 0.85;
+          if (isLight) {
+            hit.mat = Material(vec3(1.0), 0.0, 1.0, 0.0, 1.5, 0.0, vec3(1.0, 0.94, 0.84) * 14.0 * u_envIntensity);
+            hit.lightTag = 1;
+          } else {
+            hit.mat = Material(vec3(0.75, 0.73, 0.70), 0.0, 0.9, 0.0, 1.5, 0.0, vec3(0.0));
+            hit.lightTag = 0;
+          }
+          found = true;
+        }
+      }
+    }
+    // Left Wall (x = -W, crimson) & Right Wall (x = +W, emerald)
+    if (abs(rd.x) > 1e-7) {
+      float tl = (-W - ro.x) / rd.x;
+      if (tl > tMin && tl < hit.t) {
+        vec3 p = ro + rd * tl;
+        if (p.y >= 0.0 && p.y <= H && abs(p.z) <= W) {
+          hit.t = tl; hit.pos = p; hit.normal = vec3(1.0, 0.0, 0.0);
+          hit.mat = Material(vec3(0.72, 0.11, 0.09), 0.0, 0.88, 0.0, 1.5, 0.0, vec3(0.0));
+          hit.lightTag = 0; found = true;
+        }
+      }
+      float tr = (W - ro.x) / rd.x;
+      if (tr > tMin && tr < hit.t) {
+        vec3 p = ro + rd * tr;
+        if (p.y >= 0.0 && p.y <= H && abs(p.z) <= W) {
+          hit.t = tr; hit.pos = p; hit.normal = vec3(-1.0, 0.0, 0.0);
+          hit.mat = Material(vec3(0.11, 0.58, 0.18), 0.0, 0.88, 0.0, 1.5, 0.0, vec3(0.0));
+          hit.lightTag = 0; found = true;
+        }
+      }
+    }
+    // Back Wall (z = -W)
+    if (abs(rd.z) > 1e-7) {
+      float tb = (-W - ro.z) / rd.z;
+      if (tb > tMin && tb < hit.t) {
+        vec3 p = ro + rd * tb;
+        if (p.y >= 0.0 && p.y <= H && abs(p.x) <= W) {
+          hit.t = tb; hit.pos = p; hit.normal = vec3(0.0, 0.0, 1.0);
+          hit.mat = Material(vec3(0.74, 0.72, 0.69), 0.0, 0.88, 0.0, 1.5, 0.0, vec3(0.0));
+          hit.lightTag = 0; found = true;
+        }
+      }
+    }
+  } else {
+    // Infinite Architectural Floor (y = 0)
+    if (abs(rd.y) > 1e-7) {
+      float tf = -ro.y / rd.y;
+      if (tf > tMin && tf < hit.t && tf < 180.0) {
+        vec3 p = ro + rd * tf;
+        hit.t = tf;
+        hit.pos = p;
+        hit.normal = vec3(0.0, 1.0, 0.0);
+        hit.mat = makeFloorMaterial(p);
+        hit.lightTag = 0;
+        found = true;
+      }
+    }
+    // Overhead Studio Softbox Light (visible in reflections & direct rays in Studio mode)
+    if (u_sceneMode == 0 && rd.y > 1e-6) {
+      float tl = (5.2 - ro.y) / rd.y;
+      if (tl > tMin && tl < hit.t) {
+        vec3 p = ro + rd * tl;
+        if (abs(p.x - 0.6) <= 1.8 && abs(p.z - 0.3) <= 1.3) {
+          hit.t = tl;
+          hit.pos = p;
+          hit.normal = vec3(0.0, -1.0, 0.0);
+          hit.mat = Material(vec3(1.0), 0.0, 1.0, 0.0, 1.5, 0.0, vec3(1.0, 0.96, 0.90) * 11.0 * u_envIntensity);
+          hit.lightTag = 1;
+          found = true;
+        }
+      }
+    }
+  }
+
+  // 2. Dynamic Basic Primitives
+  for (int i = 0; i < MAX_PRIMS; i++) {
+    if (i >= u_primCount) break;
+    vec4 pt = u_posType[i];
+    vec4 sb = u_sizeBound[i];
+    int pType = int(pt.w + 0.5);
+
+    float tCand = hit.t;
+    vec3 nCand = vec3(0.0, 1.0, 0.0);
+    bool h = false;
+
+    if (pType == 0) {
+      h = hitSphere(ro, rd, pt.xyz, sb.x, tMin, hit.t, tCand, nCand);
+    } else {
+      float tEn, tEx;
+      if (hitBoundingSphere(ro, rd, pt.xyz, sb.w, hit.t, tEn, tEx)) {
+        vec4 q = u_quat[i];
+        if (pType == 1) {
+          h = hitBox(ro, rd, pt.xyz, q, sb.xyz, tMin, hit.t, tCand, nCand);
+        } else if (pType == 2) {
+          h = hitCylinder(ro, rd, pt.xyz, q, sb.x, sb.y, tMin, hit.t, tCand, nCand);
+        } else if (pType == 3) {
+          h = hitCone(ro, rd, pt.xyz, q, sb.x, sb.y, tMin, hit.t, tCand, nCand);
+        } else if (pType == 4) {
+          h = hitTorus(ro, rd, pt.xyz, q, sb.x, sb.y, tEn, tEx, tMin, hit.t, tCand, nCand);
+        }
+      }
+    }
+
+    if (h && tCand < hit.t) {
+      hit.t = tCand;
+      hit.pos = ro + rd * tCand;
+      hit.normal = nCand;
+      vec4 am = u_albedoMetal[i];
+      vec4 rt = u_roughTransIorCoat[i];
+      vec4 em = u_emission[i];
+      hit.mat.albedo = am.rgb;
+      hit.mat.metallic = am.w;
+      hit.mat.roughness = max(rt.x, 0.01);
+      hit.mat.transmission = rt.y;
+      hit.mat.ior = max(rt.z, 1.01);
+      hit.mat.clearcoat = rt.w;
+      hit.mat.emission = em.rgb * em.w;
+      hit.lightTag = 0;
+      found = true;
+    }
+  }
+
+  if (found) {
+    hit.frontFace = dot(rd, hit.normal) < 0.0;
+  }
+  return found;
+}
+
+bool isOccluded(vec3 ro, vec3 rd, float maxDist) {
+  HitInfo tmp;
+  if (intersectScene(ro, rd, 0.0015, maxDist - 0.002, tmp)) {
+    // Allow partial light through pure glass? For fast clean shadows, opaque/high-rough blocks;
+    // glass casts tinted/soft light via indirect path tracing + partial shadow transmission
+    if (tmp.mat.transmission > 0.65 && rand() < tmp.mat.transmission * 0.55) {
+      return false;
+    }
+    return true;
+  }
+  return false;
+}
+
+// =========================================================================
+// ENVIRONMENT SKY / STUDIO IBL
+// =========================================================================
+vec3 evalEnvironment(vec3 rd, bool includeSunDisc) {
+  if (u_sceneMode == 1) {
+    // Outside Cornell box open front: dim ambient studio backdrop
+    return vec3(0.03, 0.032, 0.038) * u_envIntensity;
+  }
+  if (u_sceneMode == 3) {
+    // Neon Night: deep moody nocturnal sky gradient
+    float t = clamp(rd.y * 0.5 + 0.5, 0.0, 1.0);
+    vec3 horizon = vec3(0.03, 0.04, 0.07);
+    vec3 zenith  = vec3(0.006, 0.008, 0.018);
+    return mix(horizon, zenith, pow(t, 0.7)) * u_envIntensity;
+  }
+  if (u_sceneMode == 0) {
+    // Photographic Studio IBL: smooth studio dome + subtle side fill strips
+    float up = clamp(rd.y, 0.0, 1.0);
+    vec3 base = mix(vec3(0.14, 0.15, 0.17), vec3(0.06, 0.07, 0.09), pow(up, 0.6));
+    // Cool rim fill panel on left
+    vec3 rimDir = normalize(vec3(-0.85, 0.35, -0.35));
+    float rim = smoothstep(0.72, 0.96, dot(rd, rimDir));
+    base += vec3(0.55, 0.72, 1.0) * rim * 1.4;
+    // Warm bounce card on right
+    vec3 warmDir = normalize(vec3(0.85, 0.25, 0.35));
+    float warm = smoothstep(0.74, 0.96, dot(rd, warmDir));
+    base += vec3(1.0, 0.76, 0.52) * warm * 1.1;
+    return base * u_envIntensity;
+  }
+
+  // Scene Mode 2: Physical Atmospheric Sky + Sun
+  vec3 sunDir = normalize(u_sunDir);
+  float sunEl = clamp(sunDir.y, 0.02, 1.0);
+  float y = clamp(rd.y, 0.0, 1.0);
+
+  vec3 zenithCol  = mix(vec3(0.14, 0.24, 0.48), vec3(0.12, 0.34, 0.78), smoothstep(0.05, 0.5, sunEl));
+  vec3 horizonCol = mix(vec3(0.95, 0.52, 0.28), vec3(0.68, 0.80, 0.94), smoothstep(0.05, 0.45, sunEl));
+  vec3 sky = mix(horizonCol, zenithCol, pow(y, 0.45));
+
+  // Mie scattering halo around sun
+  float cosSun = max(dot(rd, sunDir), 0.0);
+  vec3 sunTint = mix(vec3(1.0, 0.58, 0.28), vec3(1.0, 0.95, 0.88), smoothstep(0.05, 0.4, sunEl));
+  sky += sunTint * pow(cosSun, 12.0) * 0.45;
+  sky += sunTint * pow(cosSun, 96.0) * 1.2;
+
+  if (includeSunDisc && cosSun > 0.9988) {
+    sky += sunTint * 36.0;
+  }
+
+  if (rd.y < 0.0) {
+    sky = mix(horizonCol * 0.35, vec3(0.08, 0.08, 0.09), clamp(-rd.y * 4.0, 0.0, 1.0));
+  }
+  return sky * u_envIntensity;
+}
+
+// =========================================================================
+// PBR MICROFACET (GGX VNDF + FRESNEL + COSINE HEMISPHERE)
+// =========================================================================
+vec3 fresnelSchlickVec(float cosTheta, vec3 F0) {
+  float m = clamp(1.0 - cosTheta, 0.0, 1.0);
+  float m2 = m * m;
+  return F0 + (1.0 - F0) * (m2 * m2 * m);
+}
+
+float fresnelDielectric(float cosI, float ior) {
+  float f0 = (1.0 - ior) / (1.0 + ior);
+  f0 = f0 * f0;
+  float m = clamp(1.0 - cosI, 0.0, 1.0);
+  float m2 = m * m;
+  return f0 + (1.0 - f0) * (m2 * m2 * m);
+}
+
+float ggxLambda(float cosTheta, float alpha) {
+  float c2 = max(cosTheta * cosTheta, 1e-6);
+  float tan2 = max(0.0, (1.0 - c2) / c2);
+  return 0.5 * (sqrt(1.0 + alpha * alpha * tan2) - 1.0);
+}
+
+float ggxD(float NdotH, float alpha) {
+  float a2 = alpha * alpha;
+  float d = (NdotH * NdotH) * (a2 - 1.0) + 1.0;
+  return a2 / max(PI * d * d, 1e-6);
+}
+
+// Heitz 2018 Visible Normal Distribution Function sampling
+vec3 sampleGGXVNDF(vec3 Ve, float alpha, float u1, float u2) {
+  vec3 Vh = normalize(vec3(alpha * Ve.x, alpha * Ve.y, Ve.z));
+  float lensq = Vh.x * Vh.x + Vh.y * Vh.y;
+  vec3 T1 = lensq > 1e-7 ? vec3(-Vh.y, Vh.x, 0.0) * inversesqrt(lensq) : vec3(1.0, 0.0, 0.0);
+  vec3 T2 = cross(Vh, T1);
+  float r = sqrt(u1);
+  float phi = TWO_PI * u2;
+  float t1 = r * cos(phi);
+  float t2 = r * sin(phi);
+  float s = 0.5 * (1.0 + Vh.z);
+  t2 = (1.0 - s) * sqrt(max(0.0, 1.0 - t1 * t1)) + s * t2;
+  vec3 Nh = t1 * T1 + t2 * T2 + sqrt(max(0.0, 1.0 - t1 * t1 - t2 * t2)) * Vh;
+  return normalize(vec3(alpha * Nh.x, alpha * Nh.y, max(0.0, Nh.z)));
+}
+
+vec3 sampleCosineHemisphere(vec3 N, float u1, float u2) {
+  float r = sqrt(u1);
+  float phi = TWO_PI * u2;
+  float x = r * cos(phi);
+  float y = r * sin(phi);
+  float z = sqrt(max(0.0, 1.0 - u1));
+  vec3 T, B;
+  buildONB(N, T, B);
+  return normalize(T * x + B * y + N * z);
+}
+
+vec3 evalBrdf(vec3 N, vec3 V, vec3 L, Material m) {
+  float NdotL = dot(N, L);
+  float NdotV = dot(N, V);
+  if (NdotL <= 0.0 || NdotV <= 0.0) return vec3(0.0);
+  vec3 H = normalize(V + L);
+  float NdotH = max(dot(N, H), 0.0);
+  float VdotH = max(dot(V, H), 0.0);
+
+  vec3 F0 = mix(vec3(0.04), m.albedo, m.metallic);
+  vec3 F = fresnelSchlickVec(VdotH, F0);
+  float alpha = max(m.roughness * m.roughness, 0.002);
+  float D = ggxD(NdotH, alpha);
+  float G2 = 1.0 / (1.0 + ggxLambda(NdotV, alpha) + ggxLambda(NdotL, alpha));
+
+  vec3 spec = (D * F * G2) / max(4.0 * NdotV * NdotL, 1e-5);
+  vec3 kd = (vec3(1.0) - F) * (1.0 - m.metallic) * (1.0 - m.transmission);
+  vec3 diff = kd * m.albedo * INV_PI;
+  return (diff + spec) * NdotL;
+}
+
+// =========================================================================
+// NEXT EVENT ESTIMATION (DIRECT LIGHT SAMPLING FOR FAST CONVERGENCE)
+// =========================================================================
+vec3 sampleDirectLight(vec3 hitPos, vec3 N, vec3 V, Material m) {
+  if (u_envIntensity <= 0.001) return vec3(0.0);
+
+  if (u_sceneMode == 0 || u_sceneMode == 1) {
+    // Area Light: Studio Softbox or Cornell Ceiling Light
+    vec3 lPos;
+    float area;
+    vec3 lEmission;
+    if (u_sceneMode == 1) {
+      lPos = vec3((rand() * 2.0 - 1.0) * 0.85, 4.198, (rand() * 2.0 - 1.0) * 0.85);
+      area = 1.7 * 1.7;
+      lEmission = vec3(1.0, 0.94, 0.84) * 14.0 * u_envIntensity;
+    } else {
+      lPos = vec3(0.6 + (rand() * 2.0 - 1.0) * 1.8, 5.198, 0.3 + (rand() * 2.0 - 1.0) * 1.3);
+      area = 3.6 * 2.6;
+      lEmission = vec3(1.0, 0.96, 0.90) * 11.0 * u_envIntensity;
+    }
+
+    vec3 toL = lPos - hitPos;
+    float dist2 = dot(toL, toL);
+    float dist = sqrt(dist2);
+    vec3 L = toL / dist;
+    float cosLight = dot(vec3(0.0, -1.0, 0.0), -L);
+    float NdotL = dot(N, L);
+
+    if (cosLight > 0.001 && NdotL > 0.001) {
+      if (!isOccluded(hitPos + N * 0.002, L, dist)) {
+        vec3 brdf = evalBrdf(N, V, L, m);
+        float solidAngle = (area * cosLight) / max(dist2, 0.05);
+        return min(brdf * lEmission * solidAngle, vec3(18.0));
+      }
+    }
+    return vec3(0.0);
+  }
+
+  if (u_sceneMode == 2) {
+    // Physical Solar Disc Sampling (soft sun shadows)
+    vec3 sunDir = normalize(u_sunDir);
+    if (sunDir.y <= 0.01) return vec3(0.0);
+    vec3 T, B;
+    buildONB(sunDir, T, B);
+    float sinMax = 0.032; // soft physical sun angular radius
+    float r = sqrt(rand()) * sinMax;
+    float phi = TWO_PI * rand();
+    vec3 L = normalize(sunDir + T * (r * cos(phi)) + B * (r * sin(phi)));
+    float NdotL = dot(N, L);
+    if (NdotL > 0.001) {
+      if (!isOccluded(hitPos + N * 0.002, L, 150.0)) {
+        float sunEl = clamp(sunDir.y, 0.02, 1.0);
+        vec3 sunTint = mix(vec3(1.0, 0.56, 0.26), vec3(1.0, 0.95, 0.88), smoothstep(0.05, 0.4, sunEl));
+        vec3 sunRadiance = sunTint * 6.5 * u_envIntensity;
+        vec3 brdf = evalBrdf(N, V, L, m);
+        return min(brdf * sunRadiance, vec3(18.0));
+      }
+    }
+  }
+  return vec3(0.0);
+}
+
+// =========================================================================
+// MONTE CARLO PATH TRACING INTEGRATOR
+// =========================================================================
+vec3 tracePath(vec3 ro, vec3 rd) {
+  vec3 radiance = vec3(0.0);
+  vec3 throughput = vec3(1.0);
+  bool prevSpecular = true;
+
+  for (int bounce = 0; bounce < 12; bounce++) {
+    if (bounce >= u_maxBounces) break;
+
+    HitInfo hit;
+    if (!intersectScene(ro, rd, 0.001, INF, hit)) {
+      bool showSun = prevSpecular;
+      radiance += throughput * evalEnvironment(rd, showSun);
+      break;
+    }
+
+    // Add emission (avoid double counting NEE-sampled scene area lights)
+    if (any(greaterThan(hit.mat.emission, vec3(0.0)))) {
+      if (hit.lightTag == 0 || prevSpecular) {
+        radiance += throughput * hit.mat.emission;
+      }
+      if (hit.lightTag == 1) break;
+    }
+
+    vec3 N = hit.frontFace ? hit.normal : -hit.normal;
+    vec3 V = -rd;
+    float NdotV = max(dot(N, V), 1e-4);
+    Material m = hit.mat;
+
+    // Beer-Lambert volumetric absorption when exiting glass/dielectric
+    if (!hit.frontFace && m.transmission > 0.01) {
+      vec3 sigmaA = (vec3(1.0) - clamp(m.albedo, 0.02, 0.995)) * 1.6;
+      throughput *= exp(-sigmaA * hit.t);
+    }
+
+    // 1. Clearcoat Layer (Lacquered / Ceramic / Wet Slate)
+    bool handled = false;
+    if (hit.frontFace && m.clearcoat > 0.01) {
+      float Fc = m.clearcoat * fresnelDielectric(NdotV, 1.5);
+      if (rand() < Fc) {
+        vec3 T, B;
+        buildONB(N, T, B);
+        vec3 Ve = vec3(dot(V, T), dot(V, B), NdotV);
+        float cAlpha = 0.0015;
+        vec3 Hlocal = sampleGGXVNDF(Ve, cAlpha, rand(), rand());
+        vec3 H = normalize(T * Hlocal.x + B * Hlocal.y + N * Hlocal.z);
+        vec3 L = reflect(-V, H);
+        if (dot(N, L) <= 0.0) break;
+        ro = hit.pos + N * 0.0015;
+        rd = L;
+        prevSpecular = true;
+        handled = true;
+      }
+    }
+
+    // 2. Glass / Dielectric Transmission
+    if (!handled && m.transmission > 0.01 && m.metallic < 0.5) {
+      float eta = hit.frontFace ? (1.0 / m.ior) : m.ior;
+      vec3 T, B;
+      buildONB(N, T, B);
+      vec3 Ve = vec3(dot(V, T), dot(V, B), NdotV);
+      float alpha = max(m.roughness * m.roughness, 0.001);
+      vec3 Hlocal = sampleGGXVNDF(Ve, alpha, rand(), rand());
+      vec3 H = normalize(T * Hlocal.x + B * Hlocal.y + N * Hlocal.z);
+      float VdotH = max(dot(V, H), 1e-4);
+
+      float sin2T = eta * eta * max(0.0, 1.0 - VdotH * VdotH);
+      float F = fresnelDielectric(VdotH, m.ior);
+      bool tir = sin2T >= 1.0;
+
+      if (tir || rand() < F) {
+        vec3 L = reflect(-V, H);
+        if (dot(N, L) <= 0.0) L = reflect(-V, N);
+        ro = hit.pos + N * 0.0015;
+        rd = normalize(L);
+        prevSpecular = m.roughness < 0.15;
+        handled = true;
+      } else if (rand() < m.transmission) {
+        vec3 L = refract(-V, H, eta);
+        if (length(L) < 1e-4) break;
+        ro = hit.pos - N * 0.002;
+        rd = normalize(L);
+        prevSpecular = m.roughness < 0.15;
+        handled = true;
+      }
+    }
+
+    // 3. Opaque Metallic / Diffuse PBR
+    if (!handled) {
+      // Direct light sampling (NEE) on non-mirror surfaces
+      if (m.roughness > 0.06 || m.metallic < 0.95) {
+        radiance += throughput * sampleDirectLight(hit.pos, N, V, m);
+      }
+
+      vec3 F0 = mix(vec3(0.04), m.albedo, m.metallic);
+      vec3 Fview = fresnelSchlickVec(NdotV, F0);
+      float specChance = m.metallic > 0.98 ? 1.0 : clamp(luminance(Fview), 0.06, 0.96);
+
+      if (rand() < specChance) {
+        vec3 T, B;
+        buildONB(N, T, B);
+        vec3 Ve = vec3(dot(V, T), dot(V, B), NdotV);
+        float alpha = max(m.roughness * m.roughness, 0.0015);
+        vec3 Hlocal = sampleGGXVNDF(Ve, alpha, rand(), rand());
+        vec3 H = normalize(T * Hlocal.x + B * Hlocal.y + N * Hlocal.z);
+        vec3 L = reflect(-V, H);
+        float NdotL = dot(N, L);
+        if (NdotL <= 0.0) break;
+
+        float VdotH = max(dot(V, H), 1e-4);
+        vec3 Fh = fresnelSchlickVec(VdotH, F0);
+        float G2_over_G1 = (1.0 + ggxLambda(NdotV, alpha)) / (1.0 + ggxLambda(NdotV, alpha) + ggxLambda(NdotL, alpha));
+        throughput *= (Fh * G2_over_G1) / specChance;
+
+        ro = hit.pos + N * 0.0015;
+        rd = normalize(L);
+        prevSpecular = m.roughness < 0.07;
+      } else {
+        vec3 L = sampleCosineHemisphere(N, rand(), rand());
+        vec3 kd = (vec3(1.0) - Fview) * (1.0 - m.metallic);
+        throughput *= (kd * m.albedo) / max(1.0 - specChance, 0.04);
+
+        ro = hit.pos + N * 0.0015;
+        rd = L;
+        prevSpecular = false;
+      }
+    }
+
+    // Russian Roulette termination after bounce 3
+    if (bounce >= 3) {
+      float pSurvive = clamp(max(throughput.r, max(throughput.g, throughput.b)), 0.05, 0.96);
+      if (rand() > pSurvive) break;
+      throughput /= pSurvive;
+    }
+  }
+
+  // Soft firefly clamping for ultra-clean convergence
+  float lum = luminance(radiance);
+  if (lum > 18.0) {
+    radiance *= 18.0 / lum;
+  }
+  return max(radiance, vec3(0.0));
+}
+
+// =========================================================================
+// MAIN
+// =========================================================================
+void main() {
+  uvec2 pix = uvec2(gl_FragCoord.xy);
+  g_seed = pcgHash(pix.x + pcgHash(pix.y + pcgHash(uint(u_frame) * 1973u + 9277u)));
+
+  float aspect = u_res.x / u_res.y;
+  vec3 acc = vec3(0.0);
+
+  for (int s = 0; s < 6; s++) {
+    if (s >= u_sppPerFrame) break;
+    // Sub-pixel jitter for antialiasing
+    vec2 jitter = vec2(rand(), rand()) - 0.5;
+    vec2 ndc = ((gl_FragCoord.xy + jitter) / u_res) * 2.0 - 1.0;
+
+    vec3 rayDir = normalize(
+      u_camFwd +
+      u_camRight * (ndc.x * aspect * u_tanHalfFov) +
+      u_camUp    * (ndc.y * u_tanHalfFov)
+    );
+    vec3 rayOrg = u_camPos;
+
+    // Physical Thin-Lens Depth of Field
+    if (u_aperture > 0.0005) {
+      vec3 focusPt = u_camPos + rayDir * (u_focusDist / max(dot(rayDir, u_camFwd), 0.1));
+      float rLens = sqrt(rand()) * u_aperture;
+      float phiLens = TWO_PI * rand();
+      vec3 lensOff = u_camRight * (rLens * cos(phiLens)) + u_camUp * (rLens * sin(phiLens));
+      rayOrg = u_camPos + lensOff;
+      rayDir = normalize(focusPt - rayOrg);
+    }
+
+    acc += tracePath(rayOrg, rayDir);
+  }
+
+  vec3 sampleColor = acc / float(u_sppPerFrame);
+
+  if (u_isLDR == 1) {
+    sampleColor = acesToneMap(sampleColor * u_exposure);
+    sampleColor = pow(sampleColor, vec3(1.0 / 2.2));
+  }
+
+  if (u_frame == 0) {
+    fragColor = vec4(sampleColor, 1.0);
+  } else {
+    vec3 prev = texture(u_prevTex, v_uv).rgb;
+    float weight = 1.0 / float(u_frame + 1);
+    fragColor = vec4(mix(prev, sampleColor, weight), 1.0);
+  }
+}`;
+
+    const DISPLAY_FS = `#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 fragColor;
+
+uniform sampler2D u_accumTex;
+uniform float u_exposure;
+uniform int u_isLDR;
+
+vec3 acesToneMap(vec3 x) {
+  const float a = 2.51;
+  const float b = 0.03;
+  const float c = 2.43;
+  const float d = 0.59;
+  const float e = 0.14;
+  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+}
+
+void main() {
+  vec3 col = texture(u_accumTex, v_uv).rgb;
+  if (u_isLDR == 0) {
+    col *= u_exposure;
+    col = acesToneMap(col);
+    // Subtle optical vignette
+    vec2 q = v_uv - 0.5;
+    col *= clamp(1.0 - dot(q, q) * 0.22, 0.82, 1.0);
+    col = pow(col, vec3(1.0 / 2.2));
+  }
+  fragColor = vec4(col, 1.0);
+}`;
+
+    // =========================================================================
+    // STATE & PRESET SCENES
+    // =========================================================================
+    const hexToRgb = (hex) => {
+      const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+      return m ? [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255] : [0.8, 0.8, 0.8];
+    };
+    const rgbToHex = ([r, g, b]) => '#' + [r, g, b].map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
+
+    function eulerToQuat(rxDeg, ryDeg, rzDeg) {
+      const rx = rxDeg * Math.PI / 360;
+      const ry = ryDeg * Math.PI / 360;
+      const rz = rzDeg * Math.PI / 360;
+      const cx = Math.cos(rx), sx = Math.sin(rx);
+      const cy = Math.cos(ry), sy = Math.sin(ry);
+      const cz = Math.cos(rz), sz = Math.sin(rz);
+      return [
+        sx * cy * cz - cx * sy * sz,
+        cx * sy * cz + sx * cy * sz,
+        cx * cy * sz - sx * sy * cz,
+        cx * cy * cz + sx * sy * sz
+      ];
+    }
+
+    function computeBoundingRadius(obj) {
+      const [sx, sy, sz] = obj.size;
+      if (obj.type === 0) return sx + 0.01;
+      if (obj.type === 1) return Math.hypot(sx, sy, sz) + 0.02;
+      if (obj.type === 2 || obj.type === 3) return Math.hypot(sx, sy) + 0.02;
+      if (obj.type === 4) return sx + sy + 0.03;
+      return 1.0;
+    }
+
+    function makeObj(partial) {
+      return Object.assign({
+        name: PRIM_NAMES[partial.type ?? 0],
+        type: 0,
+        pos: [0, 0.6, 0],
+        size: [0.6, 0.6, 0.6],
+        rot: [0, 0, 0],
+        albedo: [0.85, 0.85, 0.85],
+        metallic: 0.0,
+        roughness: 0.25,
+        transmission: 0.0,
+        ior: 1.5,
+        clearcoat: 0.0,
+        emitColor: [1.0, 0.85, 0.6],
+        emitStrength: 0.0
+      }, partial);
+    }
+
+    const SCENE_PRESETS = {
+      studio: {
+        mode: 0,
+        cam: { target: [0.0, 0.78, 0.0], yaw: 0.42, pitch: 0.26, dist: 5.7, fov: 38 },
+        env: { sunAz: 45, sunEl: 40, envInt: 1.05, floorMode: 0, floorRough: 0.20, exposure: 1.12 },
+        objects: [
+          makeObj({ name: 'Esfera de Cristal', type: 0, pos: [-0.95, 0.68, 0.55], size: [0.68, 0.68, 0.68], albedo: [0.92, 0.99, 1.0], metallic: 0.0, roughness: 0.02, transmission: 0.98, ior: 1.52 }),
+          makeObj({ name: 'Toroide de Oro', type: 4, pos: [0.25, 0.66, -0.15], size: [0.56, 0.20, 0.20], rot: [72, -24, 10], albedo: [1.0, 0.78, 0.34], metallic: 1.0, roughness: 0.14 }),
+          makeObj({ name: 'Cubo Terracota', type: 1, pos: [-1.35, 0.48, -1.05], size: [0.48, 0.48, 0.48], rot: [0, 32, 0], albedo: [0.84, 0.30, 0.22], metallic: 0.0, roughness: 0.45, clearcoat: 0.35 }),
+          makeObj({ name: 'Cilindro Cromo', type: 2, pos: [1.42, 0.75, -0.85], size: [0.36, 0.75, 0.36], rot: [0, 0, 0], albedo: [0.95, 0.96, 0.98], metallic: 1.0, roughness: 0.06 }),
+          makeObj({ name: 'Cono Cerámico', type: 3, pos: [1.28, 0.58, 0.78], size: [0.46, 0.58, 0.46], rot: [0, 15, 0], albedo: [0.14, 0.32, 0.58], metallic: 0.0, roughness: 0.22, clearcoat: 0.85 }),
+          makeObj({ name: 'Orbe Ámbar (Luz)', type: 0, pos: [-0.08, 0.24, 1.45], size: [0.24, 0.24, 0.24], albedo: [1.0, 0.8, 0.5], emitColor: [1.0, 0.62, 0.25], emitStrength: 10.5 })
+        ]
+      },
+      cornell: {
+        mode: 1,
+        cam: { target: [0.0, 1.85, -0.2], yaw: 0.0, pitch: 0.03, dist: 7.4, fov: 42 },
+        env: { sunAz: 45, sunEl: 40, envInt: 1.0, floorMode: 2, floorRough: 0.78, exposure: 1.05 },
+        objects: [
+          makeObj({ name: 'Bloque Alto Mate', type: 1, pos: [-0.85, 1.15, -0.75], size: [0.65, 1.15, 0.65], rot: [0, 22, 0], albedo: [0.82, 0.80, 0.76], roughness: 0.85 }),
+          makeObj({ name: 'Esfera Vidrio', type: 0, pos: [0.88, 0.72, 0.55], size: [0.72, 0.72, 0.72], albedo: [0.96, 0.99, 1.0], roughness: 0.01, transmission: 0.98, ior: 1.52 }),
+          makeObj({ name: 'Esfera Cromo', type: 0, pos: [0.95, 0.62, -0.98], size: [0.62, 0.62, 0.62], albedo: [0.96, 0.96, 0.97], metallic: 1.0, roughness: 0.04 }),
+          makeObj({ name: 'Toroide Cobre', type: 4, pos: [-0.72, 0.24, 0.82], size: [0.52, 0.19, 0.19], rot: [12, 20, 0], albedo: [0.94, 0.55, 0.36], metallic: 1.0, roughness: 0.22 }),
+          makeObj({ name: 'Cono Esmeralda', type: 3, pos: [-0.85, 2.72, -0.75], size: [0.36, 0.42, 0.36], albedo: [0.22, 0.88, 0.58], roughness: 0.04, transmission: 0.92, ior: 1.56 })
+        ]
+      },
+      outdoor: {
+        mode: 2,
+        cam: { target: [0.0, 0.85, 0.0], yaw: -0.58, pitch: 0.22, dist: 6.2, fov: 40 },
+        env: { sunAz: 38, sunEl: 21, envInt: 1.0, floorMode: 0, floorRough: 0.36, exposure: 1.02 },
+        objects: [
+          makeObj({ name: 'Esfera Mármol', type: 0, pos: [0.0, 0.82, 0.0], size: [0.82, 0.82, 0.82], albedo: [0.92, 0.90, 0.86], roughness: 0.18, clearcoat: 0.7 }),
+          makeObj({ name: 'Cubo Ámbar', type: 1, pos: [-1.45, 0.55, 0.65], size: [0.55, 0.55, 0.55], rot: [0, 38, 0], albedo: [0.98, 0.68, 0.22], roughness: 0.04, transmission: 0.95, ior: 1.54 }),
+          makeObj({ name: 'Columna Bronce', type: 2, pos: [1.55, 1.05, -0.75], size: [0.38, 1.05, 0.38], albedo: [0.88, 0.66, 0.42], metallic: 1.0, roughness: 0.24 }),
+          makeObj({ name: 'Toroide Espejo', type: 4, pos: [1.15, 0.68, 0.95], size: [0.50, 0.17, 0.17], rot: [75, 35, 0], albedo: [0.96, 0.97, 0.99], metallic: 1.0, roughness: 0.05 }),
+          makeObj({ name: 'Cono Arcilla', type: 3, pos: [-1.15, 0.62, -1.25], size: [0.52, 0.62, 0.52], albedo: [0.76, 0.34, 0.22], roughness: 0.72 })
+        ]
+      },
+      neon: {
+        mode: 3,
+        cam: { target: [0.0, 0.78, 0.0], yaw: 0.35, pitch: 0.24, dist: 5.9, fov: 40 },
+        env: { sunAz: 45, sunEl: 40, envInt: 0.85, floorMode: 0, floorRough: 0.10, exposure: 1.15 },
+        objects: [
+          makeObj({ name: 'Aro Neón Cian', type: 4, pos: [0.0, 1.12, -0.95], size: [0.85, 0.12, 0.12], rot: [90, 0, 0], albedo: [0.2, 0.9, 1.0], emitColor: [0.15, 0.88, 1.0], emitStrength: 13.0 }),
+          makeObj({ name: 'Esfera Cristal', type: 0, pos: [0.0, 0.68, 0.35], size: [0.68, 0.68, 0.68], albedo: [0.95, 0.98, 1.0], roughness: 0.02, transmission: 0.98, ior: 1.58 }),
+          makeObj({ name: 'Cubo Obsidiana', type: 1, pos: [-1.42, 0.52, -0.15], size: [0.52, 0.52, 0.52], rot: [0, 28, 0], albedo: [0.22, 0.24, 0.28], metallic: 0.95, roughness: 0.12 }),
+          makeObj({ name: 'Pilar Neón Coral', type: 2, pos: [1.55, 0.85, -0.35], size: [0.20, 0.85, 0.20], albedo: [1.0, 0.3, 0.4], emitColor: [1.0, 0.26, 0.42], emitStrength: 11.5 }),
+          makeObj({ name: 'Cono Oro Oscuro', type: 3, pos: [1.18, 0.55, 0.95], size: [0.45, 0.55, 0.45], albedo: [0.95, 0.72, 0.32], metallic: 1.0, roughness: 0.16 }),
+          makeObj({ name: 'Orbe Ámbar', type: 0, pos: [-1.15, 0.32, 1.15], size: [0.32, 0.32, 0.32], albedo: [1.0, 0.8, 0.4], emitColor: [1.0, 0.68, 0.18], emitStrength: 12.0 })
+        ]
+      }
+    };
+
+    const MATERIAL_PRESETS = {
+      matte:   { albedo: [0.82, 0.32, 0.24], metallic: 0.0, roughness: 0.78, transmission: 0.0, ior: 1.5, clearcoat: 0.0, emitStrength: 0.0 },
+      chrome:  { albedo: [0.96, 0.97, 0.98], metallic: 1.0, roughness: 0.04, transmission: 0.0, ior: 1.5, clearcoat: 0.0, emitStrength: 0.0 },
+      gold:    { albedo: [1.00, 0.78, 0.34], metallic: 1.0, roughness: 0.14, transmission: 0.0, ior: 1.5, clearcoat: 0.0, emitStrength: 0.0 },
+      glass:   { albedo: [0.96, 0.99, 1.00], metallic: 0.0, roughness: 0.02, transmission: 0.98, ior: 1.52, clearcoat: 0.0, emitStrength: 0.0 },
+      emerald: { albedo: [0.24, 0.92, 0.64], metallic: 0.0, roughness: 0.05, transmission: 0.95, ior: 1.58, clearcoat: 0.0, emitStrength: 0.0 },
+      ceramic: { albedo: [0.14, 0.34, 0.62], metallic: 0.0, roughness: 0.26, transmission: 0.0, ior: 1.5, clearcoat: 0.92, emitStrength: 0.0 },
+      copper:  { albedo: [0.95, 0.56, 0.38], metallic: 1.0, roughness: 0.22, transmission: 0.0, ior: 1.5, clearcoat: 0.0, emitStrength: 0.0 },
+      light:   { albedo: [1.00, 0.92, 0.80], metallic: 0.0, roughness: 0.50, transmission: 0.0, ior: 1.5, clearcoat: 0.0, emitColor: [1.0, 0.72, 0.35], emitStrength: 12.0 }
+    };
+
+    const state = {
+      sceneKey: 'studio',
+      sceneMode: 0,
+      objects: [],
+      selectedIdx: 0,
+      cam: { target: [0, 0.8, 0], yaw: 0.4, pitch: 0.25, dist: 5.8, fov: 40, aperture: 0.0, focusDist: 5.8 },
+      render: { maxBounces: 7, sppPerFrame: 2, resScale: 1.0, exposure: 1.1, sunAz: 45, sunEl: 38, envInt: 1.0, floorMode: 0, floorRough: 0.22 },
+      frame: 0,
+      totalSpp: 0,
+      paused: false,
+      interacting: false,
+      interactTimer: 0,
+      dirtyScene: true
+    };
+
+    // =========================================================================
+    // WEBGL 2 INITIALIZATION
+    // =========================================================================
+    const canvas = document.getElementById('glCanvas');
+    const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+
+    if (!gl) {
+      document.getElementById('glError').classList.remove('hidden');
+      document.getElementById('glErrorMsg').textContent = 'Tu navegador o entorno no soporta WebGL 2. Prueba abrirlo en Chrome, Edge, Firefox o Safari actualizado.';
+      return;
+    }
+
+    function compileShader(type, src) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+        const err = gl.getShaderInfoLog(s);
+        console.error('Shader error:', err);
+        document.getElementById('glError').classList.remove('hidden');
+        document.getElementById('glErrorMsg').textContent = 'Error compilando shader GLSL: ' + err;
+        throw new Error(err);
+      }
+      return s;
+    }
+
+    function createProgram(vsSrc, fsSrc) {
+      const p = gl.createProgram();
+      gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
+      gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+        const err = gl.getProgramInfoLog(p);
+        console.error('Program link error:', err);
+        throw new Error(err);
+      }
+      return p;
+    }
+
+    const ptProg = createProgram(QUAD_VS, PATHTRACE_FS);
+    const dispProg = createProgram(QUAD_VS, DISPLAY_FS);
+    const emptyVao = gl.createVertexArray();
+
+    // Detect best renderable HDR float format
+    const extFloat = gl.getExtension('EXT_color_buffer_float');
+    const extHalf  = gl.getExtension('EXT_color_buffer_half_float');
+    let fboInternal = gl.RGBA8;
+    let fboType = gl.UNSIGNED_BYTE;
+    let isLDR = 1;
+    let precLabel = 'LDR8';
+
+    if (extFloat) {
+      fboInternal = gl.RGBA32F;
+      fboType = gl.FLOAT;
+      isLDR = 0;
+      precLabel = 'HDR32F';
+    } else if (extHalf) {
+      fboInternal = gl.RGBA16F;
+      fboType = gl.HALF_FLOAT;
+      isLDR = 0;
+      precLabel = 'HDR16F';
+    }
+    document.getElementById('hudPrec').textContent = precLabel;
+
+    const ptLoc = {
+      prevTex: gl.getUniformLocation(ptProg, 'u_prevTex'),
+      res: gl.getUniformLocation(ptProg, 'u_res'),
+      frame: gl.getUniformLocation(ptProg, 'u_frame'),
+      sppPerFrame: gl.getUniformLocation(ptProg, 'u_sppPerFrame'),
+      maxBounces: gl.getUniformLocation(ptProg, 'u_maxBounces'),
+      isLDR: gl.getUniformLocation(ptProg, 'u_isLDR'),
+      camPos: gl.getUniformLocation(ptProg, 'u_camPos'),
+      camRight: gl.getUniformLocation(ptProg, 'u_camRight'),
+      camUp: gl.getUniformLocation(ptProg, 'u_camUp'),
+      camFwd: gl.getUniformLocation(ptProg, 'u_camFwd'),
+      tanHalfFov: gl.getUniformLocation(ptProg, 'u_tanHalfFov'),
+      aperture: gl.getUniformLocation(ptProg, 'u_aperture'),
+      focusDist: gl.getUniformLocation(ptProg, 'u_focusDist'),
+      sceneMode: gl.getUniformLocation(ptProg, 'u_sceneMode'),
+      sunDir: gl.getUniformLocation(ptProg, 'u_sunDir'),
+      envIntensity: gl.getUniformLocation(ptProg, 'u_envIntensity'),
+      floorMode: gl.getUniformLocation(ptProg, 'u_floorMode'),
+      floorRough: gl.getUniformLocation(ptProg, 'u_floorRough'),
+      exposure: gl.getUniformLocation(ptProg, 'u_exposure'),
+      primCount: gl.getUniformLocation(ptProg, 'u_primCount'),
+      posType: gl.getUniformLocation(ptProg, 'u_posType'),
+      sizeBound: gl.getUniformLocation(ptProg, 'u_sizeBound'),
+      quat: gl.getUniformLocation(ptProg, 'u_quat'),
+      albedoMetal: gl.getUniformLocation(ptProg, 'u_albedoMetal'),
+      roughTransIorCoat: gl.getUniformLocation(ptProg, 'u_roughTransIorCoat'),
+      emission: gl.getUniformLocation(ptProg, 'u_emission')
+    };
+
+    const dispLoc = {
+      accumTex: gl.getUniformLocation(dispProg, 'u_accumTex'),
+      exposure: gl.getUniformLocation(dispProg, 'u_exposure'),
+      isLDR: gl.getUniformLocation(dispProg, 'u_isLDR')
+    };
+
+    // Ping-pong accumulation targets
+    let accumTex = [null, null];
+    let accumFbo = [null, null];
+    let readIdx = 0;
+    let renderW = 2, renderH = 2;
+
+    function createAccumBuffers(w, h) {
+      w = Math.max(2, Math.floor(w));
+      h = Math.max(2, Math.floor(h));
+      if (w === renderW && h === renderH && accumTex[0]) return;
+      renderW = w;
+      renderH = h;
+      canvas.width = w;
+      canvas.height = h;
+
+      for (let i = 0; i < 2; i++) {
+        if (accumTex[i]) gl.deleteTexture(accumTex[i]);
+        if (accumFbo[i]) gl.deleteFramebuffer(accumFbo[i]);
+
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, fboInternal, w, h, 0, gl.RGBA, fboType, null);
+
+        const fbo = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+
+        // Fallback if RGBA32F wasn't actually framebuffer-complete on driver
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE && fboInternal !== gl.RGBA8) {
+          fboInternal = gl.RGBA8;
+          fboType = gl.UNSIGNED_BYTE;
+          isLDR = 1;
+          document.getElementById('hudPrec').textContent = 'LDR8';
+          gl.texImage2D(gl.TEXTURE_2D, 0, fboInternal, w, h, 0, gl.RGBA, fboType, null);
+        }
+
+        accumTex[i] = tex;
+        accumFbo[i] = fbo;
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      document.getElementById('hudRes').textContent = `${w}×${h}`;
+      resetAccum();
+    }
+
+    function resetAccum() {
+      state.frame = 0;
+      state.totalSpp = 0;
+    }
+
+    function markInteracting() {
+      state.interacting = true;
+      resetAccum();
+      clearTimeout(state.interactTimer);
+      state.interactTimer = setTimeout(() => {
+        state.interacting = false;
+        updateViewportSize();
+        resetAccum();
+      }, 140);
+    }
+
+    const viewportWrap = document.getElementById('viewportWrap');
+    function updateViewportSize() {
+      const rect = viewportWrap.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const scale = state.interacting ? Math.min(state.render.resScale, 0.55) : state.render.resScale;
+      const w = Math.max(64, Math.floor(rect.width * dpr * scale));
+      const h = Math.max(64, Math.floor(rect.height * dpr * scale));
+      createAccumBuffers(w, h);
+    }
+
+    // =========================================================================
+    // CAMERA BASIS & CPU RAY PICKING
+    // =========================================================================
+    function getCameraBasis() {
+      const c = state.cam;
+      const cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
+      const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
+      const pos = [
+        c.target[0] + c.dist * cp * sy,
+        c.target[1] + c.dist * sp,
+        c.target[2] + c.dist * cp * cy
+      ];
+      let fx = c.target[0] - pos[0], fy = c.target[1] - pos[1], fz = c.target[2] - pos[2];
+      const fl = Math.hypot(fx, fy, fz) || 1;
+      const fwd = [fx / fl, fy / fl, fz / fl];
+      // right = normalize(cross(fwd, [0,1,0]))
+      let rx = -fwd[2], ry = 0, rz = fwd[0];
+      const rl = Math.hypot(rx, ry, rz) || 1;
+      const right = [rx / rl, ry / rl, rz / rl];
+      // up = cross(right, fwd)
+      const up = [
+        right[1] * fwd[2] - right[2] * fwd[1],
+        right[2] * fwd[0] - right[0] * fwd[2],
+        right[0] * fwd[1] - right[1] * fwd[0]
+      ];
+      return { pos, fwd, right, up, tanHalfFov: Math.tan(c.fov * Math.PI / 360) };
+    }
+
+    function pickPrimitive(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = (1 - (clientY - rect.top) / rect.height) * 2 - 1;
+      const aspect = rect.width / rect.height;
+      const cam = getCameraBasis();
+      let dx = cam.fwd[0] + cam.right[0] * nx * aspect * cam.tanHalfFov + cam.up[0] * ny * cam.tanHalfFov;
+      let dy = cam.fwd[1] + cam.right[1] * nx * aspect * cam.tanHalfFov + cam.up[1] * ny * cam.tanHalfFov;
+      let dz = cam.fwd[2] + cam.right[2] * nx * aspect * cam.tanHalfFov + cam.up[2] * ny * cam.tanHalfFov;
+      const dl = Math.hypot(dx, dy, dz) || 1;
+      dx /= dl; dy /= dl; dz /= dl;
+
+      let bestIdx = -1;
+      let bestT = 1e9;
+      for (let i = 0; i < state.objects.length; i++) {
+        const o = state.objects[i];
+        const r = computeBoundingRadius(o);
+        const ocx = cam.pos[0] - o.pos[0], ocy = cam.pos[1] - o.pos[1], ocz = cam.pos[2] - o.pos[2];
+        const b = ocx * dx + ocy * dy + ocz * dz;
+        const c = ocx * ocx + ocy * ocy + ocz * ocz - r * r;
+        const disc = b * b - c;
+        if (disc >= 0) {
+          const t = -b - Math.sqrt(disc);
+          if (t > 0.05 && t < bestT) {
+            bestT = t;
+            bestIdx = i;
+          }
+        }
+      }
+      if (bestIdx >= 0) {
+        state.selectedIdx = bestIdx;
+        syncUI();
+      }
+    }
+
+    // =========================================================================
+    // UPLOAD SCENE UNIFORMS
+    // =========================================================================
+    const bufPosType = new Float32Array(MAX_PRIMS * 4);
+    const bufSizeBound = new Float32Array(MAX_PRIMS * 4);
+    const bufQuat = new Float32Array(MAX_PRIMS * 4);
+    const bufAlbedoMetal = new Float32Array(MAX_PRIMS * 4);
+    const bufRoughTrans = new Float32Array(MAX_PRIMS * 4);
+    const bufEmission = new Float32Array(MAX_PRIMS * 4);
+
+    function uploadSceneUniforms() {
+      const n = Math.min(state.objects.length, MAX_PRIMS);
+      for (let i = 0; i < n; i++) {
+        const o = state.objects[i];
+        const o4 = i * 4;
+        bufPosType[o4]     = o.pos[0];
+        bufPosType[o4 + 1] = o.pos[1];
+        bufPosType[o4 + 2] = o.pos[2];
+        bufPosType[o4 + 3] = o.type;
+
+        bufSizeBound[o4]     = o.size[0];
+        bufSizeBound[o4 + 1] = o.size[1];
+        bufSizeBound[o4 + 2] = o.size[2];
+        bufSizeBound[o4 + 3] = computeBoundingRadius(o);
+
+        const q = eulerToQuat(o.rot[0], o.rot[1], o.rot[2]);
+        bufQuat[o4]     = q[0];
+        bufQuat[o4 + 1] = q[1];
+        bufQuat[o4 + 2] = q[2];
+        bufQuat[o4 + 3] = q[3];
+
+        bufAlbedoMetal[o4]     = o.albedo[0];
+        bufAlbedoMetal[o4 + 1] = o.albedo[1];
+        bufAlbedoMetal[o4 + 2] = o.albedo[2];
+        bufAlbedoMetal[o4 + 3] = o.metallic;
+
+        bufRoughTrans[o4]     = o.roughness;
+        bufRoughTrans[o4 + 1] = o.transmission;
+        bufRoughTrans[o4 + 2] = o.ior;
+        bufRoughTrans[o4 + 3] = o.clearcoat;
+
+        bufEmission[o4]     = o.emitColor[0];
+        bufEmission[o4 + 1] = o.emitColor[1];
+        bufEmission[o4 + 2] = o.emitColor[2];
+        bufEmission[o4 + 3] = o.emitStrength;
+      }
+
+      gl.useProgram(ptProg);
+      gl.uniform1i(ptLoc.primCount, n);
+      gl.uniform4fv(ptLoc.posType, bufPosType);
+      gl.uniform4fv(ptLoc.sizeBound, bufSizeBound);
+      gl.uniform4fv(ptLoc.quat, bufQuat);
+      gl.uniform4fv(ptLoc.albedoMetal, bufAlbedoMetal);
+      gl.uniform4fv(ptLoc.roughTransIorCoat, bufRoughTrans);
+      gl.uniform4fv(ptLoc.emission, bufEmission);
+      state.dirtyScene = false;
+    }
+
+    // =========================================================================
+    // RENDER LOOP
+    // =========================================================================
+    function renderDisplay() {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, renderW, renderH);
+      gl.useProgram(dispProg);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, accumTex[readIdx]);
+      gl.uniform1i(dispLoc.accumTex, 0);
+      gl.uniform1f(dispLoc.exposure, state.render.exposure);
+      gl.uniform1i(dispLoc.isLDR, isLDR);
+      gl.bindVertexArray(emptyVao);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    let lastTime = performance.now();
+    let fpsSmooth = 60;
+    const elHudSpp = document.getElementById('hudSpp');
+    const elHudFps = document.getElementById('hudFps');
+    const elStatusDot = document.getElementById('statusDot');
+
+    function tick(now) {
+      requestAnimationFrame(tick);
+      const dt = Math.max(1, now - lastTime);
+      lastTime = now;
+      fpsSmooth = fpsSmooth * 0.88 + (1000 / dt) * 0.12;
+
+      if (state.paused) {
+        elStatusDot.className = 'w-2 h-2 rounded-full bg-[var(--warning)]';
+        return;
+      }
+
+      // Stop accumulating after 4096 SPP to save GPU power
+      const maxSppCap = 4096;
+      if (state.totalSpp >= maxSppCap && !state.dirtyScene) {
+        elStatusDot.className = 'w-2 h-2 rounded-full bg-[var(--primary)]';
+        return;
+      }
+      elStatusDot.className = 'w-2 h-2 rounded-full bg-[var(--success)]';
+
+      if (state.interacting) {
+        updateViewportSize();
+      }
+
+      const writeIdx = 1 - readIdx;
+      const cam = getCameraBasis();
+      const az = state.render.sunAz * Math.PI / 180;
+      const el = state.render.sunEl * Math.PI / 180;
+      const sunDir = [Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)];
+      const spp = state.interacting ? 1 : state.render.sppPerFrame;
+
+      gl.useProgram(ptProg);
+      if (state.dirtyScene) uploadSceneUniforms();
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, accumFbo[writeIdx]);
+      gl.viewport(0, 0, renderW, renderH);
+
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, accumTex[readIdx]);
+      gl.uniform1i(ptLoc.prevTex, 0);
+      gl.uniform2f(ptLoc.res, renderW, renderH);
+      gl.uniform1i(ptLoc.frame, state.frame);
+      gl.uniform1i(ptLoc.sppPerFrame, spp);
+      gl.uniform1i(ptLoc.maxBounces, state.interacting ? Math.min(4, state.render.maxBounces) : state.render.maxBounces);
+      gl.uniform1i(ptLoc.isLDR, isLDR);
+
+      gl.uniform3fv(ptLoc.camPos, cam.pos);
+      gl.uniform3fv(ptLoc.camRight, cam.right);
+      gl.uniform3fv(ptLoc.camUp, cam.up);
+      gl.uniform3fv(ptLoc.camFwd, cam.fwd);
+      gl.uniform1f(ptLoc.tanHalfFov, cam.tanHalfFov);
+      gl.uniform1f(ptLoc.aperture, state.cam.aperture);
+      gl.uniform1f(ptLoc.focusDist, state.cam.focusDist);
+
+      gl.uniform1i(ptLoc.sceneMode, state.sceneMode);
+      gl.uniform3fv(ptLoc.sunDir, sunDir);
+      gl.uniform1f(ptLoc.envIntensity, state.render.envInt);
+      gl.uniform1i(ptLoc.floorMode, state.render.floorMode);
+      gl.uniform1f(ptLoc.floorRough, state.render.floorRough);
+      gl.uniform1f(ptLoc.exposure, state.render.exposure);
+
+      gl.bindVertexArray(emptyVao);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      readIdx = writeIdx;
+      state.frame++;
+      state.totalSpp += spp;
+
+      renderDisplay();
+
+      elHudSpp.textContent = `${state.totalSpp} SPP`;
+      elHudFps.textContent = `${Math.round(fpsSmooth)} FPS`;
+    }
+
+    // =========================================================================
+    // POINTER / ORBIT / PAN / ZOOM CONTROLS
+    // =========================================================================
+    let dragging = false;
+    let dragMode = 'orbit';
+    let downX = 0, downY = 0, prevX = 0, prevY = 0;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      dragging = true;
+      dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+      downX = prevX = e.clientX;
+      downY = prevY = e.clientY;
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - prevX;
+      const dy = e.clientY - prevY;
+      prevX = e.clientX;
+      prevY = e.clientY;
+
+      if (dragMode === 'orbit') {
+        state.cam.yaw -= dx * 0.0065;
+        state.cam.pitch = Math.max(-0.45, Math.min(1.48, state.cam.pitch + dy * 0.0065));
+      } else {
+        const cam = getCameraBasis();
+        const panSpeed = state.cam.dist * 0.0016;
+        for (let k = 0; k < 3; k++) {
+          state.cam.target[k] -= cam.right[k] * dx * panSpeed;
+          state.cam.target[k] += cam.up[k] * dy * panSpeed;
+        }
+      }
+      markInteracting();
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      if (!dragging) return;
+      dragging = false;
+      const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+      if (moved < 5) {
+        pickPrimitive(e.clientX, e.clientY);
+      }
+    });
+
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      state.cam.dist = Math.max(1.4, Math.min(20.0, state.cam.dist * (1 + e.deltaY * 0.001)));
+      markInteracting();
+    }, { passive: false });
+
+    // =========================================================================
+    // UI BINDING & SCENE MANAGEMENT
+    // =========================================================================
+    function loadPreset(key) {
+      const p = SCENE_PRESETS[key];
+      if (!p) return;
+      state.sceneKey = key;
+      state.sceneMode = p.mode;
+      state.objects = p.objects.map(o => JSON.parse(JSON.stringify(o)));
+      state.selectedIdx = 0;
+
+      Object.assign(state.cam, {
+        target: [...p.cam.target],
+        yaw: p.cam.yaw,
+        pitch: p.cam.pitch,
+        dist: p.cam.dist,
+        fov: p.cam.fov,
+        focusDist: p.cam.dist
+      });
+      Object.assign(state.render, p.env);
+      state.dirtyScene = true;
+      resetAccum();
+      syncUI();
+    }
+
+    function addPrimitive(type) {
+      if (state.objects.length >= MAX_PRIMS) return;
+      const angle = state.objects.length * 1.15;
+      const rad = 1.2 + (state.objects.length % 3) * 0.45;
+      const x = Math.round(Math.cos(angle) * rad * 20) / 20;
+      const z = Math.round(Math.sin(angle) * rad * 20) / 20;
+      const defaultSizes = [
+        [0.52, 0.52, 0.52],
+        [0.45, 0.45, 0.45],
+        [0.35, 0.65, 0.35],
+        [0.45, 0.60, 0.45],
+        [0.48, 0.16, 0.16]
+      ];
+      const sz = defaultSizes[type];
+      const y = type === 4 ? sz[0] + sz[1] : sz[1];
+      const obj = makeObj({
+        name: `${PRIM_NAMES[type]} ${state.objects.length + 1}`,
+        type,
+        pos: [x, Math.round(y * 20) / 20, z],
+        size: [...sz],
+        rot: type === 4 ? [75, 20, 0] : [0, 20, 0],
+        albedo: [0.85, 0.52, 0.28],
+        metallic: type === 4 ? 1.0 : 0.15,
+        roughness: 0.22
+      });
+      state.objects.push(obj);
+      state.selectedIdx = state.objects.length - 1;
+      state.dirtyScene = true;
+      resetAccum();
+      syncUI();
+    }
+
+    function syncUI() {
+      // Object list
+      document.getElementById('primCount').textContent = state.objects.length;
+      const listEl = document.getElementById('objectList');
+      listEl.innerHTML = '';
+      state.objects.forEach((o, idx) => {
+        const btn = document.createElement('button');
+        const active = idx === state.selectedIdx;
+        btn.className = `w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md border text-left transition ${
+          active
+            ? 'border-[var(--primary)] bg-[var(--secondary)] text-[var(--secondary-foreground)] font-medium'
+            : 'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)]/60'
+        }`;
+        const swatchCol = o.emitStrength > 0.1 ? rgbToHex(o.emitColor) : rgbToHex(o.albedo);
+        btn.innerHTML = `
+          <span class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-[var(--border)]" style="background:${swatchCol}"></span>
+            <span class="truncate">${o.name}</span>
+          </span>
+          <span class="text-[var(--muted-foreground)] shrink-0">${PRIM_NAMES[o.type]}</span>
+        `;
+        btn.onclick = () => { state.selectedIdx = idx; syncUI(); };
+        listEl.appendChild(btn);
+      });
+
+      // Selected object editor
+      const obj = state.objects[state.selectedIdx];
+      const editorEl = document.getElementById('objEditor');
+      const hudSel = document.getElementById('hudSelected');
+      if (!obj) {
+        editorEl.classList.add('hidden');
+        hudSel.textContent = 'Sin selección';
+        return;
+      }
+      editorEl.classList.remove('hidden');
+      hudSel.textContent = `${obj.name} (${PRIM_NAMES[obj.type]})`;
+
+      document.getElementById('editType').value = String(obj.type);
+      const hexA = rgbToHex(obj.albedo);
+      document.getElementById('editAlbedo').value = hexA;
+      document.getElementById('valAlbedo').textContent = hexA;
+      document.getElementById('editMetal').value = obj.metallic;
+      document.getElementById('valMetal').textContent = obj.metallic.toFixed(2);
+      document.getElementById('editRough').value = obj.roughness;
+      document.getElementById('valRough').textContent = obj.roughness.toFixed(2);
+      document.getElementById('editTrans').value = obj.transmission;
+      document.getElementById('valTrans').textContent = obj.transmission.toFixed(2);
+      document.getElementById('editIor').value = obj.ior;
+      document.getElementById('valIor').textContent = obj.ior.toFixed(2);
+      document.getElementById('editCoat').value = obj.clearcoat;
+      document.getElementById('valCoat').textContent = obj.clearcoat.toFixed(2);
+      document.getElementById('editEmitColor').value = rgbToHex(obj.emitColor);
+      document.getElementById('editEmit').value = obj.emitStrength;
+      document.getElementById('valEmit').textContent = obj.emitStrength.toFixed(1);
+
+      document.getElementById('editPosX').value = obj.pos[0];
+      document.getElementById('valPosX').textContent = obj.pos[0].toFixed(2);
+      document.getElementById('editPosY').value = obj.pos[1];
+      document.getElementById('valPosY').textContent = obj.pos[1].toFixed(2);
+      document.getElementById('editPosZ').value = obj.pos[2];
+      document.getElementById('valPosZ').textContent = obj.pos[2].toFixed(2);
+
+      // Context-aware size labels per primitive
+      const lblX = document.getElementById('lblSizeX');
+      const lblY = document.getElementById('lblSizeY');
+      const rowY = document.getElementById('rowSizeY');
+      const rowZ = document.getElementById('rowSizeZ');
+      const rowRot = document.getElementById('rowRot');
+
+      if (obj.type === 0) {
+        lblX.textContent = 'Radio';
+        rowY.classList.add('hidden');
+        rowZ.classList.add('hidden');
+        rowRot.classList.add('hidden');
+      } else if (obj.type === 1) {
+        lblX.textContent = 'Escala X';
+        lblY.textContent = 'Escala Y';
+        rowY.classList.remove('hidden');
+        rowZ.classList.remove('hidden');
+        rowRot.classList.remove('hidden');
+      } else if (obj.type === 2 || obj.type === 3) {
+        lblX.textContent = 'Radio';
+        lblY.textContent = 'Semi-altura';
+        rowY.classList.remove('hidden');
+        rowZ.classList.add('hidden');
+        rowRot.classList.remove('hidden');
+      } else {
+        lblX.textContent = 'Radio Mayor';
+        lblY.textContent = 'Radio Tubo';
+        rowY.classList.remove('hidden');
+        rowZ.classList.add('hidden');
+        rowRot.classList.remove('hidden');
+      }
+
+      document.getElementById('editSizeX').value = obj.size[0];
+      document.getElementById('valSizeX').textContent = obj.size[0].toFixed(2);
+      document.getElementById('editSizeY').value = obj.size[1];
+      document.getElementById('valSizeY').textContent = obj.size[1].toFixed(2);
+      document.getElementById('editSizeZ').value = obj.size[2];
+      document.getElementById('valSizeZ').textContent = obj.size[2].toFixed(2);
+
+      document.getElementById('editRotX').value = obj.rot[0];
+      document.getElementById('valRotX').textContent = `${Math.round(obj.rot[0])}°`;
+      document.getElementById('editRotY').value = obj.rot[1];
+      document.getElementById('valRotY').textContent = `${Math.round(obj.rot[1])}°`;
+      document.getElementById('editRotZ').value = obj.rot[2];
+      document.getElementById('valRotZ').textContent = `${Math.round(obj.rot[2])}°`;
+
+      // Render & Camera tab controls
+      document.getElementById('cfgBounces').value = state.render.maxBounces;
+      document.getElementById('valBounces').textContent = state.render.maxBounces;
+      document.getElementById('cfgSppFrame').value = state.render.sppPerFrame;
+      document.getElementById('valSppFrame').textContent = state.render.sppPerFrame;
+      document.getElementById('cfgResScale').value = String(state.render.resScale);
+      document.getElementById('cfgExposure').value = state.render.exposure;
+      document.getElementById('valExposure').textContent = state.render.exposure.toFixed(2);
+      document.getElementById('cfgFov').value = state.cam.fov;
+      document.getElementById('valFov').textContent = `${state.cam.fov}°`;
+      document.getElementById('cfgAperture').value = state.cam.aperture;
+      document.getElementById('valAperture').textContent = state.cam.aperture.toFixed(3);
+      document.getElementById('cfgFocus').value = state.cam.focusDist;
+      document.getElementById('valFocus').textContent = state.cam.focusDist.toFixed(2);
+      document.getElementById('cfgSunAz').value = state.render.sunAz;
+      document.getElementById('valSunAz').textContent = `${state.render.sunAz}°`;
+      document.getElementById('cfgSunEl').value = state.render.sunEl;
+      document.getElementById('valSunEl').textContent = `${state.render.sunEl}°`;
+      document.getElementById('cfgEnvInt').value = state.render.envInt;
+      document.getElementById('valEnvInt').textContent = state.render.envInt.toFixed(2);
+      document.getElementById('cfgFloorMode').value = String(state.render.floorMode);
+      document.getElementById('cfgFloorRough').value = state.render.floorRough;
+      document.getElementById('valFloorRough').textContent = state.render.floorRough.toFixed(2);
+    }
+
+    function mutateSelected(fn, isSlider = true) {
+      const obj = state.objects[state.selectedIdx];
+      if (!obj) return;
+      fn(obj);
+      state.dirtyScene = true;
+      if (isSlider) markInteracting(); else resetAccum();
+      syncUI();
+    }
+
+    // Bind Header & Scene Controls
+    document.getElementById('sceneSelect').addEventListener('change', (e) => loadPreset(e.target.value));
+    document.querySelectorAll('.add-prim-btn').forEach(btn => {
+      btn.addEventListener('click', () => addPrimitive(parseInt(btn.dataset.add, 10)));
+    });
+    document.getElementById('btnResetCam').addEventListener('click', () => {
+      const p = SCENE_PRESETS[state.sceneKey];
+      Object.assign(state.cam, { target: [...p.cam.target], yaw: p.cam.yaw, pitch: p.cam.pitch, dist: p.cam.dist, fov: p.cam.fov, aperture: 0.0, focusDist: p.cam.dist });
+      resetAccum();
+      syncUI();
+    });
+    document.getElementById('btnExport').addEventListener('click', () => {
+      renderDisplay();
+      const a = document.createElement('a');
+      a.download = `render_pbr_${state.sceneKey}_${state.totalSpp}spp.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    });
+    document.getElementById('btnPause').addEventListener('click', (e) => {
+      state.paused = !state.paused;
+      e.target.textContent = state.paused ? 'Reanudar' : 'Pausar';
+    });
+    document.getElementById('btnTogglePanel').addEventListener('click', () => {
+      document.getElementById('inspectorPanel').classList.toggle('hidden');
+      setTimeout(updateViewportSize, 20);
+    });
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          const on = b.dataset.tab === tab;
+          b.classList.toggle('border-[var(--primary)]', on);
+          b.classList.toggle('text-[var(--foreground)]', on);
+          b.classList.toggle('border-transparent', !on);
+          b.classList.toggle('text-[var(--muted-foreground)]', !on);
+        });
+        document.getElementById('tab-scene').classList.toggle('hidden', tab !== 'scene');
+        document.getElementById('tab-render').classList.toggle('hidden', tab !== 'render');
+      });
+    });
+
+    // Duplicate & Delete
+    document.getElementById('btnDupObj').addEventListener('click', () => {
+      const o = state.objects[state.selectedIdx];
+      if (!o || state.objects.length >= MAX_PRIMS) return;
+      const copy = JSON.parse(JSON.stringify(o));
+      copy.name = o.name + ' (copia)';
+      copy.pos[0] = Math.min(3.5, copy.pos[0] + 0.6);
+      state.objects.push(copy);
+      state.selectedIdx = state.objects.length - 1;
+      state.dirtyScene = true;
+      resetAccum();
+      syncUI();
+    });
+    document.getElementById('btnDelObj').addEventListener('click', () => {
+      if (state.objects.length === 0) return;
+      state.objects.splice(state.selectedIdx, 1);
+      state.selectedIdx = Math.max(0, Math.min(state.selectedIdx, state.objects.length - 1));
+      state.dirtyScene = true;
+      resetAccum();
+      syncUI();
+    });
+
+    // Material Presets
+    document.querySelectorAll('.mat-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mp = MATERIAL_PRESETS[btn.dataset.mat];
+        if (!mp) return;
+        mutateSelected(o => {
+          o.albedo = [...mp.albedo];
+          o.metallic = mp.metallic;
+          o.roughness = mp.roughness;
+          o.transmission = mp.transmission;
+          o.ior = mp.ior;
+          o.clearcoat = mp.clearcoat;
+          o.emitStrength = mp.emitStrength;
+          if (mp.emitColor) o.emitColor = [...mp.emitColor];
+        }, false);
+      });
+    });
+
+    // Object Inputs
+    document.getElementById('editType').addEventListener('change', (e) => {
+      const t = parseInt(e.target.value, 10);
+      mutateSelected(o => {
+        o.type = t;
+        if (t === 4 && o.size[1] > o.size[0] * 0.5) o.size[1] = Math.max(0.12, o.size[0] * 0.35);
+      }, false);
+    });
+    document.getElementById('editAlbedo').addEventListener('input', (e) => mutateSelected(o => { o.albedo = hexToRgb(e.target.value); }));
+    document.getElementById('editMetal').addEventListener('input', (e) => mutateSelected(o => { o.metallic = parseFloat(e.target.value); }));
+    document.getElementById('editRough').addEventListener('input', (e) => mutateSelected(o => { o.roughness = parseFloat(e.target.value); }));
+    document.getElementById('editTrans').addEventListener('input', (e) => mutateSelected(o => { o.transmission = parseFloat(e.target.value); }));
+    document.getElementById('editIor').addEventListener('input', (e) => mutateSelected(o => { o.ior = parseFloat(e.target.value); }));
+    document.getElementById('editCoat').addEventListener('input', (e) => mutateSelected(o => { o.clearcoat = parseFloat(e.target.value); }));
+    document.getElementById('editEmitColor').addEventListener('input', (e) => mutateSelected(o => { o.emitColor = hexToRgb(e.target.value); }));
+    document.getElementById('editEmit').addEventListener('input', (e) => mutateSelected(o => { o.emitStrength = parseFloat(e.target.value); }));
+
+    document.getElementById('editPosX').addEventListener('input', (e) => mutateSelected(o => { o.pos[0] = parseFloat(e.target.value); }));
+    document.getElementById('editPosY').addEventListener('input', (e) => mutateSelected(o => { o.pos[1] = parseFloat(e.target.value); }));
+    document.getElementById('editPosZ').addEventListener('input', (e) => mutateSelected(o => { o.pos[2] = parseFloat(e.target.value); }));
+    document.getElementById('editSizeX').addEventListener('input', (e) => mutateSelected(o => { o.size[0] = parseFloat(e.target.value); }));
+    document.getElementById('editSizeY').addEventListener('input', (e) => mutateSelected(o => { o.size[1] = parseFloat(e.target.value); }));
+    document.getElementById('editSizeZ').addEventListener('input', (e) => mutateSelected(o => { o.size[2] = parseFloat(e.target.value); }));
+    document.getElementById('editRotX').addEventListener('input', (e) => mutateSelected(o => { o.rot[0] = parseFloat(e.target.value); }));
+    document.getElementById('editRotY').addEventListener('input', (e) => mutateSelected(o => { o.rot[1] = parseFloat(e.target.value); }));
+    document.getElementById('editRotZ').addEventListener('input', (e) => mutateSelected(o => { o.rot[2] = parseFloat(e.target.value); }));
+
+    // Engine & Camera Inputs
+    document.getElementById('cfgBounces').addEventListener('input', (e) => { state.render.maxBounces = parseInt(e.target.value, 10); resetAccum(); syncUI(); });
+    document.getElementById('cfgSppFrame').addEventListener('input', (e) => { state.render.sppPerFrame = parseInt(e.target.value, 10); resetAccum(); syncUI(); });
+    document.getElementById('cfgResScale').addEventListener('change', (e) => { state.render.resScale = parseFloat(e.target.value); updateViewportSize(); syncUI(); });
+    document.getElementById('cfgExposure').addEventListener('input', (e) => { state.render.exposure = parseFloat(e.target.value); if (isLDR) resetAccum(); else renderDisplay(); syncUI(); });
+    document.getElementById('cfgFov').addEventListener('input', (e) => { state.cam.fov = parseInt(e.target.value, 10); markInteracting(); syncUI(); });
+    document.getElementById('cfgAperture').addEventListener('input', (e) => { state.cam.aperture = parseFloat(e.target.value); resetAccum(); syncUI(); });
+    document.getElementById('cfgFocus').addEventListener('input', (e) => { state.cam.focusDist = parseFloat(e.target.value); resetAccum(); syncUI(); });
+    document.getElementById('btnAutoFocus').addEventListener('click', () => {
+      const o = state.objects[state.selectedIdx];
+      if (!o) return;
+      const cam = getCameraBasis();
+      const d = Math.hypot(o.pos[0] - cam.pos[0], o.pos[1] - cam.pos[1], o.pos[2] - cam.pos[2]);
+      state.cam.focusDist = Math.max(1.0, Math.min(15.0, d));
+      if (state.cam.aperture < 0.01) state.cam.aperture = 0.045;
+      resetAccum();
+      syncUI();
+    });
+
+    document.getElementById('cfgSunAz').addEventListener('input', (e) => { state.render.sunAz = parseInt(e.target.value, 10); markInteracting(); syncUI(); });
+    document.getElementById('cfgSunEl').addEventListener('input', (e) => { state.render.sunEl = parseInt(e.target.value, 10); markInteracting(); syncUI(); });
+    document.getElementById('cfgEnvInt').addEventListener('input', (e) => { state.render.envInt = parseFloat(e.target.value); markInteracting(); syncUI(); });
+    document.getElementById('cfgFloorMode').addEventListener('change', (e) => { state.render.floorMode = parseInt(e.target.value, 10); resetAccum(); syncUI(); });
+    document.getElementById('cfgFloorRough').addEventListener('input', (e) => { state.render.floorRough = parseFloat(e.target.value); markInteracting(); syncUI(); });
+
+    // =========================================================================
+    // GEMINI AI 3D SCENE BUILDER (Structured JSON + Edit Mode + Local Fallback)
+    // =========================================================================
+    const STORAGE_KEY_API = 'pbr_pathtracer_gemini_key';
+    const STORAGE_KEY_MODEL = 'pbr_pathtracer_gemini_model';
+
+    function safeStorageGet(k, fallback = '') {
+      try { return localStorage.getItem(k) || fallback; } catch { return fallback; }
+    }
+    function safeStorageSet(k, v) {
+      try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch {}
+    }
+
+    const aiState = {
+      apiKey: safeStorageGet(STORAGE_KEY_API, ''),
+      model: safeStorageGet(STORAGE_KEY_MODEL, 'gemini-2.5-flash'),
+      busy: false,
+      lastPrompt: '',
+      lastMode: 'replace',
+      history: []
+    };
+
+    const GEMINI_SYSTEM_PROMPT = `Eres un director técnico de arte 3D y escultor geométrico para un motor de Path Tracing PBR en tiempo real (WebGL 2).
+Tu tarea es construir escenas 3D creativas, reconocibles y fotorrealistas combinando primitivas analíticas básicas (máximo ${MAX_PRIMS} primitivas).
+
+SISTEMA DE COORDENADAS (Y hacia arriba, suelo estricto en y = 0):
+- type 0 = Esfera: size = [radio, radio, radio]. Apoyada en el suelo => pos[1] = radio.
+- type 1 = Cubo / Caja orientada: size = [semiAnchoX, semiAltoY, semiProfZ] (HALF-extents: el tamaño total es 2*size). Apoyada en el suelo sin rotación X/Z => pos[1] = semiAltoY.
+- type 2 = Cilindro con tapas (eje vertical Y): size = [radio, semiAltura, radio] (altura total = 2*semiAltura). Apoyado en el suelo => pos[1] = semiAltura.
+- type 3 = Cono con base (base en -h, punta en +h): size = [radioBase, semiAltura, radioBase]. Apoyado en el suelo => pos[1] = semiAltura.
+- type 4 = Toroide / Aro: size = [radioMayorR, radioTubo, radioTubo]. En rot=[0,0,0] descansa horizontal (XZ) y apoyado en el suelo => pos[1] = radioTubo. En rot=[90,0,0] está vertical de pie => pos[1] = radioMayorR + radioTubo.
+
+REGLAS DE GEOMETRÍA Y COMPOSICIÓN:
+1. NUNCA dejes objetos enterrados bajo y=0 (salvo intención explícita). Calcula pos[1] con exactitud para que las piezas se apoyen unas sobre otras sin huecos ni colisiones feas.
+2. Usa múltiples primitivas (normalmente entre 6 y 24) para construir figuras compuestas reconocibles (robots, templos, árboles, cohetes, planetas, muebles, arquitectura, bodegones, etc.).
+3. rot = [rx, ry, rz] en grados (-180 a 180).
+4. Todos los colores RGB (albedo, emitColor) están en rango [0.0, 1.0].
+5. Combina materiales PBR realistas:
+   - Metales (cromo/oro/cobre/bronce): metallic=1.0, roughness=0.04..0.28.
+   - Vidrio / Cristal: metallic=0.0, transmission=0.92..0.99, roughness=0.01..0.06, ior=1.45..1.65, albedo claro o tintado.
+   - Cerámica / Laca / Pintura de coche: metallic=0.0, roughness=0.2..0.4, clearcoat=0.75..1.0.
+   - Mate / Piedra / Madera / Nieve: metallic=0.0, roughness=0.6..0.95.
+   - Luces emisivas / Neón: emitColor=[r,g,b], emitStrength=6.0..18.0.
+6. sceneMode:
+   - 0 = Estudio PBR (softbox superior + luces de recorte).
+   - 1 = Caja de Cornell (habitación cerrada x,z en [-2.3, 2.3], y en [0, 3.8], iluminación global fuerte).
+   - 2 = Exterior Solar (cielo atmosférico físico + sol direccionable con sunAz/sunEl).
+   - 3 = Noche Neón (cielo nocturno + suelo oscuro húmedo reflectante, ideal para objetos emisivos).
+7. Encuadra siempre camera (target, yaw en radianes, pitch en radianes 0.05..0.85, dist 3.5..11.0, fov 34..52) para que toda la composición luzca centrada y espectacular.
+8. Si el usuario está en modo "edit", conserva y modifica/añade sobre la escena actual devolviendo la lista COMPLETA resultante de objetos (máximo ${MAX_PRIMS}).`;
+
+    const GEMINI_RESPONSE_SCHEMA = {
+      type: 'OBJECT',
+      required: ['summary', 'sceneMode', 'objects'],
+      properties: {
+        summary: { type: 'STRING', description: 'Breve descripción en español de lo construido o modificado.' },
+        sceneMode: { type: 'INTEGER', description: '0=Estudio, 1=Cornell, 2=Exterior Solar, 3=Noche Neón' },
+        environment: {
+          type: 'OBJECT',
+          properties: {
+            sunAz: { type: 'NUMBER' },
+            sunEl: { type: 'NUMBER' },
+            envInt: { type: 'NUMBER' },
+            floorMode: { type: 'INTEGER' },
+            floorRough: { type: 'NUMBER' },
+            exposure: { type: 'NUMBER' }
+          }
+        },
+        camera: {
+          type: 'OBJECT',
+          properties: {
+            target: { type: 'ARRAY', items: { type: 'NUMBER' } },
+            yaw: { type: 'NUMBER' },
+            pitch: { type: 'NUMBER' },
+            dist: { type: 'NUMBER' },
+            fov: { type: 'NUMBER' }
+          }
+        },
+        objects: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            required: ['name', 'type', 'pos', 'size', 'albedo'],
+            properties: {
+              name: { type: 'STRING' },
+              type: { type: 'INTEGER' },
+              pos: { type: 'ARRAY', items: { type: 'NUMBER' } },
+              size: { type: 'ARRAY', items: { type: 'NUMBER' } },
+              rot: { type: 'ARRAY', items: { type: 'NUMBER' } },
+              albedo: { type: 'ARRAY', items: { type: 'NUMBER' } },
+              metallic: { type: 'NUMBER' },
+              roughness: { type: 'NUMBER' },
+              transmission: { type: 'NUMBER' },
+              ior: { type: 'NUMBER' },
+              clearcoat: { type: 'NUMBER' },
+              emitColor: { type: 'ARRAY', items: { type: 'NUMBER' } },
+              emitStrength: { type: 'NUMBER' }
+            }
+          }
+        }
+      }
+    };
+
+    const clampNum = (v, lo, hi, fb) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fb;
+    };
+
+    function sanitizeVec3(arr, lo, hi, fb) {
+      if (!Array.isArray(arr) || arr.length < 3) return [...fb];
+      return [
+        clampNum(arr[0], lo, hi, fb[0]),
+        clampNum(arr[1], lo, hi, fb[1]),
+        clampNum(arr[2], lo, hi, fb[2])
+      ];
+    }
+
+    function pushUndoSnapshot() {
+      aiState.history.push({
+        sceneMode: state.sceneMode,
+        sceneKey: state.sceneKey,
+        objects: JSON.parse(JSON.stringify(state.objects)),
+        cam: JSON.parse(JSON.stringify(state.cam)),
+        render: JSON.parse(JSON.stringify(state.render))
+      });
+      if (aiState.history.length > 15) aiState.history.shift();
+      document.getElementById('btnAiUndo').disabled = aiState.history.length === 0;
+    }
+
+    function applyGeneratedScene(data, sourceLabel) {
+      if (!data || !Array.isArray(data.objects) || data.objects.length === 0) {
+        throw new Error('La respuesta no contiene primitivas válidas.');
+      }
+
+      pushUndoSnapshot();
+
+      const sanitized = data.objects.slice(0, MAX_PRIMS).map((raw, idx) => {
+        const type = Math.round(clampNum(raw.type, 0, 4, 0));
+        const size = sanitizeVec3(raw.size, 0.04, 3.5, [0.5, 0.5, 0.5]);
+        if (type === 4 && size[1] >= size[0] * 0.85) {
+          size[1] = Math.max(0.05, size[0] * 0.35);
+        }
+        return makeObj({
+          name: (typeof raw.name === 'string' && raw.name.trim()) ? raw.name.trim().slice(0, 32) : `${PRIM_NAMES[type]} ${idx + 1}`,
+          type,
+          pos: sanitizeVec3(raw.pos, -6.0, 6.0, [0, size[1], 0]),
+          size,
+          rot: sanitizeVec3(raw.rot, -180, 180, [0, 0, 0]),
+          albedo: sanitizeVec3(raw.albedo, 0.0, 1.0, [0.8, 0.8, 0.8]),
+          metallic: clampNum(raw.metallic, 0.0, 1.0, 0.0),
+          roughness: clampNum(raw.roughness, 0.01, 1.0, 0.25),
+          transmission: clampNum(raw.transmission, 0.0, 1.0, 0.0),
+          ior: clampNum(raw.ior, 1.05, 2.5, 1.5),
+          clearcoat: clampNum(raw.clearcoat, 0.0, 1.0, 0.0),
+          emitColor: sanitizeVec3(raw.emitColor, 0.0, 1.0, [1.0, 0.85, 0.6]),
+          emitStrength: clampNum(raw.emitStrength, 0.0, 25.0, 0.0)
+        });
+      });
+
+      state.objects = sanitized;
+      state.selectedIdx = 0;
+
+      if (data.sceneMode !== undefined) {
+        state.sceneMode = Math.round(clampNum(data.sceneMode, 0, 3, state.sceneMode));
+        const modeKeys = ['studio', 'cornell', 'outdoor', 'neon'];
+        state.sceneKey = modeKeys[state.sceneMode] || 'studio';
+        document.getElementById('sceneSelect').value = state.sceneKey;
+      }
+
+      if (data.environment && typeof data.environment === 'object') {
+        const env = data.environment;
+        if (env.sunAz !== undefined) state.render.sunAz = Math.round(clampNum(env.sunAz, 0, 360, state.render.sunAz));
+        if (env.sunEl !== undefined) state.render.sunEl = Math.round(clampNum(env.sunEl, 5, 85, state.render.sunEl));
+        if (env.envInt !== undefined) state.render.envInt = clampNum(env.envInt, 0.0, 2.5, state.render.envInt);
+        if (env.floorMode !== undefined) state.render.floorMode = Math.round(clampNum(env.floorMode, 0, 2, state.render.floorMode));
+        if (env.floorRough !== undefined) state.render.floorRough = clampNum(env.floorRough, 0.02, 0.95, state.render.floorRough);
+        if (env.exposure !== undefined) state.render.exposure = clampNum(env.exposure, 0.3, 3.0, state.render.exposure);
+      }
+
+      if (data.camera && typeof data.camera === 'object') {
+        const c = data.camera;
+        if (Array.isArray(c.target) && c.target.length >= 3) {
+          state.cam.target = sanitizeVec3(c.target, -4.0, 5.0, state.cam.target);
+        }
+        if (c.yaw !== undefined) state.cam.yaw = clampNum(c.yaw, -6.3, 6.3, state.cam.yaw);
+        if (c.pitch !== undefined) state.cam.pitch = clampNum(c.pitch, -0.35, 1.35, state.cam.pitch);
+        if (c.dist !== undefined) {
+          state.cam.dist = clampNum(c.dist, 2.0, 15.0, state.cam.dist);
+          state.cam.focusDist = state.cam.dist;
+        }
+        if (c.fov !== undefined) state.cam.fov = Math.round(clampNum(c.fov, 24, 72, state.cam.fov));
+      }
+
+      state.dirtyScene = true;
+      resetAccum();
+      syncUI();
+      showAiStatus(`${sourceLabel}: ${data.summary || `Escena generada con ${sanitized.length} primitivas`}`, 'ok');
+    }
+
+    function extractJsonPayload(text) {
+      const trimmed = (text || '').trim();
+      try { return JSON.parse(trimmed); } catch {}
+      const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+      if (fenced) {
+        try { return JSON.parse(fenced[1].trim()); } catch {}
+      }
+      const firstBrace = trimmed.indexOf('{');
+      const lastBrace = trimmed.lastIndexOf('}');
+      if (firstBrace >= 0 && lastBrace > firstBrace) {
+        return JSON.parse(trimmed.slice(firstBrace, lastBrace + 1));
+      }
+      throw new Error('No se pudo interpretar el JSON devuelto por Gemini.');
+    }
+
+    async function callGeminiSceneBuilder(prompt, mode) {
+      const model = (aiState.model || 'gemini-2.5-flash').trim();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+
+      let userMessage = `Modo: ${mode === 'edit' ? 'EDITAR / AÑADIR sobre la escena actual' : 'CONSTRUIR UNA NUEVA ESCENA DESDE CERO'}.\nPetición del usuario: "${prompt}"`;
+      if (mode === 'edit') {
+        const snapshot = {
+          sceneMode: state.sceneMode,
+          environment: {
+            sunAz: state.render.sunAz,
+            sunEl: state.render.sunEl,
+            envInt: state.render.envInt,
+            floorMode: state.render.floorMode,
+            floorRough: state.render.floorRough,
+            exposure: state.render.exposure
+          },
+          camera: {
+            target: state.cam.target.map(n => +n.toFixed(2)),
+            yaw: +state.cam.yaw.toFixed(2),
+            pitch: +state.cam.pitch.toFixed(2),
+            dist: +state.cam.dist.toFixed(2),
+            fov: state.cam.fov
+          },
+          objects: state.objects.map(o => ({
+            name: o.name, type: o.type,
+            pos: o.pos.map(n => +n.toFixed(2)),
+            size: o.size.map(n => +n.toFixed(2)),
+            rot: o.rot.map(n => Math.round(n)),
+            albedo: o.albedo.map(n => +n.toFixed(2)),
+            metallic: +o.metallic.toFixed(2),
+            roughness: +o.roughness.toFixed(2),
+            transmission: +o.transmission.toFixed(2),
+            ior: +o.ior.toFixed(2),
+            clearcoat: +o.clearcoat.toFixed(2),
+            emitColor: o.emitColor.map(n => +n.toFixed(2)),
+            emitStrength: +o.emitStrength.toFixed(1)
+          }))
+        };
+        userMessage += `\n\nEscena actual (JSON):\n${JSON.stringify(snapshot)}`;
+      }
+
+      const body = {
+        systemInstruction: { parts: [{ text: GEMINI_SYSTEM_PROMPT }] },
+        contents: [{ role: 'user', parts: [{ text: userMessage }] }],
+        generationConfig: {
+          temperature: 0.7,
+          responseMimeType: 'application/json',
+          responseSchema: GEMINI_RESPONSE_SCHEMA
+        }
+      };
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': aiState.apiKey.trim()
+        },
+        body: JSON.stringify(body)
+      });
+
+      const rawJson = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = rawJson?.error?.message || `HTTP ${res.status}`;
+        throw new Error(`Gemini API (${res.status}): ${msg}`);
+      }
+
+      const text = rawJson?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+      if (!text) throw new Error('Gemini devolvió una respuesta vacía.');
+      return extractJsonPayload(text);
+    }
+
+    // =========================================================================
+    // PROCEDURAL LOCAL FALLBACK BUILDER (Works without API Key or offline)
+    // =========================================================================
+    function buildLocalFallbackScene(prompt, mode) {
+      const p = prompt.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const has = (...words) => words.some(w => p.includes(w));
+
+      if (mode === 'replace') {
+        if (has('robot', 'androide', 'mecha', 'cyborg')) {
+          return {
+            summary: 'Robot futurista metálico con núcleo y ojos neón (modo local)',
+            sceneMode: has('noche', 'neon', 'oscuro') ? 3 : 0,
+            environment: { envInt: 1.0, floorMode: 0, floorRough: 0.16, exposure: 1.12 },
+            camera: { target: [0, 1.45, 0], yaw: 0.35, pitch: 0.16, dist: 5.6, fov: 40 },
+            objects: [
+              makeObj({ name: 'Pie Izq', type: 1, pos: [-0.36, 0.12, 0.06], size: [0.18, 0.12, 0.28], albedo: [0.22, 0.25, 0.30], metallic: 0.9, roughness: 0.22 }),
+              makeObj({ name: 'Pie Der', type: 1, pos: [0.36, 0.12, 0.06], size: [0.18, 0.12, 0.28], albedo: [0.22, 0.25, 0.30], metallic: 0.9, roughness: 0.22 }),
+              makeObj({ name: 'Pierna Izq', type: 2, pos: [-0.36, 0.56, 0], size: [0.13, 0.34, 0.13], albedo: [0.85, 0.88, 0.92], metallic: 1.0, roughness: 0.14 }),
+              makeObj({ name: 'Pierna Der', type: 2, pos: [0.36, 0.56, 0], size: [0.13, 0.34, 0.13], albedo: [0.85, 0.88, 0.92], metallic: 1.0, roughness: 0.14 }),
+              makeObj({ name: 'Torso', type: 1, pos: [0, 1.38, 0], size: [0.56, 0.52, 0.34], albedo: [0.90, 0.92, 0.96], metallic: 0.95, roughness: 0.12 }),
+              makeObj({ name: 'Núcleo Pecho', type: 4, pos: [0, 1.44, 0.35], size: [0.19, 0.055, 0.055], rot: [90, 0, 0], albedo: [0.2, 0.9, 1.0], emitColor: [0.15, 0.88, 1.0], emitStrength: 13.0 }),
+              makeObj({ name: 'Hombro Izq', type: 0, pos: [-0.72, 1.72, 0], size: [0.19, 0.19, 0.19], albedo: [0.95, 0.72, 0.28], metallic: 1.0, roughness: 0.16 }),
+              makeObj({ name: 'Hombro Der', type: 0, pos: [0.72, 1.72, 0], size: [0.19, 0.19, 0.19], albedo: [0.95, 0.72, 0.28], metallic: 1.0, roughness: 0.16 }),
+              makeObj({ name: 'Brazo Izq', type: 2, pos: [-0.78, 1.24, 0.08], size: [0.11, 0.38, 0.11], rot: [-12, 0, 8], albedo: [0.25, 0.28, 0.34], metallic: 0.9, roughness: 0.22 }),
+              makeObj({ name: 'Brazo Der', type: 2, pos: [0.78, 1.24, 0.08], size: [0.11, 0.38, 0.11], rot: [-12, 0, -8], albedo: [0.25, 0.28, 0.34], metallic: 0.9, roughness: 0.22 }),
+              makeObj({ name: 'Cuello', type: 2, pos: [0, 2.00, 0], size: [0.14, 0.12, 0.14], albedo: [0.3, 0.32, 0.36], metallic: 1.0, roughness: 0.25 }),
+              makeObj({ name: 'Cabeza', type: 1, pos: [0, 2.34, 0], size: [0.36, 0.26, 0.30], albedo: [0.94, 0.95, 0.98], metallic: 0.85, roughness: 0.09, clearcoat: 0.6 }),
+              makeObj({ name: 'Ojo Izq', type: 0, pos: [-0.14, 2.36, 0.31], size: [0.065, 0.065, 0.065], emitColor: [0.15, 0.92, 1.0], emitStrength: 15.0 }),
+              makeObj({ name: 'Ojo Der', type: 0, pos: [0.14, 2.36, 0.31], size: [0.065, 0.065, 0.065], emitColor: [0.15, 0.92, 1.0], emitStrength: 15.0 }),
+              makeObj({ name: 'Antena', type: 2, pos: [0, 2.74, 0], size: [0.03, 0.16, 0.03], albedo: [0.95, 0.74, 0.3], metallic: 1.0, roughness: 0.12 }),
+              makeObj({ name: 'Faro Antena', type: 0, pos: [0, 2.93, 0], size: [0.06, 0.06, 0.06], emitColor: [1.0, 0.32, 0.38], emitStrength: 14.0 })
+            ]
+          };
+        }
+
+        if (has('templo', 'griego', 'partenon', 'columna', 'romano', 'altar')) {
+          return {
+            summary: 'Templo clásico de mármol con columnas y orbe dorado al atardecer (modo local)',
+            sceneMode: 2,
+            environment: { sunAz: 52, sunEl: 16, envInt: 1.05, floorMode: 0, floorRough: 0.35, exposure: 1.05 },
+            camera: { target: [0, 1.35, 0], yaw: 0.56, pitch: 0.22, dist: 7.4, fov: 40 },
+            objects: [
+              makeObj({ name: 'Escalón Base', type: 1, pos: [0, 0.12, 0], size: [2.2, 0.12, 1.7], albedo: [0.88, 0.85, 0.80], roughness: 0.55 }),
+              makeObj({ name: 'Plataforma', type: 1, pos: [0, 0.34, 0], size: [1.9, 0.10, 1.45], albedo: [0.92, 0.89, 0.84], roughness: 0.42 }),
+              makeObj({ name: 'Columna FL', type: 2, pos: [-1.5, 1.34, 1.05], size: [0.16, 0.90, 0.16], albedo: [0.94, 0.92, 0.88], roughness: 0.24, clearcoat: 0.2 }),
+              makeObj({ name: 'Columna FM', type: 2, pos: [0.0, 1.34, 1.05], size: [0.16, 0.90, 0.16], albedo: [0.94, 0.92, 0.88], roughness: 0.24, clearcoat: 0.2 }),
+              makeObj({ name: 'Columna FR', type: 2, pos: [1.5, 1.34, 1.05], size: [0.16, 0.90, 0.16], albedo: [0.94, 0.92, 0.88], roughness: 0.24, clearcoat: 0.2 }),
+              makeObj({ name: 'Columna BL', type: 2, pos: [-1.5, 1.34, -1.05], size: [0.16, 0.90, 0.16], albedo: [0.94, 0.92, 0.88], roughness: 0.24 }),
+              makeObj({ name: 'Columna BM', type: 2, pos: [0.0, 1.34, -1.05], size: [0.16, 0.90, 0.16], albedo: [0.94, 0.92, 0.88], roughness: 0.24 }),
+              makeObj({ name: 'Columna BR', type: 2, pos: [1.5, 1.34, -1.05], size: [0.16, 0.90, 0.16], albedo: [0.94, 0.92, 0.88], roughness: 0.24 }),
+              makeObj({ name: 'Arquitrabe', type: 1, pos: [0, 2.38, 0], size: [1.95, 0.14, 1.45], albedo: [0.91, 0.88, 0.83], roughness: 0.36 }),
+              makeObj({ name: 'Techo Superior', type: 1, pos: [0, 2.62, 0], size: [1.55, 0.10, 1.15], albedo: [0.88, 0.84, 0.78], roughness: 0.45 }),
+              makeObj({ name: 'Pedestal Altar', type: 2, pos: [0, 0.74, 0], size: [0.34, 0.30, 0.34], albedo: [0.22, 0.24, 0.28], roughness: 0.20, clearcoat: 0.6 }),
+              makeObj({ name: 'Orbe Dorado', type: 0, pos: [0, 1.44, 0], size: [0.38, 0.38, 0.38], albedo: [1.0, 0.78, 0.32], metallic: 1.0, roughness: 0.08 }),
+              makeObj({ name: 'Halo Cristal', type: 4, pos: [0, 1.44, 0], size: [0.58, 0.07, 0.07], rot: [68, 22, 0], albedo: [0.92, 0.98, 1.0], roughness: 0.02, transmission: 0.96, ior: 1.54 })
+            ]
+          };
+        }
+
+        if (has('solar', 'planeta', 'saturno', 'espacio', 'galaxia', 'estrella', 'luna')) {
+          return {
+            summary: 'Sistema solar con sol emisivo, Saturno anillado y planetas (modo local)',
+            sceneMode: 3,
+            environment: { envInt: 0.45, floorMode: 2, floorRough: 0.08, exposure: 1.1 },
+            camera: { target: [0, 1.25, 0], yaw: 0.45, pitch: 0.34, dist: 7.4, fov: 42 },
+            objects: [
+              makeObj({ name: 'Sol', type: 0, pos: [0, 1.45, 0], size: [0.68, 0.68, 0.68], albedo: [1.0, 0.82, 0.35], emitColor: [1.0, 0.66, 0.22], emitStrength: 13.5 }),
+              makeObj({ name: 'Mercurio', type: 0, pos: [-1.18, 1.22, 0.55], size: [0.16, 0.16, 0.16], albedo: [0.65, 0.60, 0.56], metallic: 0.3, roughness: 0.55 }),
+              makeObj({ name: 'Tierra Cristal', type: 0, pos: [1.45, 1.38, 0.95], size: [0.30, 0.30, 0.30], albedo: [0.14, 0.52, 0.95], roughness: 0.12, clearcoat: 0.9 }),
+              makeObj({ name: 'Luna', type: 0, pos: [1.95, 1.55, 1.15], size: [0.09, 0.09, 0.09], albedo: [0.85, 0.86, 0.88], roughness: 0.72 }),
+              makeObj({ name: 'Marte', type: 0, pos: [-0.85, 1.18, -1.65], size: [0.24, 0.24, 0.24], albedo: [0.82, 0.30, 0.18], roughness: 0.75 }),
+              makeObj({ name: 'Saturno', type: 0, pos: [1.95, 1.68, -1.35], size: [0.44, 0.44, 0.44], albedo: [0.92, 0.80, 0.56], roughness: 0.35, clearcoat: 0.3 }),
+              makeObj({ name: 'Anillo Saturno', type: 4, pos: [1.95, 1.68, -1.35], size: [0.78, 0.055, 0.055], rot: [24, 15, -18], albedo: [1.0, 0.82, 0.45], metallic: 0.85, roughness: 0.22 }),
+              makeObj({ name: 'Neptuno Vidrio', type: 0, pos: [-2.15, 1.50, 0.85], size: [0.36, 0.36, 0.36], albedo: [0.18, 0.65, 1.0], roughness: 0.04, transmission: 0.92, ior: 1.48 }),
+              makeObj({ name: 'Órbita Luz', type: 4, pos: [0, 0.06, 0], size: [1.75, 0.025, 0.025], albedo: [0.2, 0.8, 1.0], emitColor: [0.18, 0.72, 1.0], emitStrength: 6.0 })
+            ]
+          };
+        }
+
+        if (has('nieve', 'muneco', 'snowman', 'invierno')) {
+          return {
+            summary: 'Muñeco de nieve con sombrero de copa, nariz de cono y esfera de hielo (modo local)',
+            sceneMode: 2,
+            environment: { sunAz: 35, sunEl: 24, envInt: 1.0, floorMode: 2, floorRough: 0.65, exposure: 1.05 },
+            camera: { target: [0, 1.35, 0], yaw: 0.32, pitch: 0.16, dist: 5.4, fov: 40 },
+            objects: [
+              makeObj({ name: 'Base Nieve', type: 0, pos: [0, 0.62, 0], size: [0.62, 0.62, 0.62], albedo: [0.95, 0.97, 1.0], roughness: 0.78 }),
+              makeObj({ name: 'Torso Nieve', type: 0, pos: [0, 1.45, 0], size: [0.46, 0.46, 0.46], albedo: [0.95, 0.97, 1.0], roughness: 0.78 }),
+              makeObj({ name: 'Cabeza Nieve', type: 0, pos: [0, 2.08, 0], size: [0.32, 0.32, 0.32], albedo: [0.95, 0.97, 1.0], roughness: 0.78 }),
+              makeObj({ name: 'Nariz Zanahoria', type: 3, pos: [0, 2.06, 0.42], size: [0.06, 0.18, 0.06], rot: [90, 0, 0], albedo: [0.96, 0.42, 0.08], roughness: 0.45 }),
+              makeObj({ name: 'Ojo Izq', type: 0, pos: [-0.11, 2.17, 0.29], size: [0.04, 0.04, 0.04], albedo: [0.06, 0.06, 0.08], roughness: 0.1, clearcoat: 0.9 }),
+              makeObj({ name: 'Ojo Der', type: 0, pos: [0.11, 2.17, 0.29], size: [0.04, 0.04, 0.04], albedo: [0.06, 0.06, 0.08], roughness: 0.1, clearcoat: 0.9 }),
+              makeObj({ name: 'Bufanda', type: 4, pos: [0, 1.80, 0], size: [0.30, 0.075, 0.075], albedo: [0.85, 0.12, 0.15], roughness: 0.85 }),
+              makeObj({ name: 'Ala Sombrero', type: 2, pos: [0, 2.38, 0], size: [0.38, 0.03, 0.38], albedo: [0.08, 0.08, 0.10], roughness: 0.55 }),
+              makeObj({ name: 'Cinta Sombrero', type: 2, pos: [0, 2.45, 0], size: [0.24, 0.045, 0.24], albedo: [0.86, 0.12, 0.14], roughness: 0.4 }),
+              makeObj({ name: 'Copa Sombrero', type: 2, pos: [0, 2.66, 0], size: [0.23, 0.19, 0.23], albedo: [0.08, 0.08, 0.10], roughness: 0.55 }),
+              makeObj({ name: 'Botón 1', type: 0, pos: [0, 1.56, 0.45], size: [0.045, 0.045, 0.045], albedo: [0.08, 0.08, 0.10], roughness: 0.15 }),
+              makeObj({ name: 'Botón 2', type: 0, pos: [0, 1.38, 0.45], size: [0.045, 0.045, 0.045], albedo: [0.08, 0.08, 0.10], roughness: 0.15 }),
+              makeObj({ name: 'Esfera de Hielo', type: 0, pos: [1.18, 0.42, 0.52], size: [0.42, 0.42, 0.42], albedo: [0.82, 0.95, 1.0], roughness: 0.03, transmission: 0.96, ior: 1.31 })
+            ]
+          };
+        }
+
+        if (has('cohete', 'nave', 'rocket', 'misil')) {
+          return {
+            summary: 'Cohete espacial cromado con nariz cerámica y plasma propulsor (modo local)',
+            sceneMode: 0,
+            environment: { envInt: 1.0, floorMode: 0, floorRough: 0.16, exposure: 1.1 },
+            camera: { target: [0, 1.55, 0], yaw: 0.5, pitch: 0.18, dist: 6.0, fov: 40 },
+            objects: [
+              makeObj({ name: 'Plataforma', type: 2, pos: [0, 0.09, 0], size: [1.35, 0.09, 1.35], albedo: [0.22, 0.24, 0.28], metallic: 0.5, roughness: 0.35 }),
+              makeObj({ name: 'Fuselaje', type: 2, pos: [0, 1.48, 0], size: [0.42, 0.95, 0.42], albedo: [0.95, 0.96, 0.98], metallic: 1.0, roughness: 0.08 }),
+              makeObj({ name: 'Nariz Cohete', type: 3, pos: [0, 2.83, 0], size: [0.42, 0.40, 0.42], albedo: [0.86, 0.16, 0.14], roughness: 0.18, clearcoat: 0.9 }),
+              makeObj({ name: 'Ventana Cristal', type: 0, pos: [0, 1.78, 0.37], size: [0.16, 0.16, 0.16], albedo: [0.35, 0.85, 1.0], roughness: 0.02, transmission: 0.94, ior: 1.52 }),
+              makeObj({ name: 'Marco Ventana', type: 4, pos: [0, 1.78, 0.41], size: [0.17, 0.035, 0.035], rot: [90, 0, 0], albedo: [0.98, 0.78, 0.32], metallic: 1.0, roughness: 0.12 }),
+              makeObj({ name: 'Aleta 1', type: 1, pos: [-0.56, 0.72, 0], size: [0.24, 0.38, 0.04], rot: [0, 0, -22], albedo: [0.86, 0.16, 0.14], roughness: 0.22, clearcoat: 0.8 }),
+              makeObj({ name: 'Aleta 2', type: 1, pos: [0.56, 0.72, 0], size: [0.24, 0.38, 0.04], rot: [0, 0, 22], albedo: [0.86, 0.16, 0.14], roughness: 0.22, clearcoat: 0.8 }),
+              makeObj({ name: 'Aleta 3', type: 1, pos: [0, 0.72, -0.56], size: [0.04, 0.38, 0.24], rot: [-22, 0, 0], albedo: [0.86, 0.16, 0.14], roughness: 0.22, clearcoat: 0.8 }),
+              makeObj({ name: 'Tobera', type: 3, pos: [0, 0.46, 0], size: [0.28, 0.18, 0.28], albedo: [0.22, 0.22, 0.25], metallic: 1.0, roughness: 0.25 }),
+              makeObj({ name: 'Plasma Motor', type: 0, pos: [0, 0.28, 0], size: [0.19, 0.19, 0.19], emitColor: [1.0, 0.56, 0.14], emitStrength: 16.0 }),
+              makeObj({ name: 'Aro Lanzamiento', type: 4, pos: [0, 0.20, 0], size: [1.05, 0.035, 0.035], emitColor: [0.18, 0.85, 1.0], emitStrength: 9.0 })
+            ]
+          };
+        }
+
+        if (has('arbol', 'pino', 'navidad', 'bosque')) {
+          return {
+            summary: 'Árbol de pino geométrico con esferas doradas y estrella emisiva (modo local)',
+            sceneMode: 3,
+            environment: { envInt: 0.75, floorMode: 0, floorRough: 0.14, exposure: 1.12 },
+            camera: { target: [0, 1.45, 0], yaw: 0.4, pitch: 0.2, dist: 5.8, fov: 40 },
+            objects: [
+              makeObj({ name: 'Tronco', type: 2, pos: [0, 0.36, 0], size: [0.22, 0.36, 0.22], albedo: [0.36, 0.20, 0.10], roughness: 0.82 }),
+              makeObj({ name: 'Copa Baja', type: 3, pos: [0, 1.18, 0], size: [1.05, 0.65, 1.05], albedo: [0.09, 0.42, 0.20], roughness: 0.65 }),
+              makeObj({ name: 'Copa Media', type: 3, pos: [0, 1.82, 0], size: [0.80, 0.55, 0.80], albedo: [0.11, 0.48, 0.22], roughness: 0.62 }),
+              makeObj({ name: 'Copa Alta', type: 3, pos: [0, 2.38, 0], size: [0.54, 0.45, 0.54], albedo: [0.13, 0.54, 0.26], roughness: 0.58 }),
+              makeObj({ name: 'Estrella Cima', type: 0, pos: [0, 2.94, 0], size: [0.16, 0.16, 0.16], emitColor: [1.0, 0.82, 0.30], emitStrength: 16.0 }),
+              makeObj({ name: 'Esfera Oro 1', type: 0, pos: [0.68, 0.92, 0.46], size: [0.11, 0.11, 0.11], albedo: [1.0, 0.78, 0.28], metallic: 1.0, roughness: 0.08 }),
+              makeObj({ name: 'Esfera Roja 1', type: 0, pos: [-0.62, 1.05, 0.52], size: [0.11, 0.11, 0.11], albedo: [0.92, 0.14, 0.18], roughness: 0.12, clearcoat: 0.95 }),
+              makeObj({ name: 'Esfera Cian', type: 0, pos: [0.15, 1.65, 0.62], size: [0.10, 0.10, 0.10], emitColor: [0.18, 0.88, 1.0], emitStrength: 10.0 }),
+              makeObj({ name: 'Esfera Oro 2', type: 0, pos: [-0.46, 1.72, -0.35], size: [0.10, 0.10, 0.10], albedo: [1.0, 0.78, 0.28], metallic: 1.0, roughness: 0.08 }),
+              makeObj({ name: 'Regalo 1', type: 1, pos: [-0.82, 0.22, 0.68], size: [0.22, 0.22, 0.22], rot: [0, 24, 0], albedo: [0.85, 0.16, 0.22], roughness: 0.3, clearcoat: 0.6 }),
+              makeObj({ name: 'Regalo 2', type: 1, pos: [0.76, 0.18, 0.62], size: [0.24, 0.18, 0.18], rot: [0, -18, 0], albedo: [0.16, 0.42, 0.82], roughness: 0.25, clearcoat: 0.6 })
+            ]
+          };
+        }
+
+        if (has('ciudad', 'rascacielos', 'edificio', 'torre', 'urbano')) {
+          return {
+            summary: 'Ciudad nocturna futurista con torres de vidrio, cromo y neón (modo local)',
+            sceneMode: 3,
+            environment: { envInt: 0.7, floorMode: 0, floorRough: 0.07, exposure: 1.15 },
+            camera: { target: [0, 1.35, 0], yaw: 0.62, pitch: 0.28, dist: 7.4, fov: 42 },
+            objects: [
+              makeObj({ name: 'Torre Central', type: 1, pos: [0, 1.55, -0.4], size: [0.46, 1.55, 0.46], albedo: [0.78, 0.92, 1.0], roughness: 0.04, transmission: 0.88, ior: 1.52 }),
+              makeObj({ name: 'Núcleo Torre', type: 2, pos: [0, 1.45, -0.4], size: [0.16, 1.35, 0.16], emitColor: [0.18, 0.85, 1.0], emitStrength: 10.5 }),
+              makeObj({ name: 'Antena Central', type: 3, pos: [0, 3.45, -0.4], size: [0.16, 0.35, 0.16], albedo: [0.95, 0.96, 0.98], metallic: 1.0, roughness: 0.06 }),
+              makeObj({ name: 'Edificio Izq', type: 1, pos: [-1.25, 1.05, 0.25], size: [0.42, 1.05, 0.42], albedo: [0.20, 0.24, 0.30], metallic: 0.92, roughness: 0.14 }),
+              makeObj({ name: 'Baliza Izq', type: 1, pos: [-1.25, 2.16, 0.25], size: [0.36, 0.06, 0.36], emitColor: [1.0, 0.28, 0.48], emitStrength: 12.0 }),
+              makeObj({ name: 'Edificio Der', type: 1, pos: [1.28, 1.25, 0.12], size: [0.40, 1.25, 0.48], albedo: [0.24, 0.26, 0.32], metallic: 0.88, roughness: 0.16 }),
+              makeObj({ name: 'Baliza Der', type: 1, pos: [1.28, 2.56, 0.12], size: [0.34, 0.06, 0.40], emitColor: [1.0, 0.72, 0.20], emitStrength: 11.0 }),
+              makeObj({ name: 'Torre Cilindro', type: 2, pos: [-0.95, 0.88, -1.35], size: [0.35, 0.88, 0.35], albedo: [0.92, 0.75, 0.40], metallic: 1.0, roughness: 0.18 }),
+              makeObj({ name: 'Edificio Fondo', type: 1, pos: [0.95, 0.92, -1.45], size: [0.45, 0.92, 0.38], albedo: [0.16, 0.20, 0.26], metallic: 0.8, roughness: 0.20 }),
+              makeObj({ name: 'Portal Neón', type: 4, pos: [0, 0.65, 1.25], size: [0.58, 0.06, 0.06], rot: [90, 0, 0], emitColor: [0.18, 0.92, 1.0], emitStrength: 13.0 })
+            ]
+          };
+        }
+
+        if (has('piramide', 'egipto', 'desierto', 'obelisco')) {
+          return {
+            summary: 'Monumento piramidal dorado y obelisco bajo sol de atardecer (modo local)',
+            sceneMode: 2,
+            environment: { sunAz: 48, sunEl: 14, envInt: 1.05, floorMode: 2, floorRough: 0.72, exposure: 1.05 },
+            camera: { target: [0, 1.05, 0], yaw: 0.65, pitch: 0.24, dist: 6.8, fov: 40 },
+            objects: [
+              makeObj({ name: 'Nivel 1', type: 1, pos: [0, 0.22, 0], size: [1.85, 0.22, 1.85], albedo: [0.82, 0.68, 0.46], roughness: 0.78 }),
+              makeObj({ name: 'Nivel 2', type: 1, pos: [0, 0.64, 0], size: [1.45, 0.20, 1.45], albedo: [0.84, 0.70, 0.48], roughness: 0.76 }),
+              makeObj({ name: 'Nivel 3', type: 1, pos: [0, 1.02, 0], size: [1.05, 0.18, 1.05], albedo: [0.86, 0.72, 0.50], roughness: 0.74 }),
+              makeObj({ name: 'Nivel 4', type: 1, pos: [0, 1.36, 0], size: [0.66, 0.16, 0.66], albedo: [0.88, 0.74, 0.52], roughness: 0.70 }),
+              makeObj({ name: 'Cúspide Oro', type: 3, pos: [0, 1.84, 0], size: [0.54, 0.34, 0.54], albedo: [1.0, 0.80, 0.30], metallic: 1.0, roughness: 0.10 }),
+              makeObj({ name: 'Obelisco', type: 1, pos: [2.15, 0.95, 1.05], size: [0.20, 0.95, 0.20], albedo: [0.76, 0.62, 0.44], roughness: 0.60 }),
+              makeObj({ name: 'Punta Obelisco', type: 3, pos: [2.15, 2.08, 1.05], size: [0.22, 0.18, 0.22], albedo: [1.0, 0.80, 0.30], metallic: 1.0, roughness: 0.08 }),
+              makeObj({ name: 'Esfera Espejo', type: 0, pos: [-1.75, 0.44, 1.35], size: [0.44, 0.44, 0.44], albedo: [0.95, 0.96, 0.98], metallic: 1.0, roughness: 0.04 })
+            ]
+          };
+        }
+      }
+
+      // Generic smart parser for adding/building custom primitives with colors & materials
+      let type = 0;
+      if (has('cubo', 'caja', 'bloque', 'mesa')) type = 1;
+      else if (has('cilindro', 'columna', 'pilar', 'vaso')) type = 2;
+      else if (has('cono', 'piramide', 'punta')) type = 3;
+      else if (has('toroide', 'aro', 'anillo', 'dona', 'portal')) type = 4;
+
+      let albedo = [0.85, 0.45, 0.28];
+      if (has('rojo', 'roja', 'carmesi', 'rubi')) albedo = [0.88, 0.16, 0.18];
+      else if (has('azul', 'zafiro', 'marino')) albedo = [0.16, 0.44, 0.92];
+      else if (has('verde', 'esmeralda')) albedo = [0.18, 0.84, 0.48];
+      else if (has('amarillo', 'amarilla', 'dorad', 'oro')) albedo = [1.0, 0.78, 0.30];
+      else if (has('morado', 'violeta', 'purpura')) albedo = [0.62, 0.28, 0.92];
+      else if (has('cian', 'turquesa', 'aqua')) albedo = [0.15, 0.88, 0.96];
+      else if (has('blanco', 'blanca', 'marmol')) albedo = [0.94, 0.94, 0.95];
+      else if (has('negro', 'negra', 'obsidiana')) albedo = [0.10, 0.11, 0.14];
+      else if (has('rosa', 'magenta', 'fucsia')) albedo = [0.96, 0.28, 0.62];
+
+      const mat = { albedo, metallic: 0.0, roughness: 0.25, transmission: 0.0, ior: 1.52, clearcoat: 0.0, emitColor: [...albedo], emitStrength: 0.0 };
+      if (has('vidrio', 'cristal', 'transparente', 'agua', 'hielo')) {
+        mat.transmission = 0.96; mat.roughness = 0.02; mat.ior = has('diamante') ? 2.4 : 1.52;
+        if (!has('rojo', 'azul', 'verde', 'esmeralda', 'amarillo', 'morado', 'cian', 'rosa')) mat.albedo = [0.94, 0.99, 1.0];
+      } else if (has('oro', 'dorado', 'dorada')) {
+        mat.albedo = [1.0, 0.78, 0.34]; mat.metallic = 1.0; mat.roughness = 0.14;
+      } else if (has('cromo', 'espejo', 'metal', 'plata', 'acero')) {
+        mat.metallic = 1.0; mat.roughness = 0.05;
+        if (!has('rojo', 'azul', 'verde', 'amarillo', 'cobre')) mat.albedo = [0.95, 0.96, 0.98];
+      } else if (has('cobre', 'bronce')) {
+        mat.albedo = [0.94, 0.56, 0.36]; mat.metallic = 1.0; mat.roughness = 0.20;
+      } else if (has('neon', 'luz', 'brillante', 'luminos', 'emisiv')) {
+        mat.emitStrength = 12.0;
+      } else if (has('laca', 'ceramica', 'brillo')) {
+        mat.clearcoat = 0.9; mat.roughness = 0.22;
+      } else if (has('mate', 'arcilla', 'piedra')) {
+        mat.roughness = 0.82;
+      }
+
+      const countMatch = p.match(/\b([2-8])\b/);
+      const count = countMatch ? parseInt(countMatch[1], 10) : 1;
+      const newObjs = [];
+      const baseList = mode === 'edit' ? JSON.parse(JSON.stringify(state.objects)) : [];
+      const sizes = [[0.56, 0.56, 0.56], [0.48, 0.48, 0.48], [0.36, 0.68, 0.36], [0.48, 0.62, 0.48], [0.54, 0.17, 0.17]];
+
+      for (let i = 0; i < count; i++) {
+        const idx = baseList.length + i;
+        const ang = idx * 1.3;
+        const dist = count === 1 && mode === 'replace' ? 0 : (0.95 + (idx % 3) * 0.45);
+        const sz = [...sizes[type]];
+        const y = has('flotando', 'arriba', 'encima', 'volando') ? 1.55 : (type === 4 ? sz[0] + sz[1] : sz[1]);
+        newObjs.push(makeObj({
+          name: `${PRIM_NAMES[type]} IA ${i + 1}`,
+          type,
+          pos: [+(Math.cos(ang) * dist).toFixed(2), +y.toFixed(2), +(Math.sin(ang) * dist).toFixed(2)],
+          size: sz,
+          rot: type === 4 ? [82, i * 35, 0] : [0, i * 28, 0],
+          ...mat
+        }));
+      }
+
+      const sceneMode = has('noche', 'neon', 'oscuro') ? 3 : has('sol', 'exterior', 'atardecer', 'cielo') ? 2 : has('cornell') ? 1 : state.sceneMode;
+      return {
+        summary: `${mode === 'edit' ? 'Añadido' : 'Creado'} ${count}× ${PRIM_NAMES[type]} (modo local; añade tu API Key de Gemini para IA libre)`,
+        sceneMode,
+        objects: [...baseList, ...newObjs].slice(0, MAX_PRIMS)
+      };
+    }
+
+    // =========================================================================
+    // GEMINI UI CONTROLS & HANDLERS
+    // =========================================================================
+    const elAiKeyDot = document.getElementById('aiKeyDot');
+    const elAiModelBadge = document.getElementById('aiModelBadge');
+    const elAiPrompt = document.getElementById('aiPrompt');
+    const elAiMode = document.getElementById('aiMode');
+    const elAiStatusRow = document.getElementById('aiStatusRow');
+    const elAiStatusText = document.getElementById('aiStatusText');
+    const elBtnAiBuild = document.getElementById('btnAiBuild');
+    const elAiBuildLabel = document.getElementById('aiBuildLabel');
+    const elBtnAiFallback = document.getElementById('btnAiFallback');
+    const elAiModal = document.getElementById('aiModal');
+    const elInputApiKey = document.getElementById('inputApiKey');
+    const elInputModel = document.getElementById('inputModel');
+    const elSelectModelPreset = document.getElementById('selectModelPreset');
+
+    function syncAiBadge() {
+      const hasKey = Boolean(aiState.apiKey && aiState.apiKey.trim());
+      elAiKeyDot.className = `w-2 h-2 rounded-full ${hasKey ? 'bg-[var(--success)]' : 'bg-[var(--warning)]'}`;
+      elAiModelBadge.textContent = hasKey ? aiState.model : 'Gemini (Demo)';
+    }
+
+    function showAiStatus(msg, kind = 'info', offerFallback = false) {
+      elAiStatusRow.classList.remove('hidden');
+      elAiStatusText.textContent = msg;
+      elAiStatusText.className = kind === 'error'
+        ? 'text-[var(--error)] truncate'
+        : kind === 'ok'
+          ? 'text-[var(--success)] truncate'
+          : 'text-[var(--muted-foreground)] truncate';
+      elBtnAiFallback.classList.toggle('hidden', !offerFallback);
+    }
+
+    function openAiModal() {
+      elInputApiKey.value = aiState.apiKey;
+      elInputModel.value = aiState.model;
+      const presetVals = ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'];
+      elSelectModelPreset.value = presetVals.includes(aiState.model) ? aiState.model : 'custom';
+      elAiModal.classList.remove('hidden');
+    }
+    function closeAiModal() {
+      elAiModal.classList.add('hidden');
+    }
+
+    document.getElementById('btnAiConfig').addEventListener('click', openAiModal);
+    document.getElementById('btnCloseModal').addEventListener('click', closeAiModal);
+    document.getElementById('btnCancelModal').addEventListener('click', closeAiModal);
+    elAiModal.addEventListener('click', (e) => { if (e.target === elAiModal) closeAiModal(); });
+
+    elSelectModelPreset.addEventListener('change', (e) => {
+      if (e.target.value !== 'custom') elInputModel.value = e.target.value;
+    });
+    elInputModel.addEventListener('input', () => {
+      const presetVals = ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'];
+      elSelectModelPreset.value = presetVals.includes(elInputModel.value.trim()) ? elInputModel.value.trim() : 'custom';
+    });
+
+    document.getElementById('btnSaveApiKey').addEventListener('click', () => {
+      aiState.apiKey = elInputApiKey.value.trim();
+      aiState.model = elInputModel.value.trim() || 'gemini-2.5-flash';
+      safeStorageSet(STORAGE_KEY_API, aiState.apiKey);
+      safeStorageSet(STORAGE_KEY_MODEL, aiState.model);
+      syncAiBadge();
+      closeAiModal();
+      showAiStatus(aiState.apiKey ? `Gemini configurado (${aiState.model}). ¡Listo para generar escenas!` : 'Modo demo local activo (sin API Key).', 'info');
+    });
+
+    document.getElementById('btnClearApiKey').addEventListener('click', () => {
+      aiState.apiKey = '';
+      elInputApiKey.value = '';
+      safeStorageSet(STORAGE_KEY_API, '');
+      syncAiBadge();
+      closeAiModal();
+      showAiStatus('API Key eliminada. Usando generador local de demostración.', 'info');
+    });
+
+    document.getElementById('aiExamples').addEventListener('change', (e) => {
+      const val = e.target.value;
+      if (!val) return;
+      elAiPrompt.value = val;
+      if (val.toLowerCase().startsWith('añade')) elAiMode.value = 'edit';
+      e.target.value = '';
+      elAiPrompt.focus();
+    });
+
+    document.getElementById('btnAiCloseStatus').addEventListener('click', () => {
+      elAiStatusRow.classList.add('hidden');
+    });
+
+    document.getElementById('btnAiFallback').addEventListener('click', () => {
+      if (!aiState.lastPrompt) return;
+      const localData = buildLocalFallbackScene(aiState.lastPrompt, aiState.lastMode);
+      applyGeneratedScene(localData, 'Demo Local');
+    });
+
+    document.getElementById('btnAiUndo').addEventListener('click', () => {
+      const prev = aiState.history.pop();
+      document.getElementById('btnAiUndo').disabled = aiState.history.length === 0;
+      if (!prev) return;
+      state.sceneMode = prev.sceneMode;
+      state.sceneKey = prev.sceneKey;
+      state.objects = prev.objects;
+      state.cam = prev.cam;
+      state.render = prev.render;
+      state.selectedIdx = Math.min(state.selectedIdx, Math.max(0, state.objects.length - 1));
+      document.getElementById('sceneSelect').value = state.sceneKey;
+      state.dirtyScene = true;
+      resetAccum();
+      syncUI();
+      showAiStatus('Se restauró la escena anterior.', 'info');
+    });
+
+    document.getElementById('aiForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (aiState.busy) return;
+      const prompt = elAiPrompt.value.trim();
+      if (!prompt) {
+        elAiPrompt.focus();
+        return;
+      }
+
+      const mode = elAiMode.value;
+      aiState.lastPrompt = prompt;
+      aiState.lastMode = mode;
+
+      // If no API key is configured, run the procedural demo builder immediately
+      if (!aiState.apiKey) {
+        const localData = buildLocalFallbackScene(prompt, mode);
+        applyGeneratedScene(localData, 'Demo Local');
+        return;
+      }
+
+      aiState.busy = true;
+      elBtnAiBuild.disabled = true;
+      elAiBuildLabel.textContent = 'Generando…';
+      showAiStatus(`Consultando a ${aiState.model}…`, 'info');
+
+      try {
+        const result = await callGeminiSceneBuilder(prompt, mode);
+        applyGeneratedScene(result, aiState.model);
+      } catch (err) {
+        const msg = err?.message || String(err);
+        const isNet = err instanceof TypeError || /failed to fetch|network|cors|csp/i.test(msg);
+        if (isNet) {
+          showAiStatus('Conexión bloqueada por CSP/red del visor embebido. Abre render-engine.html directo en tu navegador para llamadas en vivo a Gemini, o prueba el modo local.', 'error', true);
+        } else {
+          showAiStatus(msg, 'error', true);
+        }
+      } finally {
+        aiState.busy = false;
+        elBtnAiBuild.disabled = false;
+        elAiBuildLabel.textContent = 'Construir';
+      }
+    });
+
+    // Resize Observer
+    new ResizeObserver(() => updateViewportSize()).observe(viewportWrap);
+
+    // Boot!
+    syncAiBadge();
+    loadPreset('studio');
+    updateViewportSize();
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>
