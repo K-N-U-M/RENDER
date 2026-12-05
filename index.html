@@ -5742,7 +5742,17 @@ REGLAS DE ORO:
 
   function sanitizeObject(raw, idx, base = null) {
     const b = base || makeObj({ type: 0 });
-    const type = raw.type !== undefined ? Math.round(clampNum(raw.type, 0, 5, b.type)) : b.type;
+    let rawType = raw.type;
+    if (typeof rawType === 'string') {
+      const s = rawType.toLowerCase();
+      if (s.includes('sph') || s.includes('esf')) rawType = 0;
+      else if (s.includes('box') || s.includes('cub')) rawType = 1;
+      else if (s.includes('cyl') || s.includes('cil')) rawType = 2;
+      else if (s.includes('con')) rawType = 3;
+      else if (s.includes('tor') || s.includes('ring') || s.includes('aro')) rawType = 4;
+      else if (s.includes('cap')) rawType = 5;
+    }
+    const type = rawType !== undefined ? Math.round(clampNum(rawType, 0, 5, b.type)) : b.type;
     const size = raw.size ? sanitizeVec3(raw.size, 0.03, 3.5, b.size) : [...b.size];
     if (type === 4 && size[1] >= size[0] * 0.85) size[1] = Math.max(0.04, size[0] * 0.35);
     return makeObj({
@@ -5765,37 +5775,75 @@ REGLAS DE ORO:
     });
   }
 
+  function frameSceneInView(objs, keepUserAngle = true) {
+    if (!objs || objs.length === 0) return;
+    let minX = 1e9, minY = 1e9, minZ = 1e9, maxX = -1e9, maxY = -1e9, maxZ = -1e9;
+    let count = 0;
+    for (const o of objs) {
+      if ((o.blend || 0) < -0.005) continue;
+      const r = computeBoundingRadius(o);
+      minX = Math.min(minX, o.pos[0] - r); maxX = Math.max(maxX, o.pos[0] + r);
+      minY = Math.min(minY, o.pos[1] - r); maxY = Math.max(maxY, o.pos[1] + r);
+      minZ = Math.min(minZ, o.pos[2] - r); maxZ = Math.max(maxZ, o.pos[2] + r);
+      count++;
+    }
+    if (count === 0) return;
+    const cx = (minX + maxX) * 0.5;
+    const cy = Math.max(0.45, (minY + maxY) * 0.5);
+    const cz = (minZ + maxZ) * 0.5;
+    const radius = Math.max(0.65, Math.hypot(maxX - minX, maxY - minY, maxZ - minZ) * 0.5);
+    const rect = canvas.getBoundingClientRect();
+    const aspect = rect.width > 10 && rect.height > 10 ? (rect.width / rect.height) : 1.0;
+    const tanV = Math.tan((state.cam.fov * Math.PI / 180) * 0.5);
+    const tanH = tanV * Math.max(0.42, aspect);
+    const reqDist = Math.max(radius / Math.min(tanV, tanH) * 1.18, 3.8);
+    state.cam.target = [+cx.toFixed(2), +cy.toFixed(2), +cz.toFixed(2)];
+    if (!keepUserAngle || state.cam.dist < reqDist * 0.92 || state.cam.dist > reqDist * 2.2) {
+      state.cam.dist = Math.min(13.5, +reqDist.toFixed(2));
+      state.cam.focusDist = state.cam.dist;
+    }
+  }
+
   function applyGeneratedScene(data, sourceLabel, recordUndo = true) {
     if (!data || typeof data !== 'object') throw new Error('Respuesta IA vacía.');
     if (recordUndo) pushHistory();
 
-    const isPatch = data.responseType === 'patch' || (Array.isArray(data.patches) && data.patches.length > 0 && (!Array.isArray(data.objects) || data.objects.length === 0));
+    const hasPatches = Array.isArray(data.patches) && data.patches.length > 0;
+    const hasObjects = Array.isArray(data.objects) && data.objects.length > 0;
+    const usePatches = hasPatches && (data.responseType === 'patch' || !hasObjects);
+    let appliedChanges = 0;
 
-    if (isPatch && Array.isArray(data.patches)) {
+    if (usePatches) {
       const nextObjs = state.objects.map(o => JSON.parse(JSON.stringify(o)));
       const toDelete = [];
       for (const patch of data.patches) {
         if (!patch || !patch.action) continue;
-        if (patch.action === 'update') {
+        const payload = (patch.object && typeof patch.object === 'object') ? patch.object : patch;
+        const act = String(patch.action).toLowerCase();
+        if (act === 'update' || act === 'edit' || act === 'modify') {
           const idx = Number.isInteger(patch.index) ? patch.index : state.selectedIdx;
-          if (idx >= 0 && idx < nextObjs.length && patch.object) {
-            nextObjs[idx] = sanitizeObject(patch.object, idx, nextObjs[idx]);
+          if (idx >= 0 && idx < nextObjs.length) {
+            nextObjs[idx] = sanitizeObject(payload, idx, nextObjs[idx]);
             state.selectedIdx = idx;
+            appliedChanges++;
           }
-        } else if (patch.action === 'add' && patch.object && nextObjs.length < MAX_PRIMS) {
-          nextObjs.push(sanitizeObject(patch.object, nextObjs.length));
+        } else if ((act === 'add' || act === 'create') && nextObjs.length < MAX_PRIMS) {
+          nextObjs.push(sanitizeObject(payload, nextObjs.length));
           state.selectedIdx = nextObjs.length - 1;
-        } else if (patch.action === 'delete') {
+          appliedChanges++;
+        } else if (act === 'delete' || act === 'remove') {
           const idx = Number.isInteger(patch.index) ? patch.index : state.selectedIdx;
-          if (idx >= 0 && idx < nextObjs.length) toDelete.push(idx);
+          if (idx >= 0 && idx < nextObjs.length) { toDelete.push(idx); appliedChanges++; }
         }
       }
       toDelete.sort((a, b) => b - a).forEach(i => nextObjs.splice(i, 1));
       state.objects = nextObjs.slice(0, MAX_PRIMS);
       state.selectedIdx = Math.max(0, Math.min(state.selectedIdx, state.objects.length - 1));
-    } else if (Array.isArray(data.objects) && data.objects.length > 0) {
+    } else if (hasObjects) {
+      const prevLen = state.objects.length;
       state.objects = data.objects.slice(0, MAX_PRIMS).map((raw, idx) => sanitizeObject(raw, idx));
-      state.selectedIdx = Math.min(state.selectedIdx, Math.max(0, state.objects.length - 1));
+      state.selectedIdx = state.objects.length > prevLen ? (state.objects.length - 1) : Math.min(state.selectedIdx, Math.max(0, state.objects.length - 1));
+      appliedChanges = state.objects.length;
     }
 
     if (data.sceneMode !== undefined) {
@@ -5822,6 +5870,11 @@ REGLAS DE ORO:
       if (c.fov !== undefined) state.cam.fov = Math.round(clampNum(c.fov, 24, 72, state.cam.fov));
       if (c.aperture !== undefined) state.cam.aperture = clampNum(c.aperture, 0.0, 0.16, state.cam.aperture);
       if (c.focusDist !== undefined) state.cam.focusDist = clampNum(c.focusDist, 1.0, 15.0, state.cam.focusDist);
+    }
+
+    // Ensure all generated/added objects stay fully inside both portrait mobile and desktop viewports
+    if (appliedChanges > 0) {
+      frameSceneInView(state.objects, !data.camera);
     }
 
     if (state.paused) {
@@ -6134,7 +6187,7 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
     const p = prompt.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     const has = (...words) => words.some(w => p.includes(w));
 
-    if (mode === 'replace') {
+    const matchPreset = () => {
       if (has('mercurio', 'organica', 'sdf', 'liquido', 'tallado', 'metaball')) {
         return {
           summary: 'Escultura orgánica de mercurio líquido y ópalo con fusión SDF y portal booleano tallado',
@@ -6427,6 +6480,30 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
           ]
         };
       }
+      return null;
+    };
+
+    const matched = matchPreset();
+    if (matched) {
+      if (mode === 'replace') return matched;
+      // Append multi-part sculpture neatly beside existing objects without replacing the scene!
+      const baseList = JSON.parse(JSON.stringify(state.objects));
+      const room = Math.max(0, MAX_PRIMS - baseList.length);
+      if (room > 0) {
+        const offX = baseList.length > 0 ? 1.65 : 0;
+        const offZ = baseList.length > 0 ? 0.35 : 0;
+        const added = matched.objects.slice(0, room).map(o => {
+          const c = JSON.parse(JSON.stringify(o));
+          c.pos = [+(c.pos[0] + offX).toFixed(2), c.pos[1], +(c.pos[2] + offZ).toFixed(2)];
+          return c;
+        });
+        return {
+          responseType: 'replace',
+          summary: `Añadido a la escena: ${matched.summary} (+${added.length} piezas)`,
+          objects: [...baseList, ...added]
+        };
+      }
+      return matched;
     }
 
     // Deterministic prompt hash so arbitrary custom prompts ALWAYS produce distinct shapes & colors
@@ -6491,7 +6568,7 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
       for (let i = 0; i < count; i++) {
         const idx = baseList.length + i;
         const ang = (idx * 1.15) + 0.5;
-        const dist = count === 1 && mode === 'replace' ? 0 : (0.85 + (i % 3) * 0.45);
+        const dist = count === 1 && mode === 'replace' ? 0 : (0.55 + (i % 3) * 0.35);
         const sz = [...sizes[type]];
         const y = has('flotando', 'arriba', 'encima', 'volando') ? 1.55 : ((type === 4 || type === 5) ? sz[0] + sz[1] : sz[1]);
         newObjs.push(makeObj({
@@ -6969,8 +7046,10 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
       clearInterval(aiProgressTimer);
       const msg = err?.message || String(err);
       const isNet = err instanceof TypeError || /failed to fetch|network|cors|csp/i.test(msg);
-      showAiStatus(isNet ? 'Conexión bloqueada por red/CSP. Abre index.html directo en tu navegador o usa el motor instantáneo.' : msg, 'error', true);
-      finishAiProgress('✕ Error de conexión con IA', true);
+      const errMsg = isNet ? 'Conexión bloqueada o sin red. Pulsa "Usar motor instantáneo".' : msg;
+      showAiStatus(errMsg, 'error', true);
+      showToast(`⚠ IA: ${errMsg.slice(0, 90)}`);
+      finishAiProgress(`✕ ${errMsg.slice(0, 48)}`, true);
     } finally {
       clearInterval(aiProgressTimer);
       aiState.busy = false;
