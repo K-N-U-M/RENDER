@@ -788,7 +788,8 @@
         <option value="cornell">Galería GI</option>
       </select>
 
-      <select id="techSelect" title="Comparar motor de representación 3D en vivo (Analítico vs Volumen SDF vs Vóxeles DDA vs Surfels)" class="field-select" style="color:var(--gold-hi)">
+      <select id="techSelect" title="Comparar motor 3D en vivo (Impresora Capas, Analítico, Volumen SDF, Vóxeles DDA, Surfels)" class="field-select" style="color:var(--gold-hi)">
+        <option value="4">🖨️ Impresora 3D</option>
         <option value="0">🔷 Analítico</option>
         <option value="1">🫧 Volumen SDF</option>
         <option value="2">🧱 Vóxeles DDA</option>
@@ -935,14 +936,13 @@
           </div>
 
           <div class="chips-row">
-            <button type="button" data-chip="Construye un superdeportivo GT esculpido con carrocería aerodinámica de elipsoides, simetría espejo, llantas torneadas y faros neón" class="chip chip-gold">🏎️ GT Pro</button>
-            <button type="button" data-chip="Esculpe un dragón orgánico de obsidiana y oro con alas simétricas, cuernos torneados y núcleo de fuego SDF" class="chip" style="color:var(--cyan)">🐉 Dragón SDF</button>
-            <button type="button" data-chip="Escultura orgánica de mercurio líquido y ópalo con fusión SDF y cristal tallado" class="chip">🫧 Mercurio SDF</button>
-            <button type="button" data-chip="Construye una poción mágica de cristal esmeralda brillante con tapón de oro y burbujas neón" class="chip">🧪 Poción</button>
-            <button type="button" data-chip="Construye un robot futurista metálico con ojos neón cian y pecho luminoso" class="chip">🤖 Robot</button>
+            <button type="button" data-chip="Imprime por capas un busto clásico de mármol blanco y corona de oro esculpido con hombros, cuello, nariz y cabello ondulado" class="chip chip-gold">🗿 Busto Clásico</button>
+            <button type="button" data-chip="Imprime por capas una taza artesanal de cerámica cobalto hueca con asa curvada, borde de oro y café luminoso" class="chip" style="color:var(--cyan)">☕ Taza Hueca</button>
+            <button type="button" data-chip="Imprime por capas un superdeportivo GT aerodinámico rojo con cabina acristalada, pasos de rueda y alerón trasero" class="chip chip-gold">🏎️ GT Capas</button>
+            <button type="button" data-chip="Imprime por capas un dragón de obsidiana y oro con alas extendidas, cola enrollada, cuernos y corazón de magma" class="chip">🐉 Dragón Capas</button>
+            <button type="button" data-chip="Imprime por capas un caza estelar futurista de titanio con alas en flecha, cabina de cristal y propulsores neón" class="chip">🚀 Caza Estelar</button>
+            <button type="button" data-chip="Imprime por capas una copa ceremonial de cristal y oro con cáliz hueco y base tallada" class="chip">🏆 Copa Hueca</button>
             <button type="button" data-chip="Un faro nocturno de mármol y oro con haz de luz brillante sobre rocas oscuras" class="chip">🗼 Faro</button>
-            <button type="button" data-chip="Un joyero de diamante prismático y ópalo flotando sobre un pedestal de obsidiana" class="chip">💎 Ópalo</button>
-            <button type="button" data-chip="Una ciudad nocturna futurista con rascacielos de vidrio, cromo y torres neón" class="chip">🌆 Neón</button>
             <button type="button" id="btnSurprise" class="chip chip-gold">✦ Sorpréndeme</button>
           </div>
 
@@ -950,6 +950,18 @@
             <!-- Copiloto v2 Mini-Toolbar -->
             <div class="copilot-bar">
               <div class="copilot-group">
+                <button type="button" id="btnAiSliceMode" title="Modo principal: la IA imagina el objeto seccionado por capas reales (sin primitivas). Pulsa para alternar con Primitivas." class="cp-btn on-gold">
+                  🖨️ <span id="aiSliceModeLabel">Capas IA</span>
+                </button>
+
+                <button type="button" id="btnPrintStyle" title="Alternar acabado de impresión 3D: Filamento FDM (estrías + brillo térmico) vs Resina SLA (ultrasuave + láser UV)" class="cp-btn on">
+                  <span id="printStyleLabel">🔥 Filamento</span>
+                </button>
+
+                <button type="button" id="btnReprint" title="Reimprimir capa a capa el objeto actual desde la base" class="cp-btn hidden">
+                  ▶ <span>Reimprimir</span>
+                </button>
+
                 <select id="aiPersona" title="Personalidad del Director Creativo IA" class="cp-select">
                   <option value="director">🎬 Director Cine</option>
                   <option value="zen">🏛 Arquitecto Zen</option>
@@ -959,11 +971,11 @@
                 </select>
 
                 <button type="button" id="btnAiVision" title="Visión multimodal + Auto-Pulido en 2 pasadas (mira el render real antes y después)" class="cp-btn on">
-                  👁 <span>Visión + Pulido</span>
+                  👁 <span>Visión</span>
                 </button>
 
                 <button type="button" id="btnAiMemory" title="Abrir Grimorio de Memoria Creativa y ADN de Estilo" class="cp-btn on-gold">
-                  🧠 <span>Memoria (<span id="memCountBadge">0</span>)</span>
+                  🧠 <span><span id="memCountBadge">0</span></span>
                 </button>
               </div>
 
@@ -1499,7 +1511,7 @@
   const MAX_SCENE_OBJS = 64;
   const VOL_RES = 64;
   const PRIM_NAMES = ['Esfera', 'Cubo', 'Cilindro', 'Cono', 'Toroide', 'Cápsula', 'Elipsoide', 'Torno'];
-  const TECH_LABELS = ['🔷 Analítico', '🫧 Volumen SDF', '🧱 Vóxeles DDA', '✨ Surfels'];
+  const TECH_LABELS = ['🔷 Analítico', '🫧 Volumen SDF', '🧱 Vóxeles DDA', '✨ Surfels', '🖨️ Impresora 3D'];
 
   // =========================================================================
   // PROCEDURAL WEB AUDIO ENGINE (Zero-Asset Tactile Foley)
@@ -1643,12 +1655,15 @@ uniform vec4 u_emission[MAX_PRIMS];
 uniform vec4 u_extraMat[MAX_PRIMS]; // x: iridescence, y: bevel, z: isEmissiveNEE, w: blend (>0 smooth union, <0 boolean carve)
 uniform int u_hasOrganic;
 uniform vec4 u_organicBound; // xyz: center, w: bounding radius
-uniform int u_renderTech; // 0: Analytic, 1: Volumetric SDF, 2: Voxels DDA, 3: Surfels/Splats
+uniform int u_renderTech; // 0: Analytic, 1: Volumetric SDF, 2: Voxels DDA, 3: Surfels/Splats, 4: 3D Printer Layers
 uniform highp sampler3D u_volTex; // 64^3 RGBA8: R=normSDF, G=matIdx/255, B=detail, A=occupied
 uniform vec3 u_volMin;
 uniform vec3 u_volInvSize;
 uniform vec3 u_volCellSize;
 uniform float u_volDistRange;
+uniform float u_printCutY;
+uniform float u_printBeamPhase;
+uniform int u_printStyle; // 0: FDM Filament (warm molten + layer ridges), 1: SLA Resin (fine UV laser)
 
 uint g_seed;
 uint pcgHash(uint v) {
@@ -2091,25 +2106,59 @@ vec3 volSmoothNormal(vec3 uvw) {
   return len > 1e-6 ? (g / len) : vec3(0.0, 1.0, 0.0);
 }
 
-bool hitVolumeSDF(vec3 ro, vec3 rd, float tMin, float tMax, out float tOut, out vec3 nOut, out int matIdx) {
+bool hitVolumeSDF(vec3 ro, vec3 rd, float tMin, float tMax, bool printerMode, out float tOut, out vec3 nOut, out int matIdx, out int hitFlag) {
+  hitFlag = 0;
   vec3 bmax = u_volMin + u_volCellSize * 64.0;
+  bool isSlicing = u_printCutY < (bmax.y - 0.004);
+  if (isSlicing) bmax.y = u_printCutY;
+  if (bmax.y <= u_volMin.y + 0.002) return false;
+
   float tEn, tEx; vec3 nBox;
   if (!hitAABB(ro, rd, u_volMin, bmax, tMin, tMax, tEn, tEx, nBox)) return false;
+
+  // Freshly printed horizontal cross-section cap (outer shell wall + crisscross internal infill!)
+  if (isSlicing && nBox.y > 0.5) {
+    vec3 pCap = ro + rd * (tEn + 0.0005);
+    vec3 uvwCap = (pCap - u_volMin) * u_volInvSize;
+    float sdCap = volSampleSD(uvwCap);
+    if (sdCap <= 0.004) {
+      bool isShell = (sdCap > -0.058);
+      bool isInfill = (u_printStyle == 1)
+        ? true
+        : (abs(sin((pCap.x + pCap.z) * 28.0)) > 0.72 || abs(sin((pCap.x - pCap.z) * 28.0)) > 0.72);
+      if (isShell || isInfill) {
+        tOut = tEn;
+        nOut = vec3(0.0, 1.0, 0.0);
+        ivec3 cellCap = clamp(ivec3(uvwCap * 64.0), ivec3(0), ivec3(63));
+        matIdx = int(texelFetch(u_volTex, cellCap, 0).g * 255.0 + 0.5);
+        hitFlag = isShell ? 2 : 1;
+        return true;
+      }
+    }
+  }
+
   float t = tEn;
   vec3 uvw0 = (ro + rd * t - u_volMin) * u_volInvSize;
   float sgn = volSampleSD(uvw0) < 0.0 ? -1.0 : 1.0;
-  for (int i = 0; i < 72; i++) {
+  for (int i = 0; i < 84; i++) {
     vec3 p = ro + rd * t;
     vec3 uvw = (p - u_volMin) * u_volInvSize;
     float d = volSampleSD(uvw) * sgn;
     if (d < 0.0014) {
       tOut = t;
-      nOut = volSmoothNormal(uvw);
+      vec3 sn = volSmoothNormal(uvw);
+      if (printerMode) {
+        float layerFreq = (u_printStyle == 0) ? 185.0 : 340.0;
+        float amp = (u_printStyle == 0) ? 0.17 : 0.055;
+        sn = normalize(sn + vec3(0.0, sin(p.y * layerFreq) * amp, 0.0));
+      }
+      nOut = sn;
       ivec3 cell = clamp(ivec3(uvw * 64.0), ivec3(0), ivec3(63));
       matIdx = int(texelFetch(u_volTex, cell, 0).g * 255.0 + 0.5);
+      if (isSlicing && abs(p.y - u_printCutY) < 0.048) hitFlag = 2;
       return true;
     }
-    t += max(d * 0.78, 0.006);
+    t += max(d * 0.68, 0.005);
     if (t > tEx) break;
   }
   return false;
@@ -2117,6 +2166,8 @@ bool hitVolumeSDF(vec3 ro, vec3 rd, float tMin, float tMax, out float tOut, out 
 
 bool hitVoxelsDDA(vec3 ro, vec3 rd, float tMin, float tMax, bool surfelsMode, out float tOut, out vec3 nOut, out int matIdx) {
   vec3 bmax = u_volMin + u_volCellSize * 64.0;
+  if (u_printCutY < bmax.y) bmax.y = u_printCutY;
+  if (bmax.y <= u_volMin.y + 0.002) return false;
   float tEn, tEx; vec3 nEnter;
   if (!hitAABB(ro, rd, u_volMin, bmax, tMin, tMax, tEn, tEx, nEnter)) return false;
 
@@ -2514,8 +2565,10 @@ bool intersectScene(vec3 ro, vec3 rd, float tMin, float tMax, out HitInfo hit) {
     float tV = hit.t;
     vec3 nV = vec3(0.0, 1.0, 0.0);
     int mIdx = 0;
+    int hitFlag = 0;
     bool hv = false;
-    if (u_renderTech == 1) hv = hitVolumeSDF(ro, rd, tMin, hit.t, tV, nV, mIdx);
+    if (u_renderTech == 1) hv = hitVolumeSDF(ro, rd, tMin, hit.t, false, tV, nV, mIdx, hitFlag);
+    else if (u_renderTech == 4) hv = hitVolumeSDF(ro, rd, tMin, hit.t, true, tV, nV, mIdx, hitFlag);
     else if (u_renderTech == 2) hv = hitVoxelsDDA(ro, rd, tMin, hit.t, false, tV, nV, mIdx);
     else hv = hitVoxelsDDA(ro, rd, tMin, hit.t, true, tV, nV, mIdx);
 
@@ -2524,6 +2577,20 @@ bool intersectScene(vec3 ro, vec3 rd, float tMin, float tMax, out HitInfo hit) {
       hit.pos = ro + rd * tV;
       hit.normal = nV;
       readMatByIndex(mIdx, hit.mat);
+      if (hitFlag == 2) {
+        // Active printing layer rim: glowing molten filament (FDM) or UV curing laser (SLA)
+        float ang = atan(hit.pos.z, hit.pos.x);
+        float headSpot = pow(max(0.0, cos(ang - u_printBeamPhase)), 6.0);
+        vec3 glowCol = (u_printStyle == 0) ? vec3(1.0, 0.44, 0.08) : vec3(0.18, 0.86, 1.0);
+        hit.mat.emission += glowCol * (2.6 + 11.5 * headSpot);
+        hit.mat.roughness = min(hit.mat.roughness, 0.12);
+      } else if (hitFlag == 1) {
+        // Freshly exposed internal 3D-print lattice infill
+        hit.mat.albedo *= 0.72;
+        hit.mat.roughness = max(hit.mat.roughness, 0.45);
+        vec3 warmFill = (u_printStyle == 0) ? vec3(0.95, 0.36, 0.06) : vec3(0.12, 0.62, 0.95);
+        hit.mat.emission += warmFill * 0.45;
+      }
       hit.lightTag = 0;
       found = true;
     }
@@ -2539,9 +2606,9 @@ bool isOccludedFast(vec3 ro, vec3 rd, float maxDist) {
   if (tLim <= 0.002) return false;
 
   if (u_renderTech != 0) {
-    float tV; vec3 nV; int mIdx;
-    bool hv = (u_renderTech == 1)
-      ? hitVolumeSDF(ro, rd, 0.004, tLim, tV, nV, mIdx)
+    float tV; vec3 nV; int mIdx; int hf;
+    bool hv = (u_renderTech == 1 || u_renderTech == 4)
+      ? hitVolumeSDF(ro, rd, 0.004, tLim, false, tV, nV, mIdx, hf)
       : hitVoxelsDDA(ro, rd, 0.004, tLim, false, tV, nV, mIdx);
     return hv;
   }
@@ -3267,9 +3334,10 @@ void main() {
     sceneKey: 'studio',
     sceneMode: 0,
     objects: [],
+    sliceModel: null,
     selectedIdx: 0,
     cam: { target: [0, 0.8, 0], yaw: 0.42, pitch: 0.25, dist: 5.5, fov: 38, aperture: 0.0, focusDist: 5.5 },
-    render: { maxBounces: 7, sppPerFrame: 2, resScale: 1.0, exposure: 1.15, bloomInt: 0.42, denoise: true, showGizmo: true, sunAz: 45, sunEl: 40, envInt: 1.05, floorMode: 0, floorRough: 0.18, tech: 0, lastBakeMs: 0, effectiveParts: 0 },
+    render: { maxBounces: 7, sppPerFrame: 2, resScale: 1.0, exposure: 1.15, bloomInt: 0.42, denoise: true, showGizmo: true, sunAz: 45, sunEl: 40, envInt: 1.05, floorMode: 0, floorRough: 0.18, tech: 0, lastBakeMs: 0, effectiveParts: 0, printCutY: 1e5, printStyle: 0, printBeamPhase: 0, sliceCount: 0 },
     frame: 0,
     totalSpp: 0,
     paused: false,
@@ -3303,6 +3371,7 @@ void main() {
       sceneKey: state.sceneKey,
       selectedIdx: state.selectedIdx,
       objects: JSON.parse(JSON.stringify(state.objects)),
+      sliceModel: state.sliceModel ? JSON.parse(JSON.stringify(state.sliceModel)) : null,
       cam: JSON.parse(JSON.stringify(state.cam)),
       render: JSON.parse(JSON.stringify(state.render))
     };
@@ -3318,10 +3387,13 @@ void main() {
     state.sceneMode = snap.sceneMode;
     state.sceneKey = snap.sceneKey;
     state.objects = snap.objects;
+    state.sliceModel = snap.sliceModel ? JSON.parse(JSON.stringify(snap.sliceModel)) : null;
     state.cam = snap.cam;
-    state.render = Object.assign({}, state.render, snap.render);
+    state.render = Object.assign({}, state.render, snap.render, { printCutY: 1e5 });
     state.selectedIdx = Math.min(snap.selectedIdx ?? 0, Math.max(0, state.objects.length - 1));
     document.getElementById('sceneSelect').value = state.sceneKey;
+    const br = document.getElementById('btnReprint');
+    if (br) br.classList.toggle('hidden', !state.sliceModel);
     state.dirtyScene = true;
     resetAccum();
     syncUI();
@@ -3485,7 +3557,10 @@ void main() {
       volMin: gl.getUniformLocation(ptProg, 'u_volMin'),
       volInvSize: gl.getUniformLocation(ptProg, 'u_volInvSize'),
       volCellSize: gl.getUniformLocation(ptProg, 'u_volCellSize'),
-      volDistRange: gl.getUniformLocation(ptProg, 'u_volDistRange')
+      volDistRange: gl.getUniformLocation(ptProg, 'u_volDistRange'),
+      printCutY: gl.getUniformLocation(ptProg, 'u_printCutY'),
+      printBeamPhase: gl.getUniformLocation(ptProg, 'u_printBeamPhase'),
+      printStyle: gl.getUniformLocation(ptProg, 'u_printStyle')
     };
     bloomExtLoc = {
       tex: gl.getUniformLocation(bloomExtProg, 'u_tex'),
@@ -3970,12 +4045,326 @@ void main() {
     return Math.max(1, Math.round(performance.now() - t0));
   }
 
+  // =========================================================================
+  // ENFOQUE A: AI-NATIVE VECTORIAL CROSS-SECTION SLICER (ZERO PRIMITIVES!)
+  // =========================================================================
+  function sdPolygon2D(px, pz, pts) {
+    const n = pts.length;
+    if (n < 3) return 1e5;
+    let d2 = 1e12;
+    let inside = false;
+    for (let i = 0, j = n - 1; i < n; j = i++) {
+      const ax = pts[j][0], az = pts[j][1];
+      const bx = pts[i][0], bz = pts[i][1];
+      const ex = bx - ax, ez = bz - az;
+      const wx = px - ax, wz = pz - az;
+      const lenSq = ex * ex + ez * ez;
+      const t = lenSq > 1e-10 ? Math.max(0, Math.min(1, (wx * ex + wz * ez) / lenSq)) : 0;
+      const dx = wx - ex * t, dz = wz - ez * t;
+      const distSq = dx * dx + dz * dz;
+      if (distSq < d2) d2 = distSq;
+      if (((az > pz) !== (bz > pz)) && (px < ax + (pz - az) * ex / (bz - az))) inside = !inside;
+    }
+    return (inside ? -1 : 1) * Math.sqrt(d2);
+  }
+
+  function resampleClosedPolygon(rawPts, targetN = 20) {
+    if (!Array.isArray(rawPts) || rawPts.length < 3) return [];
+    const clean = [];
+    for (const p of rawPts) {
+      if (!Array.isArray(p) || p.length < 2) continue;
+      const x = Number(p[0]), z = Number(p[1]);
+      if (Number.isFinite(x) && Number.isFinite(z)) clean.push([x, z]);
+    }
+    if (clean.length < 3) return [];
+
+    // Ensure consistent CCW winding via signed shoelace area
+    let area2 = 0;
+    for (let i = 0; i < clean.length; i++) {
+      const a = clean[i], b = clean[(i + 1) % clean.length];
+      area2 += a[0] * b[1] - b[0] * a[1];
+    }
+    if (area2 < 0) clean.reverse();
+
+    // Compute perimeter cumulative lengths
+    const m = clean.length;
+    const cum = new Float32Array(m + 1);
+    for (let i = 0; i < m; i++) {
+      const a = clean[i], b = clean[(i + 1) % m];
+      cum[i + 1] = cum[i] + Math.hypot(b[0] - a[0], b[1] - a[1]);
+    }
+    const perim = cum[m];
+    if (perim < 1e-5) return [];
+
+    // Resample evenly around perimeter
+    const out = [];
+    let seg = 0;
+    for (let k = 0; k < targetN; k++) {
+      const targetD = (k / targetN) * perim;
+      while (seg < m - 1 && cum[seg + 1] < targetD) seg++;
+      const a = clean[seg], b = clean[(seg + 1) % m];
+      const segLen = Math.max(1e-7, cum[seg + 1] - cum[seg]);
+      const f = Math.max(0, Math.min(1, (targetD - cum[seg]) / segLen));
+      out.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+    }
+
+    // Rotate starting vertex to canonical angle closest to +X from centroid (prevents loft twist!)
+    let cx = 0, cz = 0;
+    for (let k = 0; k < targetN; k++) { cx += out[k][0]; cz += out[k][1]; }
+    cx /= targetN; cz /= targetN;
+    let bestIdx = 0, bestAng = 1e9;
+    for (let k = 0; k < targetN; k++) {
+      let ang = Math.atan2(out[k][1] - cz, out[k][0] - cx);
+      if (ang < 0) ang += Math.PI * 2;
+      if (ang < bestAng) { bestAng = ang; bestIdx = k; }
+    }
+    if (bestIdx === 0) return out;
+    return out.slice(bestIdx).concat(out.slice(0, bestIdx));
+  }
+
+  function compileSliceTracks(sliceModel) {
+    const H = Math.max(0.4, Math.min(4.2, Number(sliceModel.height) || 2.2));
+    const tracksMap = new Map();
+    const slices = Array.isArray(sliceModel.slices) ? sliceModel.slices : [];
+    for (let sIdx = 0; sIdx < slices.length; sIdx++) {
+      const sl = slices[sIdx];
+      if (!sl || !Array.isArray(sl.contours)) continue;
+      const yWorld = Math.max(0, Math.min(1, Number(sl.y) || 0)) * H;
+      for (let cIdx = 0; cIdx < sl.contours.length; cIdx++) {
+        const c = sl.contours[cIdx];
+        const pts = resampleClosedPolygon(c.pts, 20);
+        if (pts.length < 3) continue;
+        const id = String(c.id || `isl_${cIdx}`).slice(0, 28);
+        let tr = tracksMap.get(id);
+        if (!tr) {
+          tr = {
+            id,
+            mat: Math.max(0, Math.min(MAX_PRIMS - 1, Math.round(Number(c.mat) || 0))),
+            mirrorX: Boolean(c.mirrorX),
+            subtract: Boolean(c.subtract),
+            smooth: Math.max(0, Math.min(0.35, Number(c.smooth) || 0.04)),
+            keys: []
+          };
+          tracksMap.set(id, tr);
+        }
+        tr.keys.push({ y: yWorld, pts, mat: Math.max(0, Math.min(MAX_PRIMS - 1, Math.round(Number(c.mat ?? tr.mat) || 0))) });
+      }
+    }
+    const tracks = [];
+    for (const tr of tracksMap.values()) {
+      tr.keys.sort((a, b) => a.y - b.y);
+      // If an island only appeared on a single slice, give it a crisp 1-layer slab thickness
+      if (tr.keys.length === 1) {
+        const y0 = tr.keys[0].y;
+        const halfT = Math.max(0.035, H / 48);
+        tr.keys = [
+          { y: Math.max(0, y0 - halfT), pts: tr.keys[0].pts, mat: tr.keys[0].mat },
+          { y: Math.min(H, y0 + halfT), pts: tr.keys[0].pts, mat: tr.keys[0].mat }
+        ];
+      }
+      tr.yMin = tr.keys[0].y;
+      tr.yMax = tr.keys[tr.keys.length - 1].y;
+      tracks.push(tr);
+    }
+    return { H, tracks };
+  }
+
+  function evalTrackPolygonAtY(tr, wy) {
+    const keys = tr.keys;
+    if (wy <= keys[0].y) return { pts: keys[0].pts, mat: keys[0].mat };
+    const last = keys.length - 1;
+    if (wy >= keys[last].y) return { pts: keys[last].pts, mat: keys[last].mat };
+    let lo = 0;
+    while (lo < last - 1 && keys[lo + 1].y < wy) lo++;
+    const k0 = keys[lo], k1 = keys[lo + 1];
+    const span = Math.max(1e-5, k1.y - k0.y);
+    const u = Math.max(0, Math.min(1, (wy - k0.y) / span));
+    const t = u * u * (3 - 2 * u); // smoothstep C1 vertical lofting
+    const n = k0.pts.length;
+    const pts = new Array(n);
+    for (let i = 0; i < n; i++) {
+      pts[i] = [
+        k0.pts[i][0] + (k1.pts[i][0] - k0.pts[i][0]) * t,
+        k0.pts[i][1] + (k1.pts[i][1] - k0.pts[i][1]) * t
+      ];
+    }
+    return { pts, mat: u < 0.5 ? k0.mat : k1.mat };
+  }
+
+  function bakeSliceModelToVolume3D(sliceModel) {
+    if (!gl || !volTex || !sliceModel) return 0;
+    const t0 = performance.now();
+    const { H, tracks } = compileSliceTracks(sliceModel);
+    if (tracks.length === 0) return 0;
+
+    let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+    let minY = 0, maxY = H;
+    for (const tr of tracks) {
+      if (tr.subtract) continue;
+      for (const k of tr.keys) {
+        for (const pt of k.pts) {
+          const x = pt[0], z = pt[1];
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (tr.mirrorX) {
+            if (-x < minX) minX = -x; if (-x > maxX) maxX = -x;
+          }
+          if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+        }
+      }
+    }
+    if (minX > maxX) { minX = -1; maxX = 1; minZ = -1; maxZ = 1; }
+
+    const pad = 0.16;
+    minX -= pad; maxX += pad;
+    minY = 0.0; maxY = Math.max(0.5, maxY + pad * 0.75);
+    minZ -= pad; maxZ += pad;
+
+    const spanX = Math.max(0.6, maxX - minX);
+    const spanY = Math.max(0.6, maxY - minY);
+    const spanZ = Math.max(0.6, maxZ - minZ);
+    const N = VOL_RES;
+    const NN = N * N;
+    const cx = spanX / N, cy = spanY / N, cz = spanZ / N;
+    const maxCell = Math.max(cx, cy, cz);
+    const dRange = Math.max(0.28, Math.max(spanX, spanY, spanZ) * 0.22);
+
+    volBounds.min = [minX, minY, minZ];
+    volBounds.invSize = [1 / spanX, 1 / spanY, 1 / spanZ];
+    volBounds.cellSize = [cx, cy, cz];
+    volBounds.distRange = dRange;
+
+    volSDBuf.fill(dRange);
+    volMatBuf.fill(0);
+
+    // Pass 0: Positive lofted cross-section islands; Pass 1: Boolean subtractive cavities
+    for (let pass = 0; pass < 2; pass++) {
+      for (let tIdx = 0; tIdx < tracks.length; tIdx++) {
+        const tr = tracks[tIdx];
+        if ((pass === 0 && tr.subtract) || (pass === 1 && !tr.subtract)) continue;
+
+        const bl = tr.smooth || 0;
+        const margin = dRange * 0.65 + bl + maxCell * 2.5;
+        const iy0 = Math.max(0, Math.floor((tr.yMin - margin - minY) / cy));
+        const iy1 = Math.min(N - 1, Math.ceil((tr.yMax + margin - minY) / cy));
+
+        for (let iy = iy0; iy <= iy1; iy++) {
+          const wy = minY + (iy + 0.5) * cy;
+          const dy = Math.max(tr.yMin - wy, wy - tr.yMax);
+          if (dy > margin) continue;
+
+          const { pts, mat } = evalTrackPolygonAtY(tr, wy);
+          // Build 1 or 2 polygons (original + optional mirrorX across X=0)
+          const polyList = [pts];
+          if (tr.mirrorX) {
+            let offAxis = false;
+            for (let k = 0; k < pts.length; k++) { if (Math.abs(pts[k][0]) > 0.03) { offAxis = true; break; } }
+            if (offAxis) {
+              const mirrored = new Array(pts.length);
+              for (let k = 0; k < pts.length; k++) mirrored[k] = [-pts[k][0], pts[k][1]];
+              polyList.push(mirrored);
+            }
+          }
+
+          for (let pIdx = 0; pIdx < polyList.length; pIdx++) {
+            const poly = polyList[pIdx];
+            let pMinX = 1e9, pMaxX = -1e9, pMinZ = 1e9, pMaxZ = -1e9;
+            for (let k = 0; k < poly.length; k++) {
+              const vx = poly[k][0], vz = poly[k][1];
+              if (vx < pMinX) pMinX = vx; if (vx > pMaxX) pMaxX = vx;
+              if (vz < pMinZ) pMinZ = vz; if (vz > pMaxZ) pMaxZ = vz;
+            }
+            const ix0 = Math.max(0, Math.floor((pMinX - margin - minX) / cx));
+            const ix1 = Math.min(N - 1, Math.ceil((pMaxX + margin - minX) / cx));
+            const iz0 = Math.max(0, Math.floor((pMinZ - margin - minZ) / cz));
+            const iz1 = Math.min(N - 1, Math.ceil((pMaxZ + margin - minZ) / cz));
+            if (ix0 > ix1 || iz0 > iz1) continue;
+
+            const yRow = iy * N;
+            for (let iz = iz0; iz <= iz1; iz++) {
+              const wz = minZ + (iz + 0.5) * cz;
+              const yzOff = iz * NN + yRow;
+              for (let ix = ix0; ix <= ix1; ix++) {
+                const wx = minX + (ix + 0.5) * cx;
+                const d2 = sdPolygon2D(wx, wz, poly);
+                const d3 = Math.min(Math.max(d2, dy), 0) + Math.hypot(Math.max(d2, 0), Math.max(dy, 0));
+                const idx = yzOff + ix;
+                const oldD = volSDBuf[idx];
+
+                if (pass === 0) {
+                  if (bl > 0.008) {
+                    const hk = Math.max(0, Math.min(1, 0.5 + 0.5 * (d3 - oldD) / bl));
+                    const blended = d3 * (1 - hk) + oldD * hk - bl * hk * (1 - hk);
+                    volSDBuf[idx] = blended;
+                    if (d3 < oldD + 0.015) volMatBuf[idx] = mat;
+                  } else if (d3 < oldD) {
+                    volSDBuf[idx] = d3;
+                    volMatBuf[idx] = mat;
+                  }
+                } else {
+                  const kSub = Math.max(0.015, bl);
+                  const hk = Math.max(0, Math.min(1, 0.5 - 0.5 * (oldD + d3) / kSub));
+                  volSDBuf[idx] = oldD * (1 - hk) + (-d3) * hk + kSub * hk * (1 - hk);
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    const invRange = 0.5 / dRange;
+    const totalCells = N * NN;
+    for (let idx = 0; idx < totalCells; idx++) {
+      const sd = volSDBuf[idx];
+      const o4 = idx * 4;
+      const norm = Math.max(0, Math.min(1, sd * invRange + 0.5));
+      volRGBA[o4] = (norm * 255 + 0.5) | 0;
+      volRGBA[o4 + 1] = volMatBuf[idx];
+      volRGBA[o4 + 2] = 0;
+      volRGBA[o4 + 3] = sd <= 0.0 ? 255 : 0;
+    }
+
+    gl.bindTexture(gl.TEXTURE_3D, volTex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, N, N, N, gl.RGBA, gl.UNSIGNED_BYTE, volRGBA);
+    gl.bindTexture(gl.TEXTURE_3D, null);
+    state.render.sliceCount = (sliceModel.slices || []).length;
+    state.render.effectiveParts = tracks.length;
+    return Math.max(1, Math.round(performance.now() - t0));
+  }
+
+  function frameSliceModelInView(keepUserAngle = true) {
+    const bmin = volBounds.min;
+    const bmax = [
+      bmin[0] + volBounds.cellSize[0] * VOL_RES,
+      bmin[1] + volBounds.cellSize[1] * VOL_RES,
+      bmin[2] + volBounds.cellSize[2] * VOL_RES
+    ];
+    const cx = (bmin[0] + bmax[0]) * 0.5;
+    const cy = Math.max(0.45, (bmin[1] + bmax[1]) * 0.5);
+    const cz = (bmin[2] + bmax[2]) * 0.5;
+    const radius = Math.max(0.75, Math.hypot(bmax[0] - bmin[0], bmax[1] - bmin[1], bmax[2] - bmin[2]) * 0.48);
+    const rect = canvas.getBoundingClientRect();
+    const aspect = rect.width > 10 && rect.height > 10 ? (rect.width / rect.height) : 1.0;
+    const tanV = Math.tan((state.cam.fov * Math.PI / 180) * 0.5);
+    const tanH = tanV * Math.max(0.42, aspect);
+    const reqDist = Math.max(radius / Math.min(tanV, tanH) * 1.22, 3.9);
+    state.cam.target = [+cx.toFixed(2), +cy.toFixed(2), +cz.toFixed(2)];
+    if (!keepUserAngle || state.cam.dist < reqDist * 0.92 || state.cam.dist > reqDist * 2.2) {
+      state.cam.dist = Math.min(13.5, +reqDist.toFixed(2));
+      state.cam.focusDist = state.cam.dist;
+    }
+  }
+
   function updateTechTelemetryBadge() {
     const el = document.getElementById('hudTechInfo');
     if (!el) return;
     const t = state.render.tech || 0;
     const label = TECH_LABELS[t] || TECH_LABELS[0];
-    if (t === 0) {
+    if (state.sliceModel) {
+      const styleTag = t === 4 ? (state.render.printStyle === 0 ? 'FDM' : 'SLA') : '';
+      el.textContent = `${label}${styleTag ? ' ' + styleTag : ''} · ${state.render.sliceCount} cortes → 64 capas · ${state.render.lastBakeMs}ms`;
+    } else if (t === 0) {
       el.textContent = `${label} · ${Math.min(state.render.effectiveParts, MAX_PRIMS)}/${state.render.effectiveParts}p`;
     } else {
       el.textContent = `${label} · ${state.render.lastBakeMs}ms · ${state.render.effectiveParts}p`;
@@ -3984,10 +4373,58 @@ void main() {
 
   function uploadSceneUniforms() {
     if (!gl) return;
+    const emissiveIndices = [];
+
+    if (state.sliceModel) {
+      // Pure AI-Native Cross-Section Slice Model (ZERO primitives!)
+      state.render.lastBakeMs = bakeSliceModelToVolume3D(state.sliceModel);
+      const mats = (Array.isArray(state.sliceModel.materials) && state.sliceModel.materials.length > 0)
+        ? state.sliceModel.materials.slice(0, MAX_PRIMS)
+        : [{ albedo: [0.88, 0.88, 0.90], metallic: 0.1, roughness: 0.25, transmission: 0, ior: 1.5, clearcoat: 0.5, iridescence: 0, emitColor: [1, 0.8, 0.4], emitStrength: 0 }];
+
+      for (let i = 0; i < mats.length; i++) {
+        const m = mats[i];
+        const o4 = i * 4;
+        const alb = Array.isArray(m.albedo) ? m.albedo : [0.85, 0.85, 0.88];
+        const emc = Array.isArray(m.emitColor) ? m.emitColor : alb;
+        bufAlbedoMetal[o4] = srgbToLin(alb[0] ?? 0.85);
+        bufAlbedoMetal[o4 + 1] = srgbToLin(alb[1] ?? 0.85);
+        bufAlbedoMetal[o4 + 2] = srgbToLin(alb[2] ?? 0.88);
+        bufAlbedoMetal[o4 + 3] = m.metallic ?? 0.0;
+        bufRoughTrans[o4] = m.roughness ?? 0.28;
+        bufRoughTrans[o4 + 1] = m.transmission ?? 0.0;
+        bufRoughTrans[o4 + 2] = m.ior ?? 1.52;
+        bufRoughTrans[o4 + 3] = m.clearcoat ?? 0.35;
+        bufEmission[o4] = srgbToLin(emc[0] ?? 1.0);
+        bufEmission[o4 + 1] = srgbToLin(emc[1] ?? 0.8);
+        bufEmission[o4 + 2] = srgbToLin(emc[2] ?? 0.4);
+        bufEmission[o4 + 3] = m.emitStrength ?? 0.0;
+        bufExtraMat[o4] = m.iridescence ?? 0.0;
+        bufExtraMat[o4 + 1] = 0.0; bufExtraMat[o4 + 2] = 0.0; bufExtraMat[o4 + 3] = 0.0;
+      }
+
+      gl.useProgram(ptProg);
+      gl.uniform1i(ptLoc.primCount, mats.length);
+      gl.uniform1i(ptLoc.emissiveCount, 0);
+      gl.uniform4i(ptLoc.emissiveIdxA, -1, -1, -1, -1);
+      gl.uniform4i(ptLoc.emissiveIdxB, -1, -1, -1, -1);
+      gl.uniform4fv(ptLoc.albedoMetal, bufAlbedoMetal);
+      gl.uniform4fv(ptLoc.roughTransIorCoat, bufRoughTrans);
+      gl.uniform4fv(ptLoc.emission, bufEmission);
+      gl.uniform4fv(ptLoc.extraMat, bufExtraMat);
+      gl.uniform1i(ptLoc.hasOrganic, 0);
+      gl.uniform3fv(ptLoc.volMin, volBounds.min);
+      gl.uniform3fv(ptLoc.volInvSize, volBounds.invSize);
+      gl.uniform3fv(ptLoc.volCellSize, volBounds.cellSize);
+      gl.uniform1f(ptLoc.volDistRange, volBounds.distRange);
+      updateTechTelemetryBadge();
+      state.dirtyScene = false;
+      return;
+    }
+
     const expanded = expandSceneWithSymmetry(state.objects);
     state.render.effectiveParts = expanded.length;
     const tech = state.render.tech || 0;
-    const emissiveIndices = [];
 
     if (tech === 0) {
       const n = Math.min(expanded.length, MAX_PRIMS);
@@ -4049,7 +4486,7 @@ void main() {
       gl.uniform1i(ptLoc.hasOrganic, orgCount > 0 ? 1 : 0);
       gl.uniform4f(ptLoc.organicBound, ox, oy, oz, orgR + 0.1);
     } else {
-      // Volumetric SDF / Voxels DDA / Surfels: bake ALL parts (up to 128!) into 64^3 3D GPU texture!
+      // Volumetric SDF / Voxels DDA / Surfels / 3D Printer: bake ALL parts (up to 128!) into 64^3 3D GPU texture!
       const { palette, objMatIdx } = buildMaterialPalette(expanded);
       state.render.lastBakeMs = bakeVolume3D(expanded, objMatIdx);
 
@@ -4099,6 +4536,8 @@ void main() {
     gl.useProgram(ptProg);
     if (state.dirtyScene) uploadSceneUniforms();
 
+    const effectiveTech = (state.sliceModel && (state.render.tech || 0) === 0) ? 4 : (state.render.tech || 0);
+
     gl.bindFramebuffer(gl.FRAMEBUFFER, accumFbo[writeIdx]);
     gl.viewport(0, 0, renderW, renderH);
     gl.activeTexture(gl.TEXTURE0);
@@ -4107,7 +4546,10 @@ void main() {
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_3D, volTex);
     gl.uniform1i(ptLoc.volTex, 1);
-    gl.uniform1i(ptLoc.renderTech, state.render.tech || 0);
+    gl.uniform1i(ptLoc.renderTech, effectiveTech);
+    gl.uniform1f(ptLoc.printCutY, state.render.printCutY ?? 1e5);
+    gl.uniform1f(ptLoc.printBeamPhase, state.render.printBeamPhase || 0.0);
+    gl.uniform1i(ptLoc.printStyle, state.render.printStyle || 0);
     gl.uniform2f(ptLoc.res, renderW, renderH);
     gl.uniform1i(ptLoc.frame, state.frame);
     gl.uniform1i(ptLoc.sppPerFrame, spp);
@@ -5488,6 +5930,10 @@ void main() {
     if (recordUndo) pushHistory();
     state.sceneKey = key;
     state.sceneMode = p.mode;
+    state.sliceModel = null;
+    state.render.printCutY = 1e5;
+    const br = document.getElementById('btnReprint');
+    if (br) br.classList.add('hidden');
     state.objects = p.objects.map(o => JSON.parse(JSON.stringify(o)));
     state.selectedIdx = 0;
     Object.assign(state.cam, { target: [...p.cam.target], yaw: p.cam.yaw, pitch: p.cam.pitch, dist: p.cam.dist, fov: p.cam.fov, aperture: 0.0, focusDist: p.cam.dist });
@@ -5499,6 +5945,12 @@ void main() {
   function addPrimitive(type) {
     if (state.objects.length >= MAX_SCENE_OBJS) { showToast(`Límite de ${MAX_SCENE_OBJS} piezas alcanzado`); return; }
     pushHistory();
+    if (state.sliceModel) {
+      state.sliceModel = null;
+      state.render.printCutY = 1e5;
+      const br = document.getElementById('btnReprint');
+      if (br) br.classList.add('hidden');
+    }
     const angle = state.objects.length * 1.15;
     const rad = 1.1 + (state.objects.length % 3) * 0.42;
     const x = Math.round(Math.cos(angle) * rad * 20) / 20;
@@ -5582,26 +6034,59 @@ void main() {
     syncChallengePill();
     syncHistoryButtons();
 
-    document.getElementById('primCount').textContent = state.objects.length;
+    const elTechTop = document.getElementById('techSelect');
+    if (elTechTop) elTechTop.value = String(state.render.tech || 0);
+
+    document.getElementById('primCount').textContent = state.sliceModel
+      ? `${state.sliceModel.slices.length} cortes`
+      : state.objects.length;
     const listEl = document.getElementById('objectList');
     listEl.innerHTML = '';
-    state.objects.forEach((o, idx) => {
-      const btn = document.createElement('button');
-      btn.className = `obj-item ${idx === state.selectedIdx ? 'active' : ''}`;
-      const swatchCol = o.emitStrength > 0.1 ? rgbToHex(o.emitColor) : rgbToHex(o.albedo);
-      const swatchStyle = (o.iridescence || 0) > 0.4
-        ? 'background:conic-gradient(#f472b6,#38bdf8,#a78bfa,#34d399,#f472b6)'
-        : `background:${swatchCol}`;
-      btn.innerHTML = `
+    if (state.sliceModel) {
+      const hdr = document.createElement('div');
+      hdr.className = 'obj-item active';
+      hdr.style.cursor = 'default';
+      hdr.innerHTML = `
         <span class="row" style="min-width:0;gap:7px">
-          <span class="swatch" style="${swatchStyle}"></span>
-          <span class="truncate">${o.name}</span>
+          <span>🖨️</span>
+          <span class="truncate" style="font-weight:700">${state.sliceModel.title}</span>
         </span>
-        <span style="color:var(--muted);font-size:10px;flex-shrink:0">${PRIM_NAMES[o.type] || 'Forma'}</span>
+        <span style="color:var(--gold-hi);font-size:10px;flex-shrink:0">64 capas</span>
       `;
-      btn.onclick = () => { state.selectedIdx = idx; SFX.select(); syncUI(); };
-      listEl.appendChild(btn);
-    });
+      listEl.appendChild(hdr);
+      (state.sliceModel.materials || []).forEach((m, mIdx) => {
+        const row = document.createElement('div');
+        row.className = 'obj-item';
+        row.style.cursor = 'default';
+        const swCol = (m.emitStrength || 0) > 0.2 ? rgbToHex(m.emitColor || m.albedo) : rgbToHex(m.albedo || [0.85, 0.85, 0.88]);
+        row.innerHTML = `
+          <span class="row" style="min-width:0;gap:7px">
+            <span class="swatch" style="background:${swCol}"></span>
+            <span class="truncate">${m.name || `Material ${mIdx + 1}`}</span>
+          </span>
+          <span style="color:var(--muted);font-size:10px;flex-shrink:0">Capa PBR</span>
+        `;
+        listEl.appendChild(row);
+      });
+    } else {
+      state.objects.forEach((o, idx) => {
+        const btn = document.createElement('button');
+        btn.className = `obj-item ${idx === state.selectedIdx ? 'active' : ''}`;
+        const swatchCol = o.emitStrength > 0.1 ? rgbToHex(o.emitColor) : rgbToHex(o.albedo);
+        const swatchStyle = (o.iridescence || 0) > 0.4
+          ? 'background:conic-gradient(#f472b6,#38bdf8,#a78bfa,#34d399,#f472b6)'
+          : `background:${swatchCol}`;
+        btn.innerHTML = `
+          <span class="row" style="min-width:0;gap:7px">
+            <span class="swatch" style="${swatchStyle}"></span>
+            <span class="truncate">${o.name}</span>
+          </span>
+          <span style="color:var(--muted);font-size:10px;flex-shrink:0">${PRIM_NAMES[o.type] || 'Forma'}</span>
+        `;
+        btn.onclick = () => { state.selectedIdx = idx; SFX.select(); syncUI(); };
+        listEl.appendChild(btn);
+      });
+    }
 
     const obj = state.objects[state.selectedIdx];
     const editorEl = document.getElementById('objEditor');
@@ -5721,13 +6206,17 @@ void main() {
       renderDisplay();
     }
     SFX.select();
+    const isSl = Boolean(state.sliceModel);
     const tNames = [
-      `🔷 Analítico exacto (${Math.min(state.render.effectiveParts, MAX_PRIMS)}/${state.render.effectiveParts} pzs)`,
-      `🫧 Volumen SDF 64³ horneado en ${state.render.lastBakeMs} ms (${state.render.effectiveParts} pzs · 1 MB)`,
-      `🧱 Vóxeles DDA 64³ horneados en ${state.render.lastBakeMs} ms (${state.render.effectiveParts} pzs · O(1))`,
-      `✨ Surfels / Splats 64³ orientados (${state.render.lastBakeMs} ms · ${state.render.effectiveParts} pzs)`
+      isSl
+        ? `🖨️ Modelo puro por capas (sin primitivas): se muestra en Impresora 3D`
+        : `🔷 Analítico exacto (${Math.min(state.render.effectiveParts, MAX_PRIMS)}/${state.render.effectiveParts} pzs)`,
+      `🫧 Volumen SDF 64³ horneado en ${state.render.lastBakeMs} ms (${isSl ? state.render.sliceCount + ' cortes' : state.render.effectiveParts + ' pzs'})`,
+      `🧱 Vóxeles DDA 64³ horneados en ${state.render.lastBakeMs} ms (${isSl ? state.render.sliceCount + ' cortes' : state.render.effectiveParts + ' pzs'} · O(1))`,
+      `✨ Surfels / Splats 64³ orientados (${state.render.lastBakeMs} ms)`,
+      `🖨️ Impresora 3D (${state.render.printStyle === 0 ? 'Filamento FDM' : 'Resina SLA'} · ${state.render.lastBakeMs} ms)`
     ];
-    showToast(tNames[t] || tNames[0]);
+    showToast(tNames[t] || tNames[4]);
   });
   document.querySelectorAll('.add-prim-btn').forEach(btn => btn.addEventListener('click', () => addPrimitive(parseInt(btn.dataset.add, 10))));
   document.getElementById('btnResetCam').addEventListener('click', resetCameraToPreset);
@@ -6104,6 +6593,7 @@ void main() {
   const aiState = {
     apiKey: safeStorageGet(STORAGE_KEY_API, ''),
     model: safeStorageGet(STORAGE_KEY_MODEL, 'gemini-2.5-flash'),
+    buildMode: 'slices', // 'slices' (default: AI-native horizontal cross-sections, zero primitives!) | 'primitives'
     persona: 'director',
     visionPolish: true,
     busy: false,
@@ -6445,6 +6935,10 @@ REGLAS DE ORO:
   function applyGeneratedScene(data, sourceLabel, recordUndo = true) {
     if (!data || typeof data !== 'object') throw new Error('Respuesta IA vacía.');
     if (recordUndo) pushHistory();
+    state.sliceModel = null;
+    state.render.printCutY = 1e5;
+    const br = document.getElementById('btnReprint');
+    if (br) br.classList.add('hidden');
 
     const hasPatches = Array.isArray(data.patches) && data.patches.length > 0;
     const hasObjects = Array.isArray(data.objects) && data.objects.length > 0;
@@ -6562,6 +7056,10 @@ REGLAS DE ORO:
   async function applyGeneratedSceneAnimated(data, sourceLabel, recordUndo = true, pctStart = 45, pctEnd = 92) {
     if (!data || typeof data !== 'object') throw new Error('Respuesta IA vacía.');
     if (recordUndo) pushHistory();
+    state.sliceModel = null;
+    state.render.printCutY = 1e5;
+    const br = document.getElementById('btnReprint');
+    if (br) br.classList.add('hidden');
 
     const prevObjs = state.objects.map(o => JSON.parse(JSON.stringify(o)));
     const hasPatches = Array.isArray(data.patches) && data.patches.length > 0;
@@ -6793,7 +7291,7 @@ REGLAS DE ORO:
     };
   }
 
-  async function callGeminiRaw(parts, schema, temp = 0.72, includeHistory = true) {
+  async function callGeminiRaw(parts, schema, temp = 0.72, includeHistory = true, sysInstOverride = null) {
     const model = (aiState.model || 'gemini-2.5-flash').trim();
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     const contents = [];
@@ -6818,7 +7316,7 @@ REGLAS DE ORO:
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiState.apiKey.trim() },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: buildSystemInstruction() }] },
+          systemInstruction: { parts: [{ text: sysInstOverride || buildSystemInstruction() }] },
           contents,
           generationConfig: genCfg
         })
@@ -6837,6 +7335,741 @@ REGLAS DE ORO:
       || candParts.map(p => p.text || '').join('');
     if (!text) throw new Error('Gemini devolvió una respuesta vacía.');
     return extractJsonPayload(text);
+  }
+
+  // =========================================================================
+  // ENFOQUE A: AI NATIVE CROSS-SECTION SLICER ARCHITECT & 3D PRINTER ENGINE
+  // (AI imagines any concept sliced horizontally from base to top — ZERO primitives!)
+  // =========================================================================
+  const GEMINI_SLICE_SCHEMA = {
+    type: 'OBJECT',
+    properties: {
+      title: { type: 'STRING' },
+      summary: { type: 'STRING' },
+      sceneMode: { type: 'INTEGER' },
+      height: { type: 'NUMBER' },
+      environment: {
+        type: 'OBJECT',
+        properties: {
+          sunAz: { type: 'NUMBER' }, sunEl: { type: 'NUMBER' }, envInt: { type: 'NUMBER' },
+          floorMode: { type: 'INTEGER' }, floorRough: { type: 'NUMBER' },
+          exposure: { type: 'NUMBER' }, bloomInt: { type: 'NUMBER' }
+        }
+      },
+      camera: {
+        type: 'OBJECT',
+        properties: {
+          target: { type: 'ARRAY', items: { type: 'NUMBER' } },
+          yaw: { type: 'NUMBER' }, pitch: { type: 'NUMBER' },
+          dist: { type: 'NUMBER' }, fov: { type: 'NUMBER' }
+        }
+      },
+      materials: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            name: { type: 'STRING' },
+            albedo: { type: 'ARRAY', items: { type: 'NUMBER' } },
+            metallic: { type: 'NUMBER' },
+            roughness: { type: 'NUMBER' },
+            transmission: { type: 'NUMBER' },
+            ior: { type: 'NUMBER' },
+            clearcoat: { type: 'NUMBER' },
+            iridescence: { type: 'NUMBER' },
+            emitColor: { type: 'ARRAY', items: { type: 'NUMBER' } },
+            emitStrength: { type: 'NUMBER' }
+          },
+          required: ['albedo']
+        }
+      },
+      slices: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            y: { type: 'NUMBER' },
+            contours: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  id: { type: 'STRING' },
+                  mat: { type: 'INTEGER' },
+                  mirrorX: { type: 'BOOLEAN' },
+                  subtract: { type: 'BOOLEAN' },
+                  smooth: { type: 'NUMBER' },
+                  pts: {
+                    type: 'ARRAY',
+                    items: { type: 'ARRAY', items: { type: 'NUMBER' } }
+                  }
+                },
+                required: ['id', 'mat', 'pts']
+              }
+            }
+          },
+          required: ['y', 'contours']
+        }
+      }
+    },
+    required: ['summary', 'height', 'materials', 'slices']
+  };
+
+  function buildSliceSystemInstruction() {
+    const persona = DIRECTOR_PERSONAS[aiState.persona] || DIRECTOR_PERSONAS.director;
+    return `Eres el ARQUITECTO TOMOGRÁFICO 3D de LUMINA Studio (modo impresora 3D por capas reales).
+Personalidad artística: ${persona.label} — ${persona.prompt}
+
+FILOSOFÍA OBLIGATORIA (CERO PRIMITIVAS):
+NO construyas el objeto con cubos, esferas ni cilindros. Imagina el objeto real que pide el usuario cortado horizontalmente como un escáner TAC o un laminador de impresora 3D, desde la base (y=0.0) hasta la cima (y=1.0).
+
+CÓMO DISEÑAR LAS SECCIONES HORIZONTALES (ENFOQUE A):
+1. Devuelve entre 12 y 20 secciones clave ("slices") ordenadas de y=0.0 a y=1.0. El motor interpolará suavemente todas las 64 capas intermedias entre tus cortes clave.
+2. En cada corte horizontal (plano XZ visto desde arriba; +Z es el frente, +X es la derecha, -X izquierda), describe las siluetas reales como polígonos cerrados ("pts": array de 6 a 14 pares [x, z] en metros, normalmente en el rango -1.8..+1.8).
+3. MULTI-ISLA CON "id" CONSISTENTE: Si una misma parte anatómica o mecánica se extiende a lo largo de varias alturas (ej: "torso", "ala", "asa", "rueda_del", "cuello", "cabina"), usa EXACTAMENTE el mismo "id" en cada corte donde aparece para que el motor la fusione suavemente capa a capa sin deformaciones.
+4. SIMETRÍA ESPEJO ("mirrorX": true): Para partes simétricas fuera del eje central (ruedas, alas, patas, ojos, cuernos, orejas, retrovisores, propulsores), dibuja SOLO el contorno del lado derecho (+X) y activa "mirrorX": true. Para cuerpos centrales centrados en X=0 (fuselaje, busto, copa, cabeza), dibuja el contorno completo alrededor de X=0 con "mirrorX": false.
+5. HUECOS REALES ("subtract": true): Para interiores huecos (interior de una taza o copa, túneles, arcos, cavidades, ojos hundidos), añade un contorno con "subtract": true en las alturas del hueco.
+6. SUAVIZADO ORGÁNICO ("smooth": 0.04..0.16): Usa "smooth" positivo en partes orgánicas o uniones aerodinámicas para fundir islas adyacentes con elegancia.
+7. MATERIALES PBR ("materials"): Define de 2 a 8 materiales ricos en sRGB [0..1] (albedo, metallic, roughness, clearcoat, iridescence, transmission, emitColor, emitStrength) y referéncialos por índice "mat" (0, 1, 2...).
+8. ESCENA Y ALTURA: "height" en metros entre 1.1 y 2.8. "sceneMode": 0 Estudio, 1 Cornell, 2 Atardecer, 3 Tokio Neón.
+
+REGLA CRÍTICA: Devuelve SIEMPRE un JSON válido con al menos 10 "slices", al menos 2 "materials", y contornos con siluetas reales y reconocibles desde arriba (nunca un simple cuadrado repetido).`;
+  }
+
+  function sanitizeSliceModel(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const height = clampNum(raw.height, 0.7, 3.6, 2.0);
+    const rawMats = Array.isArray(raw.materials) ? raw.materials : [];
+    const materials = rawMats.slice(0, MAX_PRIMS).map((m, idx) => {
+      const alb = sanitizeVec3(m?.albedo, 0.02, 1.0, [0.85, 0.85, 0.88]);
+      return {
+        name: String(m?.name || `Mat ${idx + 1}`).slice(0, 24),
+        albedo: alb,
+        metallic: clampNum(m?.metallic, 0, 1, 0.1),
+        roughness: clampNum(m?.roughness, 0.02, 0.98, 0.28),
+        transmission: clampNum(m?.transmission, 0, 1, 0.0),
+        ior: clampNum(m?.ior, 1.05, 2.5, 1.52),
+        clearcoat: clampNum(m?.clearcoat, 0, 1, 0.35),
+        iridescence: clampNum(m?.iridescence, 0, 1, 0.0),
+        emitColor: sanitizeVec3(m?.emitColor, 0.0, 1.0, alb),
+        emitStrength: clampNum(m?.emitStrength, 0, 25, 0.0)
+      };
+    });
+    if (materials.length === 0) {
+      materials.push({ name: 'Filamento', albedo: [0.86, 0.86, 0.88], metallic: 0.1, roughness: 0.26, transmission: 0, ior: 1.52, clearcoat: 0.5, iridescence: 0, emitColor: [1, 0.7, 0.3], emitStrength: 0 });
+    }
+
+    const rawSlices = Array.isArray(raw.slices) ? raw.slices : [];
+    const slices = [];
+    for (const sl of rawSlices.slice(0, 32)) {
+      if (!sl || !Array.isArray(sl.contours)) continue;
+      const y = clampNum(sl.y, 0.0, 1.0, 0.0);
+      const contours = [];
+      for (let cIdx = 0; cIdx < Math.min(14, sl.contours.length); cIdx++) {
+        const c = sl.contours[cIdx];
+        if (!c || !Array.isArray(c.pts) || c.pts.length < 3) continue;
+        const pts = [];
+        for (const pt of c.pts.slice(0, 32)) {
+          if (!Array.isArray(pt) || pt.length < 2) continue;
+          pts.push([clampNum(pt[0], -2.6, 2.6, 0), clampNum(pt[1], -2.6, 2.6, 0)]);
+        }
+        if (pts.length < 3) continue;
+        contours.push({
+          id: String(c.id || `c_${cIdx}`).slice(0, 28),
+          mat: Math.max(0, Math.min(materials.length - 1, Math.round(Number(c.mat) || 0))),
+          mirrorX: Boolean(c.mirrorX),
+          subtract: Boolean(c.subtract),
+          smooth: clampNum(c.smooth, 0.0, 0.30, 0.04),
+          pts
+        });
+      }
+      if (contours.length > 0) slices.push({ y, contours });
+    }
+    slices.sort((a, b) => a.y - b.y);
+    if (slices.length < 2) return null;
+
+    return {
+      title: String(raw.title || 'Impresión 3D').slice(0, 48),
+      summary: String(raw.summary || raw.title || 'Objeto impreso por capas').slice(0, 160),
+      sceneMode: raw.sceneMode !== undefined ? Math.round(clampNum(raw.sceneMode, 0, 3, state.sceneMode)) : state.sceneMode,
+      height,
+      environment: raw.environment || null,
+      camera: raw.camera || null,
+      materials,
+      slices
+    };
+  }
+
+  async function callGeminiSliceArchitect(prompt) {
+    let userText = `Imagina y secciona horizontalmente en capas reales (SIN primitivas) el siguiente objeto para imprimirlo en 3D:\n"${prompt}"\n\nDiseña entre 14 y 20 secciones horizontales clave (y=0.0 hasta y=1.0) con siluetas vectoriales precisas en el plano XZ, huecos reales con subtract=true donde corresponda y materiales PBR variados.`;
+    if (aiState.refImage) {
+      userText += '\nEl usuario adjuntó una IMAGEN DE REFERENCIA: úsala para reproducir con fidelidad su silueta por secciones horizontales y su paleta de materiales.';
+    }
+    const parts = [{ text: userText }];
+    if (aiState.refImage) {
+      parts.push({ inlineData: { mimeType: 'image/jpeg', data: aiState.refImage.base64 } });
+    }
+    const sysInst = buildSliceSystemInstruction();
+    let result = await callGeminiRaw(parts, GEMINI_SLICE_SCHEMA, 0.68, false, sysInst);
+    let clean = sanitizeSliceModel(result);
+    if (!clean || clean.slices.length < 4) {
+      const retryParts = [{ text: `IMPORTANTE: Tu respuesta anterior tenía muy pocos cortes. Diseña ahora "${prompt}" devolviendo entre 12 y 18 "slices" de y=0.0 a y=1.0, cada uno con contornos reales de 8 a 12 puntos [x,z] en "pts" y al menos 2 materiales.` }];
+      result = await callGeminiRaw(retryParts, GEMINI_SLICE_SCHEMA, 0.62, false, sysInst);
+      clean = sanitizeSliceModel(result);
+    }
+    if (!clean) throw new Error('Gemini no devolvió secciones horizontales válidas.');
+    aiState.chatHistory.push({ role: 'user', text: `[Capas 3D] ${prompt}` });
+    aiState.chatHistory.push({ role: 'model', text: `Impreso por capas (${clean.slices.length} cortes): ${clean.summary}` });
+    if (aiState.chatHistory.length > 12) aiState.chatHistory.splice(0, 2);
+    syncChatBadge();
+    return clean;
+  }
+
+  // Pure 2D Contour Generators (strictly 2D horizontal cross-sections for local slice blueprints!)
+  function _sOval(cx, cz, rx, rz, n = 16, deformFn = null) {
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      let rMod = 1.0;
+      if (deformFn) rMod = deformFn(a);
+      pts.push([+(cx + Math.cos(a) * rx * rMod).toFixed(3), +(cz + Math.sin(a) * rz * rMod).toFixed(3)]);
+    }
+    return pts;
+  }
+
+  function _sRect(cx, cz, hx, hz, chamfer = 0.22) {
+    const c = Math.min(chamfer, hx * 0.45, hz * 0.45);
+    return [
+      [cx - hx + c, cz - hz], [cx + hx - c, cz - hz], [cx + hx, cz - hz + c], [cx + hx, cz + hz - c],
+      [cx + hx - c, cz + hz], [cx - hx + c, cz + hz], [cx - hx, cz + hz - c], [cx - hx, cz - hz + c]
+    ].map(([x, z]) => [+x.toFixed(3), +z.toFixed(3)]);
+  }
+
+  function buildLocalSliceBlueprint(prompt) {
+    const p = prompt.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const has = (...words) => words.some(w => p.includes(w));
+
+    // 1. CLASSICAL SCULPTED MARBLE & GOLD BUST (20 real horizontal anatomical cross-sections!)
+    if (has('busto', 'escultura', 'rostro', 'cara', 'cabeza', 'estatua', 'marmol', 'clasic', 'david', 'persona', 'humano')) {
+      const slices = [
+        { y: 0.00, contours: [{ id: 'pedestal', mat: 2, smooth: 0.02, pts: _sRect(0, 0, 0.66, 0.56, 0.14) }] },
+        { y: 0.07, contours: [{ id: 'pedestal', mat: 2, smooth: 0.02, pts: _sRect(0, 0, 0.52, 0.44, 0.12) }] },
+        { y: 0.13, contours: [
+          { id: 'pedestal', mat: 1, smooth: 0.03, pts: _sOval(0, 0, 0.36, 0.32, 16) },
+          { id: 'torso', mat: 0, smooth: 0.06, pts: _sOval(0, 0.02, 0.42, 0.28, 16) }
+        ] },
+        { y: 0.24, contours: [{ id: 'torso', mat: 0, smooth: 0.08, pts: _sOval(0, 0.03, 0.86, 0.38, 18, a => 1 + 0.08 * Math.sin(a) - 0.06 * Math.cos(2 * a)) }] },
+        { y: 0.36, contours: [{ id: 'torso', mat: 0, smooth: 0.09, pts: _sOval(0, 0.02, 0.78, 0.34, 18, a => 1 - 0.10 * Math.max(0, Math.sin(a)) * Math.exp(-Math.pow(Math.cos(a) * 3, 2))) }] },
+        { y: 0.44, contours: [{ id: 'torso', mat: 0, smooth: 0.08, pts: _sOval(0, 0.02, 0.26, 0.25, 16) }] },
+        { y: 0.53, contours: [{ id: 'torso', mat: 0, smooth: 0.07, pts: _sOval(0, 0.04, 0.23, 0.25, 16) }] },
+        // Chin & Jawline (+Z is front face!)
+        { y: 0.59, contours: [{ id: 'torso', mat: 0, smooth: 0.06, pts: [
+          [0.00, 0.44], [0.16, 0.34], [0.27, 0.14], [0.26, -0.10], [0.18, -0.26],
+          [0.00, -0.32], [-0.18, -0.26], [-0.26, -0.10], [-0.27, 0.14], [-0.16, 0.34]
+        ] }] },
+        // Lips, Cheekbones & Ears
+        { y: 0.67, contours: [{ id: 'torso', mat: 0, smooth: 0.05, pts: [
+          [0.00, 0.46], [0.12, 0.41], [0.28, 0.24], [0.36, 0.02], [0.30, -0.18],
+          [0.22, -0.34], [0.00, -0.40], [-0.22, -0.34], [-0.30, -0.18], [-0.36, 0.02], [-0.28, 0.24], [-0.12, 0.41]
+        ] }] },
+        // Nose bridge protrusion + recessed eye sockets + wavy hair at back
+        { y: 0.74, contours: [{ id: 'torso', mat: 0, smooth: 0.04, pts: [
+          [0.00, 0.54], [0.06, 0.41], [0.16, 0.34], [0.29, 0.26], [0.35, 0.04], [0.34, -0.20],
+          [0.24, -0.42], [0.00, -0.46], [-0.24, -0.42], [-0.34, -0.20], [-0.35, 0.04], [-0.29, 0.26], [-0.16, 0.34], [-0.06, 0.41]
+        ] }] },
+        // Brow ridge + curly classical hair + Golden Laurel Crown
+        { y: 0.82, contours: [
+          { id: 'torso', mat: 0, smooth: 0.05, pts: _sOval(0, -0.02, 0.36, 0.43, 18, a => 1 + (Math.sin(a) < 0.2 ? 0.09 * Math.sin(a * 7) : 0.04 * Math.sin(a))) },
+          { id: 'corona', mat: 1, smooth: 0.03, pts: _sOval(0, -0.01, 0.42, 0.48, 18, a => 1 + 0.05 * Math.cos(a * 8)) }
+        ] },
+        { y: 0.87, contours: [
+          { id: 'torso', mat: 0, smooth: 0.05, pts: _sOval(0, -0.03, 0.35, 0.42, 18, a => 1 + 0.07 * Math.sin(a * 7)) },
+          { id: 'corona', mat: 1, smooth: 0.02, pts: _sOval(0, -0.01, 0.40, 0.46, 18, a => 1 + 0.05 * Math.cos(a * 8)) }
+        ] },
+        { y: 0.94, contours: [{ id: 'torso', mat: 0, smooth: 0.05, pts: _sOval(0, -0.04, 0.26, 0.31, 16) }] },
+        { y: 1.00, contours: [{ id: 'torso', mat: 0, smooth: 0.04, pts: _sOval(0, -0.04, 0.11, 0.13, 12) }] }
+      ];
+      return {
+        title: 'Busto Clásico Impreso',
+        summary: 'Busto clásico de mármol y laurel de oro generado en 14 secciones anatómicas horizontales sin primitivas',
+        sceneMode: 0, height: 2.45,
+        environment: { sunAz: 34, sunEl: 36, envInt: 1.15, floorMode: 0, floorRough: 0.14, exposure: 1.16, bloomInt: 0.48 },
+        camera: { target: [0, 1.25, 0], yaw: 0.48, pitch: 0.18, dist: 5.2, fov: 36 },
+        materials: [
+          { name: 'Mármol Carrara', albedo: [0.95, 0.94, 0.91], metallic: 0.0, roughness: 0.22, clearcoat: 0.55 },
+          { name: 'Laurel Oro 24K', albedo: [1.0, 0.80, 0.32], metallic: 1.0, roughness: 0.12, clearcoat: 0.4 },
+          { name: 'Pedestal Obsidiana', albedo: [0.11, 0.12, 0.16], metallic: 0.30, roughness: 0.10, clearcoat: 1.0 }
+        ],
+        slices
+      };
+    }
+
+    // 2. HOLLOW CERAMIC MUG WITH SEPARATE CURVED C-HANDLE & TRUE CAVITY
+    if (has('taza', 'cafe', 'mug', 'jarra', 'te', 'ceramica')) {
+      const slices = [
+        { y: 0.00, contours: [{ id: 'taza', mat: 0, smooth: 0.03, pts: _sOval(0, 0, 0.52, 0.52, 18) }] },
+        { y: 0.10, contours: [{ id: 'taza', mat: 0, smooth: 0.04, pts: _sOval(0, 0, 0.62, 0.62, 18) }] },
+        { y: 0.18, contours: [
+          { id: 'taza', mat: 0, smooth: 0.04, pts: _sOval(0, 0, 0.66, 0.66, 18) },
+          { id: 'hueco', mat: 0, subtract: true, smooth: 0.03, pts: _sOval(0, 0, 0.50, 0.50, 18) }
+        ] },
+        { y: 0.26, contours: [
+          { id: 'taza', mat: 0, smooth: 0.05, pts: _sOval(0, 0, 0.68, 0.68, 18) },
+          { id: 'hueco', mat: 0, subtract: true, smooth: 0.03, pts: _sOval(0, 0, 0.54, 0.54, 18) },
+          { id: 'asa', mat: 0, smooth: 0.07, pts: _sOval(0.76, 0, 0.22, 0.11, 14) }
+        ] },
+        { y: 0.40, contours: [
+          { id: 'taza', mat: 0, smooth: 0.04, pts: _sOval(0, 0, 0.69, 0.69, 18) },
+          { id: 'hueco', mat: 0, subtract: true, smooth: 0.03, pts: _sOval(0, 0, 0.56, 0.56, 18) },
+          { id: 'asa', mat: 0, smooth: 0.04, pts: _sOval(0.98, 0, 0.11, 0.10, 14) }
+        ] },
+        { y: 0.55, contours: [
+          { id: 'taza', mat: 0, smooth: 0.04, pts: _sOval(0, 0, 0.68, 0.68, 18) },
+          { id: 'hueco', mat: 0, subtract: true, smooth: 0.03, pts: _sOval(0, 0, 0.55, 0.55, 18) },
+          { id: 'asa', mat: 0, smooth: 0.04, pts: _sOval(1.03, 0, 0.11, 0.10, 14) }
+        ] },
+        { y: 0.72, contours: [
+          { id: 'taza', mat: 0, smooth: 0.04, pts: _sOval(0, 0, 0.66, 0.66, 18) },
+          { id: 'hueco', mat: 0, subtract: true, smooth: 0.03, pts: _sOval(0, 0, 0.54, 0.54, 18) },
+          { id: 'asa', mat: 0, smooth: 0.05, pts: _sOval(0.95, 0, 0.12, 0.10, 14) },
+          { id: 'cafe', mat: 2, smooth: 0.02, pts: _sOval(0, 0, 0.52, 0.52, 16) }
+        ] },
+        { y: 0.80, contours: [
+          { id: 'taza', mat: 0, smooth: 0.05, pts: _sOval(0, 0, 0.65, 0.65, 18) },
+          { id: 'hueco', mat: 0, subtract: true, smooth: 0.03, pts: _sOval(0, 0, 0.53, 0.53, 18) },
+          { id: 'asa', mat: 0, smooth: 0.07, pts: _sOval(0.74, 0, 0.22, 0.11, 14) },
+          { id: 'cafe', mat: 2, smooth: 0.02, pts: _sOval(0, 0, 0.52, 0.52, 16) }
+        ] },
+        { y: 0.92, contours: [
+          { id: 'taza', mat: 1, smooth: 0.03, pts: _sOval(0, 0, 0.67, 0.67, 18) },
+          { id: 'hueco', mat: 0, subtract: true, smooth: 0.03, pts: _sOval(0, 0, 0.54, 0.54, 18) }
+        ] },
+        { y: 1.00, contours: [
+          { id: 'taza', mat: 1, smooth: 0.02, pts: _sOval(0, 0, 0.65, 0.65, 18) },
+          { id: 'hueco', mat: 0, subtract: true, smooth: 0.02, pts: _sOval(0, 0, 0.55, 0.55, 18) }
+        ] }
+      ];
+      return {
+        title: 'Taza Artesanal Hueca',
+        summary: 'Taza de cerámica cobalto hueca con asa curvada independiente, filo de oro y café luminoso por capas',
+        sceneMode: 0, height: 1.85,
+        environment: { sunAz: 44, sunEl: 42, envInt: 1.18, floorMode: 0, floorRough: 0.14, exposure: 1.15, bloomInt: 0.52 },
+        camera: { target: [0.15, 0.95, 0], yaw: 0.62, pitch: 0.42, dist: 4.9, fov: 36 },
+        materials: [
+          { name: 'Cerámica Cobalto', albedo: [0.14, 0.34, 0.74], metallic: 0.05, roughness: 0.16, clearcoat: 0.95 },
+          { name: 'Borde Oro 24K', albedo: [1.0, 0.80, 0.34], metallic: 1.0, roughness: 0.12, clearcoat: 0.5 },
+          { name: 'Café Espresso Ámbar', albedo: [0.36, 0.16, 0.06], metallic: 0.0, roughness: 0.08, clearcoat: 1.0, emitColor: [1.0, 0.56, 0.18], emitStrength: 2.2 }
+        ],
+        slices
+      };
+    }
+
+    // 3. AERODYNAMIC GT SUPERCAR (15 true horizontal planform cross-sections!)
+    if (has('coche', 'auto', 'superdeportivo', 'gt', 'ferrari', 'lamborghini', 'deportivo', 'carro', 'vehiculo')) {
+      const carPlan = (wFront, wWaist, wRear, zFront, zRear) => [
+        [0, zFront], [wFront * 0.68, zFront * 0.90], [wFront, zFront * 0.58], [wWaist, 0.05],
+        [wRear, zRear * 0.56], [wRear * 0.86, zRear * 0.92], [0, zRear],
+        [-wRear * 0.86, zRear * 0.92], [-wRear, zRear * 0.56], [-wWaist, 0.05],
+        [-wFront, zFront * 0.58], [-wFront * 0.68, zFront * 0.90]
+      ].map(([x, z]) => [+x.toFixed(3), +z.toFixed(3)]);
+      const slices = [
+        { y: 0.00, contours: [
+          { id: 'rueda_f', mat: 1, mirrorX: true, smooth: 0.02, pts: _sRect(0.84, 1.24, 0.15, 0.24, 0.06) },
+          { id: 'rueda_r', mat: 1, mirrorX: true, smooth: 0.02, pts: _sRect(0.88, -1.22, 0.18, 0.28, 0.07) }
+        ] },
+        { y: 0.16, contours: [
+          { id: 'rueda_f', mat: 1, mirrorX: true, smooth: 0.02, pts: _sRect(0.84, 1.24, 0.16, 0.34, 0.08) },
+          { id: 'rueda_r', mat: 1, mirrorX: true, smooth: 0.02, pts: _sRect(0.88, -1.22, 0.19, 0.37, 0.09) },
+          { id: 'chasis', mat: 1, smooth: 0.03, pts: carPlan(0.88, 0.90, 0.94, 2.08, -2.04) }
+        ] },
+        { y: 0.28, contours: [
+          { id: 'rueda_f', mat: 2, mirrorX: true, smooth: 0.02, pts: _sRect(0.86, 1.24, 0.16, 0.36, 0.09) },
+          { id: 'rueda_r', mat: 2, mirrorX: true, smooth: 0.02, pts: _sRect(0.90, -1.22, 0.19, 0.38, 0.09) },
+          { id: 'chasis', mat: 0, smooth: 0.07, pts: carPlan(0.96, 0.86, 1.04, 2.02, -2.02) }
+        ] },
+        { y: 0.42, contours: [
+          { id: 'rueda_f', mat: 1, mirrorX: true, smooth: 0.02, pts: _sRect(0.84, 1.24, 0.15, 0.26, 0.06) },
+          { id: 'rueda_r', mat: 1, mirrorX: true, smooth: 0.02, pts: _sRect(0.88, -1.22, 0.18, 0.30, 0.07) },
+          { id: 'chasis', mat: 0, smooth: 0.08, pts: carPlan(0.98, 0.84, 1.06, 1.94, -1.98) },
+          { id: 'faro_f', mat: 4, mirrorX: true, smooth: 0.02, pts: _sOval(0.64, 1.88, 0.20, 0.08, 10) },
+          { id: 'faro_r', mat: 5, mirrorX: true, smooth: 0.02, pts: _sRect(0.56, -2.02, 0.28, 0.05, 0.02) }
+        ] },
+        { y: 0.54, contours: [
+          { id: 'chasis', mat: 0, smooth: 0.08, pts: carPlan(0.88, 0.78, 0.98, 1.65, -1.92) },
+          { id: 'pilar', mat: 1, mirrorX: true, smooth: 0.02, pts: _sRect(0.46, -1.84, 0.05, 0.14, 0.02) }
+        ] },
+        { y: 0.64, contours: [
+          { id: 'chasis', mat: 3, smooth: 0.06, pts: carPlan(0.64, 0.68, 0.74, 0.92, -1.45) },
+          { id: 'pilar', mat: 1, mirrorX: true, smooth: 0.02, pts: _sRect(0.46, -1.88, 0.05, 0.14, 0.02) }
+        ] },
+        { y: 0.78, contours: [
+          { id: 'chasis', mat: 3, smooth: 0.06, pts: carPlan(0.48, 0.54, 0.56, 0.45, -1.05) },
+          { id: 'pilar', mat: 1, mirrorX: true, smooth: 0.02, pts: _sRect(0.46, -1.92, 0.05, 0.14, 0.02) }
+        ] },
+        { y: 0.88, contours: [
+          { id: 'chasis', mat: 0, smooth: 0.05, pts: _sOval(0, -0.32, 0.44, 0.62, 16) },
+          { id: 'aleron', mat: 1, smooth: 0.02, pts: _sRect(0, -1.96, 0.96, 0.22, 0.06) }
+        ] },
+        { y: 0.96, contours: [
+          { id: 'chasis', mat: 0, smooth: 0.04, pts: _sOval(0, -0.36, 0.28, 0.42, 14) },
+          { id: 'aleron', mat: 1, smooth: 0.02, pts: _sRect(0, -1.98, 0.92, 0.16, 0.05) }
+        ] }
+      ];
+      return {
+        title: 'Superdeportivo GT por Capas',
+        summary: 'Superdeportivo GT aerodinámico seccionado en planta con cabina acristalada, pasos de rueda y alerón de carbono',
+        sceneMode: 0, height: 1.24,
+        environment: { sunAz: 38, sunEl: 34, envInt: 1.22, floorMode: 0, floorRough: 0.10, exposure: 1.18, bloomInt: 0.58 },
+        camera: { target: [0, 0.62, 0], yaw: 0.68, pitch: 0.24, dist: 5.8, fov: 36 },
+        materials: [
+          { name: 'Laca Carmesí GT', albedo: [0.88, 0.10, 0.14], metallic: 0.42, roughness: 0.12, clearcoat: 1.0 },
+          { name: 'Carbono Mate', albedo: [0.09, 0.10, 0.12], metallic: 0.30, roughness: 0.26, clearcoat: 0.75 },
+          { name: 'Aleación Forjada', albedo: [0.95, 0.96, 0.99], metallic: 1.0, roughness: 0.08 },
+          { name: 'Cabina Cristal', albedo: [0.14, 0.22, 0.34], metallic: 0.20, roughness: 0.04, transmission: 0.68, ior: 1.52, clearcoat: 1.0 },
+          { name: 'Faro Láser', albedo: [0.9, 0.98, 1.0], emitColor: [0.82, 0.95, 1.0], emitStrength: 14.0 },
+          { name: 'LED Trasero', albedo: [1.0, 0.12, 0.16], emitColor: [1.0, 0.12, 0.16], emitStrength: 13.0 }
+        ],
+        slices
+      };
+    }
+
+    // 4. ORGANIC WINGED DRAGON (pure multi-island slices: tail, legs, sweeping bat wings, S-neck, horned head!)
+    if (has('dragon', 'bestia', 'criatura', 'alas', 'monstruo', 'dinosaurio')) {
+      const slices = [
+        { y: 0.00, contours: [{ id: 'altar', mat: 0, smooth: 0.03, pts: _sOval(0, 0, 1.48, 1.48, 16) }] },
+        { y: 0.10, contours: [
+          { id: 'altar', mat: 3, smooth: 0.02, pts: _sOval(0, 0, 1.24, 1.24, 16) },
+          { id: 'pata_r', mat: 1, mirrorX: true, smooth: 0.05, pts: _sOval(0.54, -0.34, 0.20, 0.28, 12) },
+          { id: 'pata_f', mat: 1, mirrorX: true, smooth: 0.05, pts: _sOval(0.46, 0.44, 0.16, 0.22, 12) },
+          { id: 'cola', mat: 0, smooth: 0.08, pts: _sOval(0.18, -1.28, 0.26, 0.36, 12) }
+        ] },
+        { y: 0.26, contours: [
+          { id: 'pata_r', mat: 0, mirrorX: true, smooth: 0.08, pts: _sOval(0.48, -0.44, 0.24, 0.30, 12) },
+          { id: 'pata_f', mat: 0, mirrorX: true, smooth: 0.08, pts: _sOval(0.42, 0.40, 0.16, 0.20, 12) },
+          { id: 'cola', mat: 0, smooth: 0.10, pts: _sOval(0, -1.04, 0.24, 0.42, 12) },
+          { id: 'cuerpo', mat: 0, smooth: 0.12, pts: _sOval(0, -0.05, 0.52, 0.78, 16) }
+        ] },
+        { y: 0.44, contours: [
+          { id: 'cuerpo', mat: 0, smooth: 0.12, pts: _sOval(0, 0.04, 0.54, 0.82, 16) },
+          { id: 'corazon', mat: 3, smooth: 0.06, pts: _sOval(0, 0.46, 0.24, 0.24, 12) },
+          { id: 'ala', mat: 2, mirrorX: true, smooth: 0.06, pts: [
+            [0.44, 0.12], [1.18, -0.06], [1.58, -0.46], [1.22, -0.36], [0.82, -0.42], [0.42, -0.24]
+          ] }
+        ] },
+        { y: 0.62, contours: [
+          { id: 'cuerpo', mat: 0, smooth: 0.12, pts: _sOval(0, 0.34, 0.34, 0.42, 14) },
+          { id: 'ala', mat: 2, mirrorX: true, smooth: 0.05, pts: [
+            [0.42, 0.06], [1.38, -0.10], [1.88, -0.52], [1.46, -0.34], [0.96, -0.38], [0.46, -0.18]
+          ] }
+        ] },
+        { y: 0.76, contours: [
+          { id: 'cuerpo', mat: 0, smooth: 0.10, pts: _sOval(0, 0.64, 0.24, 0.30, 14) },
+          { id: 'ala', mat: 1, mirrorX: true, smooth: 0.04, pts: [
+            [1.18, -0.12], [1.66, -0.26], [1.48, -0.34], [1.10, -0.22]
+          ] }
+        ] },
+        { y: 0.86, contours: [
+          { id: 'cuerpo', mat: 0, smooth: 0.07, pts: [
+            [0, 1.46], [0.16, 1.24], [0.28, 0.94], [0.24, 0.64], [0, 0.54],
+            [-0.24, 0.64], [-0.28, 0.94], [-0.16, 1.24]
+          ] },
+          { id: 'ojo', mat: 3, mirrorX: true, smooth: 0.02, pts: _sOval(0.20, 1.04, 0.07, 0.08, 10) }
+        ] },
+        { y: 0.94, contours: [
+          { id: 'cuerpo', mat: 0, smooth: 0.06, pts: _sOval(0, 0.88, 0.22, 0.34, 14) },
+          { id: 'cuerno', mat: 1, mirrorX: true, smooth: 0.03, pts: _sOval(0.22, 0.64, 0.08, 0.10, 10) }
+        ] },
+        { y: 1.00, contours: [
+          { id: 'cuerno', mat: 1, mirrorX: true, smooth: 0.02, pts: _sOval(0.32, 0.42, 0.04, 0.05, 8) }
+        ] }
+      ];
+      return {
+        title: 'Dragón de Obsidiana por Capas',
+        summary: 'Dragón alado de obsidiana, oro 24K y corazón de magma impreso en 9 secciones clave multi-isla',
+        sceneMode: 3, height: 2.55,
+        environment: { sunAz: 46, sunEl: 32, envInt: 0.95, floorMode: 0, floorRough: 0.09, exposure: 1.18, bloomInt: 0.78 },
+        camera: { target: [0, 1.32, 0.1], yaw: 0.56, pitch: 0.22, dist: 6.4, fov: 38 },
+        materials: [
+          { name: 'Escama Obsidiana', albedo: [0.11, 0.12, 0.16], metallic: 0.55, roughness: 0.18, clearcoat: 0.9, iridescence: 0.38 },
+          { name: 'Oro 24K', albedo: [1.0, 0.78, 0.30], metallic: 1.0, roughness: 0.12 },
+          { name: 'Membrana Carmesí', albedo: [0.62, 0.12, 0.18], metallic: 0.20, roughness: 0.26, clearcoat: 0.7, iridescence: 0.45 },
+          { name: 'Núcleo Magma', albedo: [1.0, 0.55, 0.12], emitColor: [1.0, 0.44, 0.10], emitStrength: 15.0 }
+        ],
+        slices
+      };
+    }
+
+    // 5. SWEPT-WING SCI-FI STARFIGHTER
+    if (has('caza', 'nave', 'avion', 'espacial', 'cohete', 'jet', 'estelar')) {
+      const slices = [
+        { y: 0.00, contours: [{ id: 'base', mat: 1, smooth: 0.02, pts: _sOval(0, 0, 0.85, 0.85, 16) }] },
+        { y: 0.14, contours: [{ id: 'base', mat: 3, smooth: 0.02, pts: _sOval(0, 0, 0.22, 0.44, 12) }] },
+        { y: 0.34, contours: [
+          { id: 'fuselaje', mat: 0, smooth: 0.06, pts: [[0, 1.98], [0.36, 0.85], [0.52, -0.45], [0.46, -1.55], [0, -1.72], [-0.46, -1.55], [-0.52, -0.45], [-0.36, 0.85]] },
+          { id: 'motor', mat: 3, mirrorX: true, smooth: 0.03, pts: _sOval(0.32, -1.62, 0.16, 0.16, 12) }
+        ] },
+        { y: 0.46, contours: [
+          { id: 'fuselaje', mat: 0, smooth: 0.06, pts: [[0, 2.08], [0.32, 0.96], [1.82, -0.82], [1.74, -1.32], [0.52, -1.52], [0, -1.68], [-0.52, -1.52], [-1.74, -1.32], [-1.82, -0.82], [-0.32, 0.96]] },
+          { id: 'motor', mat: 3, mirrorX: true, smooth: 0.03, pts: _sOval(0.32, -1.66, 0.18, 0.18, 12) }
+        ] },
+        { y: 0.56, contours: [
+          { id: 'fuselaje', mat: 0, smooth: 0.06, pts: [[0, 1.75], [0.34, 0.72], [1.45, -0.78], [1.32, -1.16], [0.48, -1.48], [0, -1.60], [-0.48, -1.48], [-1.32, -1.16], [-1.45, -0.78], [-0.34, 0.72]] },
+          { id: 'motor', mat: 3, mirrorX: true, smooth: 0.02, pts: _sOval(0.32, -1.62, 0.14, 0.14, 12) }
+        ] },
+        { y: 0.68, contours: [
+          { id: 'cabina', mat: 2, smooth: 0.05, pts: _sOval(0, 0.25, 0.28, 0.72, 16) },
+          { id: 'deriva', mat: 1, smooth: 0.03, pts: _sRect(0, -1.24, 0.07, 0.46, 0.02) }
+        ] },
+        { y: 0.82, contours: [
+          { id: 'cabina', mat: 2, smooth: 0.04, pts: _sOval(0, 0.15, 0.18, 0.46, 14) },
+          { id: 'deriva', mat: 1, smooth: 0.02, pts: _sRect(0, -1.36, 0.05, 0.34, 0.02) }
+        ] },
+        { y: 1.00, contours: [{ id: 'deriva', mat: 1, smooth: 0.02, pts: _sRect(0, -1.50, 0.03, 0.18, 0.01) }] }
+      ];
+      return {
+        title: 'Caza Estelar Delta por Capas',
+        summary: 'Caza estelar de titanio con alas en flecha, cabina acristalada y propulsores iónicos por secciones',
+        sceneMode: 3, height: 1.75,
+        environment: { sunAz: 42, sunEl: 34, envInt: 0.95, floorMode: 0, floorRough: 0.08, exposure: 1.18, bloomInt: 0.78 },
+        camera: { target: [0, 0.85, 0], yaw: 0.66, pitch: 0.28, dist: 6.2, fov: 38 },
+        materials: [
+          { name: 'Titanio Aeroespacial', albedo: [0.84, 0.87, 0.92], metallic: 0.92, roughness: 0.14, clearcoat: 0.5 },
+          { name: 'Carbono Táctico', albedo: [0.12, 0.13, 0.17], metallic: 0.45, roughness: 0.24, clearcoat: 0.7 },
+          { name: 'Cabina Zafiro', albedo: [0.12, 0.26, 0.48], metallic: 0.15, roughness: 0.03, transmission: 0.78, ior: 1.52, clearcoat: 1.0 },
+          { name: 'Propulsor Iónico', albedo: [0.2, 0.94, 1.0], emitColor: [0.18, 0.90, 1.0], emitStrength: 16.0 }
+        ],
+        slices
+      };
+    }
+
+    // 6. CEREMONIAL HOLLOW CHALICE / VASE / BOTTLE / POTION
+    if (has('copa', 'caliz', 'jarron', 'vasija', 'anfora', 'botella', 'pocion', 'trofeo', 'florero')) {
+      const slices = [
+        { y: 0.00, contours: [{ id: 'copa', mat: 1, smooth: 0.03, pts: _sOval(0, 0, 0.62, 0.62, 18) }] },
+        { y: 0.08, contours: [{ id: 'copa', mat: 1, smooth: 0.04, pts: _sOval(0, 0, 0.44, 0.44, 18) }] },
+        { y: 0.18, contours: [{ id: 'copa', mat: 1, smooth: 0.04, pts: _sOval(0, 0, 0.14, 0.14, 14) }] },
+        { y: 0.34, contours: [{ id: 'copa', mat: 1, smooth: 0.05, pts: _sOval(0, 0, 0.24, 0.24, 16, a => 1 + 0.08 * Math.cos(a * 6)) }] },
+        { y: 0.46, contours: [{ id: 'copa', mat: 1, smooth: 0.04, pts: _sOval(0, 0, 0.15, 0.15, 14) }] },
+        { y: 0.56, contours: [
+          { id: 'copa', mat: 0, smooth: 0.05, pts: _sOval(0, 0, 0.52, 0.52, 18, a => 1 + 0.05 * Math.cos(a * 8)) },
+          { id: 'hueco', mat: 0, subtract: true, smooth: 0.03, pts: _sOval(0, 0, 0.34, 0.34, 16) }
+        ] },
+        { y: 0.74, contours: [
+          { id: 'copa', mat: 0, smooth: 0.05, pts: _sOval(0, 0, 0.72, 0.72, 18, a => 1 + 0.06 * Math.cos(a * 8)) },
+          { id: 'hueco', mat: 0, subtract: true, smooth: 0.03, pts: _sOval(0, 0, 0.58, 0.58, 16) },
+          { id: 'elixir', mat: 2, smooth: 0.02, pts: _sOval(0, 0, 0.54, 0.54, 16) }
+        ] },
+        { y: 0.92, contours: [
+          { id: 'copa', mat: 1, smooth: 0.03, pts: _sOval(0, 0, 0.76, 0.76, 18) },
+          { id: 'hueco', mat: 0, subtract: true, smooth: 0.03, pts: _sOval(0, 0, 0.64, 0.64, 16) }
+        ] },
+        { y: 1.00, contours: [
+          { id: 'copa', mat: 1, smooth: 0.02, pts: _sOval(0, 0, 0.78, 0.78, 18) },
+          { id: 'hueco', mat: 0, subtract: true, smooth: 0.02, pts: _sOval(0, 0, 0.68, 0.68, 16) }
+        ] }
+      ];
+      return {
+        title: 'Copa Ceremonial Hueca',
+        summary: 'Copa ceremonial de cristal tallado y oro con cáliz hueco real y elixir luminoso impresa por capas',
+        sceneMode: 3, height: 2.35,
+        environment: { sunAz: 42, sunEl: 38, envInt: 1.05, floorMode: 0, floorRough: 0.10, exposure: 1.18, bloomInt: 0.68 },
+        camera: { target: [0, 1.22, 0], yaw: 0.45, pitch: 0.34, dist: 5.4, fov: 36 },
+        materials: [
+          { name: 'Cristal Ópalo', albedo: [0.92, 0.98, 1.0], metallic: 0.15, roughness: 0.05, transmission: 0.85, ior: 1.56, iridescence: 0.75, clearcoat: 1.0 },
+          { name: 'Oro 24K', albedo: [1.0, 0.80, 0.34], metallic: 1.0, roughness: 0.12 },
+          { name: 'Elixir Esmeralda', albedo: [0.16, 0.96, 0.66], emitColor: [0.14, 0.96, 0.62], emitStrength: 11.0 }
+        ],
+        slices
+      };
+    }
+
+    // 7. ARCHITECTURAL TOWER / LIGHTHOUSE / CASTLE
+    if (has('faro', 'torre', 'castillo', 'templo', 'edificio', 'rascacielos', 'catedral')) {
+      const slices = [
+        { y: 0.00, contours: [{ id: 'base', mat: 2, smooth: 0.04, pts: _sOval(0, 0, 1.28, 1.18, 16, a => 1 + 0.12 * Math.sin(a * 5)) }] },
+        { y: 0.14, contours: [{ id: 'base', mat: 2, smooth: 0.04, pts: _sOval(0, 0, 0.84, 0.84, 16) }] },
+        { y: 0.18, contours: [{ id: 'torre', mat: 0, smooth: 0.03, pts: _sOval(0, 0, 0.56, 0.56, 16) }] },
+        { y: 0.48, contours: [{ id: 'torre', mat: 1, smooth: 0.03, pts: _sOval(0, 0, 0.48, 0.48, 16) }] },
+        { y: 0.68, contours: [{ id: 'torre', mat: 0, smooth: 0.03, pts: _sOval(0, 0, 0.42, 0.42, 16) }] },
+        { y: 0.76, contours: [{ id: 'balcon', mat: 1, smooth: 0.02, pts: _sOval(0, 0, 0.58, 0.58, 16, a => 1 + 0.05 * Math.cos(a * 8)) }] },
+        { y: 0.84, contours: [{ id: 'foco', mat: 3, smooth: 0.03, pts: _sOval(0, 0, 0.34, 0.34, 16) }] },
+        { y: 0.92, contours: [{ id: 'cupula', mat: 1, smooth: 0.03, pts: _sOval(0, 0, 0.44, 0.44, 16) }] },
+        { y: 1.00, contours: [{ id: 'cupula', mat: 1, smooth: 0.02, pts: _sOval(0, 0, 0.06, 0.06, 10) }] }
+      ];
+      return {
+        title: 'Faro Arquitectónico por Capas',
+        summary: 'Faro arquitectónico nocturno con roca orgánica, balcón dorado y linterna luminosa impreso por capas',
+        sceneMode: 3, height: 2.95,
+        environment: { sunAz: 50, sunEl: 24, envInt: 0.78, floorMode: 2, floorRough: 0.06, exposure: 1.15, bloomInt: 0.80 },
+        camera: { target: [0, 1.48, 0], yaw: 0.54, pitch: 0.20, dist: 6.4, fov: 40 },
+        materials: [
+          { name: 'Mármol Blanco', albedo: [0.94, 0.93, 0.90], metallic: 0.0, roughness: 0.36, clearcoat: 0.3 },
+          { name: 'Bronce y Oro', albedo: [0.98, 0.72, 0.30], metallic: 1.0, roughness: 0.16 },
+          { name: 'Roca Basalto', albedo: [0.14, 0.16, 0.20], metallic: 0.1, roughness: 0.72 },
+          { name: 'Foco Faro', albedo: [1.0, 0.88, 0.55], emitColor: [1.0, 0.78, 0.32], emitStrength: 18.0 }
+        ],
+        slices
+      };
+    }
+
+    // 8. SMART PROCEDURAL SLICER FOR ANY ARBITRARY PROMPT (No API Key fallback!)
+    let pHash = 0;
+    for (let i = 0; i < p.length; i++) pHash = ((pHash << 5) - pHash + p.charCodeAt(i)) | 0;
+    pHash = Math.abs(pHash);
+    const palettes = [
+      [0.92, 0.26, 0.28], [0.20, 0.56, 0.96], [0.18, 0.86, 0.58],
+      [0.96, 0.74, 0.24], [0.74, 0.36, 0.96], [0.18, 0.90, 0.96]
+    ];
+    let col = [...palettes[pHash % palettes.length]];
+    if (has('rojo', 'carmesi', 'rubi')) col = [0.92, 0.16, 0.22];
+    else if (has('azul', 'zafiro', 'cobalto')) col = [0.16, 0.44, 0.94];
+    else if (has('verde', 'esmeralda')) col = [0.18, 0.88, 0.52];
+    else if (has('oro', 'dorad', 'amarill')) col = [1.0, 0.80, 0.32];
+    else if (has('blanco', 'marmol')) col = [0.95, 0.94, 0.92];
+    else if (has('negro', 'obsidiana')) col = [0.10, 0.11, 0.15];
+
+    const lobes = 3 + (pHash % 5);
+    const twist = ((pHash >> 3) % 4) * 0.42;
+    const hollow = has('huec', 'vaso', 'portal', 'anillo', 'tunel', 'corona');
+    const slices = [];
+    for (let s = 0; s <= 11; s++) {
+      const y = +(s / 11).toFixed(2);
+      const env = Math.sin(y * Math.PI * 0.86 + 0.22);
+      const r = 0.28 + 0.54 * env;
+      const phase = y * twist * Math.PI;
+      const contours = [{
+        id: 'escultura',
+        mat: s === 0 || s === 11 ? 1 : 0,
+        smooth: 0.06,
+        pts: _sOval(0, 0, r, r * (0.85 + 0.22 * Math.cos(y * Math.PI)), 18, a => 1 + 0.16 * Math.sin(a * lobes + phase))
+      }];
+      if (hollow && s >= 2 && s <= 10) {
+        contours.push({ id: 'cavidad', mat: 0, subtract: true, smooth: 0.03, pts: _sOval(0, 0, r * 0.62, r * 0.62, 14) });
+      }
+      if (s === 5 || s === 6) {
+        contours.push({ id: 'nucleo', mat: 2, smooth: 0.04, pts: _sOval(0, 0, 0.22, 0.22, 12) });
+      }
+      slices.push({ y, contours });
+    }
+    return {
+      title: `Escultura Capas · ${prompt.slice(0, 26)}`,
+      summary: `Escultura paramétrica seccionada en 12 capas horizontales (configura tu API Key para cualquier objeto libre)`,
+      sceneMode: has('neon', 'noche', 'oscuro') ? 3 : 0,
+      height: 2.25,
+      environment: { sunAz: 42, sunEl: 36, envInt: 1.12, floorMode: 0, floorRough: 0.14, exposure: 1.16, bloomInt: 0.56 },
+      camera: { target: [0, 1.15, 0], yaw: 0.48, pitch: 0.24, dist: 5.2, fov: 38 },
+      materials: [
+        { name: 'Filamento Principal', albedo: col, metallic: has('metal', 'oro', 'cromo') ? 0.95 : 0.18, roughness: 0.18, clearcoat: 0.85, iridescence: has('opalo', 'iridiscent') ? 0.9 : 0.15 },
+        { name: 'Acabado Oro', albedo: [1.0, 0.80, 0.34], metallic: 1.0, roughness: 0.12 },
+        { name: 'Núcleo Luz', albedo: col, emitColor: col, emitStrength: 12.0 }
+      ],
+      slices
+    };
+  }
+
+  async function applySliceModelAnimated(rawBlueprint, sourceLabel, recordUndo = true, pctStart = 42, pctEnd = 98) {
+    const clean = sanitizeSliceModel(rawBlueprint);
+    if (!clean) throw new Error('Plano de secciones inválido.');
+    if (recordUndo) pushHistory();
+
+    state.sliceModel = clean;
+    state.objects = []; // Pure slice print: ZERO primitives!
+    state.selectedIdx = 0;
+
+    if (clean.sceneMode !== undefined) {
+      state.sceneMode = clean.sceneMode;
+      state.sceneKey = ['studio', 'cornell', 'outdoor', 'neon'][state.sceneMode] || 'studio';
+      document.getElementById('sceneSelect').value = state.sceneKey;
+    }
+    if (clean.environment && typeof clean.environment === 'object') {
+      const env = clean.environment;
+      if (env.sunAz !== undefined) state.render.sunAz = Math.round(clampNum(env.sunAz, 0, 360, state.render.sunAz));
+      if (env.sunEl !== undefined) state.render.sunEl = Math.round(clampNum(env.sunEl, 5, 85, state.render.sunEl));
+      if (env.envInt !== undefined) state.render.envInt = clampNum(env.envInt, 0.0, 2.5, state.render.envInt);
+      if (env.floorMode !== undefined) state.render.floorMode = Math.round(clampNum(env.floorMode, 0, 2, state.render.floorMode));
+      if (env.floorRough !== undefined) state.render.floorRough = clampNum(env.floorRough, 0.02, 0.95, state.render.floorRough);
+      if (env.exposure !== undefined) state.render.exposure = clampNum(env.exposure, 0.3, 3.0, state.render.exposure);
+      if (env.bloomInt !== undefined) state.render.bloomInt = clampNum(env.bloomInt, 0.0, 1.4, state.render.bloomInt);
+    }
+    if (clean.camera && typeof clean.camera === 'object') {
+      const c = clean.camera;
+      if (Array.isArray(c.target) && c.target.length >= 3) state.cam.target = sanitizeVec3(c.target, -4.0, 5.0, state.cam.target);
+      if (c.yaw !== undefined) state.cam.yaw = clampNum(c.yaw, -6.3, 6.3, state.cam.yaw);
+      if (c.pitch !== undefined) state.cam.pitch = clampNum(c.pitch, -0.35, 1.35, state.cam.pitch);
+      if (c.dist !== undefined) { state.cam.dist = clampNum(c.dist, 2.0, 15.0, state.cam.dist); state.cam.focusDist = state.cam.dist; }
+      if (c.fov !== undefined) state.cam.fov = Math.round(clampNum(c.fov, 24, 72, state.cam.fov));
+    }
+
+    // Ensure 3D Printer tech (4) is active when printing from Analytic mode (or keep user's chosen volumetric tech!)
+    if ((state.render.tech || 0) === 0) {
+      state.render.tech = 4;
+      const ts = document.getElementById('techSelect');
+      if (ts) ts.value = '4';
+    }
+    const br = document.getElementById('btnReprint');
+    if (br) br.classList.remove('hidden');
+
+    if (state.paused) {
+      state.paused = false;
+      const bp = document.getElementById('btnPause');
+      if (bp) bp.textContent = '⏸';
+    }
+    const savedPhysEnabled = state.physics.enabled;
+    state.physics.enabled = false;
+
+    // Bake all 64 horizontal cross-section layers into GPU 3D volume ONCE (~15-35 ms!)
+    state.dirtyScene = true;
+    if (gl) uploadSceneUniforms();
+    frameSliceModelInView(!clean.camera);
+
+    const yMin = volBounds.min[1];
+    const yMax = yMin + volBounds.cellSize[1] * VOL_RES;
+    const totalLayers = VOL_RES;
+    const printSteps = 44; // smooth 60fps-paced 3D printer sweep (~3.0s)
+
+    aiSkipRequested = false;
+    const btnSkip = document.getElementById('btnAiSkipBuild');
+    if (btnSkip) btnSkip.classList.remove('hidden');
+
+    try {
+      for (let step = 1; step <= printSteps; step++) {
+        if (aiSkipRequested) break;
+        const frac = step / printSteps;
+        const layerNum = Math.max(1, Math.min(totalLayers, Math.round(frac * totalLayers)));
+        state.render.printCutY = yMin + (yMax - yMin) * frac;
+        state.render.printBeamPhase = (step * 0.58) % (Math.PI * 2);
+
+        const pct = pctStart + (pctEnd - pctStart) * frac;
+        const hMeters = (clean.height * frac).toFixed(2);
+        const icon = state.render.printStyle === 0 ? '🔥' : '💎';
+        setAiProgress(pct, `${icon} Imprimiendo capa ${layerNum}/${totalLayers} (${hMeters}m)…`);
+
+        resetAccum();
+        if (gl) {
+          stepPathTrace(2, Math.min(3, state.render.maxBounces));
+          renderDisplay();
+        }
+        if (step % 4 === 1) SFX.placeStep(step, printSteps);
+        await new Promise(r => setTimeout(r, 62));
+      }
+    } finally {
+      if (btnSkip) btnSkip.classList.add('hidden');
+      state.render.printCutY = 1e5;
+      state.render.printBeamPhase = 0;
+      state.physics.enabled = savedPhysEnabled;
+    }
+
+    resetAccum();
+    if (gl) {
+      stepPathTrace(2, Math.min(5, state.render.maxBounces));
+      renderDisplay();
+    }
+    syncUI();
+    SFX.sparkle();
+    const msg = `${clean.summary} (${clean.slices.length} cortes → 64 capas · ${state.render.lastBakeMs}ms)`;
+    showAiStatus(`${sourceLabel}: ${msg}`, 'ok');
+    showToast(`🖨️ ${clean.title} impreso (${clean.slices.length} cortes → 64 capas)`);
+    return clean.slices.length;
   }
 
   async function callGeminiSceneBuilder(prompt, mode) {
@@ -7916,12 +9149,71 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
     showToast('API Key borrada · Usando motor instantáneo');
   });
   document.getElementById('btnAiCloseStatus').addEventListener('click', () => elAiStatusRow.classList.add('hidden'));
-  document.getElementById('btnAiFallback').addEventListener('click', () => {
-    if (!aiState.lastPrompt) return;
+  document.getElementById('btnAiFallback').addEventListener('click', async () => {
+    if (!aiState.lastPrompt || aiState.busy) return;
+    if (aiState.buildMode === 'slices') {
+      aiState.busy = true;
+      try {
+        await applySliceModelAnimated(buildLocalSliceBlueprint(aiState.lastPrompt), 'LUMINA Laminador', true, 12, 98);
+        finishAiProgress('✓ Impreso por capas (motor local)');
+      } finally { aiState.busy = false; }
+      return;
+    }
     const effMode = resolveAutoMode(aiState.lastPrompt, aiState.lastMode);
     if (effMode === 'edit' && tryLocalPointAndSpeakEdit(aiState.lastPrompt)) return;
     applyGeneratedScene(buildLocalFallbackScene(aiState.lastPrompt, effMode), 'LUMINA Motor');
     if (aiState.visionPolish) runLocalAutoPolish();
+  });
+
+  // Primary AI Mode Toggle: 🖨️ Capas IA (Default, Enfoque A, Zero Primitives) vs 🔷 Primitivas
+  document.getElementById('btnAiSliceMode')?.addEventListener('click', () => {
+    aiState.buildMode = (aiState.buildMode === 'slices') ? 'primitives' : 'slices';
+    const isSlices = aiState.buildMode === 'slices';
+    const btn = document.getElementById('btnAiSliceMode');
+    const lbl = document.getElementById('aiSliceModeLabel');
+    if (btn) {
+      btn.classList.toggle('on-gold', isSlices);
+      btn.classList.toggle('on', !isSlices);
+      btn.firstChild.textContent = isSlices ? '🖨️ ' : '🔷 ';
+    }
+    if (lbl) lbl.textContent = isSlices ? 'Capas IA' : 'Primitivas';
+    SFX.select();
+    showToast(isSlices
+      ? '🖨️ Modo principal: IA imagina secciones horizontales por capas (sin primitivas)'
+      : '🔷 Modo clásico: IA construye con primitivas editables');
+  });
+
+  // Print Aesthetic Toggle: 🔥 Filamento FDM vs 💎 Resina SLA UV
+  document.getElementById('btnPrintStyle')?.addEventListener('click', () => {
+    state.render.printStyle = state.render.printStyle === 0 ? 1 : 0;
+    const isResin = state.render.printStyle === 1;
+    const lbl = document.getElementById('printStyleLabel');
+    if (lbl) lbl.textContent = isResin ? '💎 Resina UV' : '🔥 Filamento';
+    if ((state.render.tech || 0) !== 4 && state.sliceModel) {
+      state.render.tech = 4;
+      const ts = document.getElementById('techSelect');
+      if (ts) ts.value = '4';
+    }
+    resetAccum();
+    updateTechTelemetryBadge();
+    SFX.select();
+    showToast(isResin
+      ? '💎 Acabado Resina SLA: microcapas finas + láser UV cian'
+      : '🔥 Acabado Filamento FDM: estrías reales + relleno interno en rejilla');
+  });
+
+  // Replay live 3D printing animation on current slice model
+  document.getElementById('btnReprint')?.addEventListener('click', async () => {
+    if (!state.sliceModel || aiState.busy) return;
+    aiState.busy = true;
+    elBtnAiBuild.disabled = true;
+    try {
+      await applySliceModelAnimated(state.sliceModel, 'Impresora 3D', false, 5, 98);
+      finishAiProgress(`✓ Reimpreso (${state.sliceModel.slices.length} cortes → 64 capas)`);
+    } finally {
+      aiState.busy = false;
+      elBtnAiBuild.disabled = false;
+    }
   });
 
   const elAiProgressWrap = document.getElementById('aiProgressWrap');
@@ -7958,14 +9250,71 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
   async function runPromptSculpt(prompt, requestedMode = 'auto') {
     if (aiState.busy) return;
     elAiPrompt.blur();
+    const useSlices = aiState.buildMode === 'slices';
     const mode = resolveAutoMode(prompt, requestedMode);
     aiState.lastPrompt = prompt; aiState.lastMode = mode;
     document.getElementById('critiqueCard').classList.add('hidden');
 
     aiState.busy = true;
     elBtnAiBuild.disabled = true;
-    elAiBuildLabel.textContent = 'Esculpiendo…';
+    elAiBuildLabel.textContent = useSlices ? 'Imprimiendo…' : 'Esculpiendo…';
 
+    // === PRIMARY ENGINE: ENFOQUE A (AI NATIVE HORIZONTAL CROSS-SECTIONS, ZERO PRIMITIVES) ===
+    if (useSlices) {
+      if (!aiState.apiKey) {
+        try {
+          setAiProgress(10, '🧠 Imaginando secciones horizontales del objeto…');
+          await new Promise(r => setTimeout(r, 80));
+          const blueprint = buildLocalSliceBlueprint(prompt);
+          setAiProgress(22, `📐 Laminando ${blueprint.slices.length} cortes clave → 64 capas…`);
+          await applySliceModelAnimated(blueprint, 'LUMINA Impresora IA', true, 24, 98);
+          aiState.chatHistory.push({ role: 'user', text: prompt }, { role: 'model', text: `Impreso: ${blueprint.title}` });
+          syncChatBadge();
+          finishAiProgress(`✓ Impreso (${blueprint.slices.length} cortes → 64 capas)`);
+        } catch (err) {
+          showAiStatus(err?.message || 'Error al laminar capas', 'error');
+          finishAiProgress('✕ Error de impresión', true);
+        } finally {
+          aiState.busy = false;
+          elBtnAiBuild.disabled = false;
+          elAiBuildLabel.textContent = 'Esculpir';
+        }
+        return;
+      }
+
+      let pct = 8;
+      setAiProgress(pct, `🧠 ${DIRECTOR_PERSONAS[aiState.persona].label} seccionando objeto en capas reales…`);
+      showAiStatus(`🖨️ Imaginando secciones horizontales de "${prompt.slice(0, 48)}" (${aiState.model})…`, 'info');
+      clearInterval(aiProgressTimer);
+      aiProgressTimer = setInterval(() => {
+        pct = pct + (46 - pct) * 0.13;
+        setAiProgress(pct, pct < 26 ? '🧠 Imaginando siluetas en planta (base → cima)…' : '📐 Trazando contornos, huecos y materiales PBR…');
+      }, 240);
+
+      try {
+        const blueprint = await callGeminiSliceArchitect(prompt);
+        clearInterval(aiProgressTimer);
+        setAiProgress(48, `🖨️ Horneando ${blueprint.slices.length} cortes → 64 capas físicas…`);
+        await applySliceModelAnimated(blueprint, `${aiState.model} · Capas IA`, true, 50, 98);
+        finishAiProgress(`✓ Impreso (${blueprint.slices.length} cortes → 64 capas)`);
+      } catch (err) {
+        clearInterval(aiProgressTimer);
+        const msg = err?.message || String(err);
+        const isNet = err instanceof TypeError || /failed to fetch|network|cors|csp/i.test(msg);
+        const errMsg = isNet ? 'Conexión bloqueada o sin red. Pulsa "Usar motor instantáneo".' : msg;
+        showAiStatus(errMsg, 'error', true);
+        showToast(`⚠ IA Capas: ${errMsg.slice(0, 90)}`);
+        finishAiProgress(`✕ ${errMsg.slice(0, 48)}`, true);
+      } finally {
+        clearInterval(aiProgressTimer);
+        aiState.busy = false;
+        elBtnAiBuild.disabled = false;
+        elAiBuildLabel.textContent = 'Esculpir';
+      }
+      return;
+    }
+
+    // === SECONDARY CLASSIC MODE: PRIMITIVE SCENE BUILDER ===
     if (!aiState.apiKey) {
       try {
         setAiProgress(12, '✦ Analizando instrucción…');
