@@ -522,6 +522,20 @@
       .chips-row { justify-content: flex-start; }
       .telemetry, .pause-wrap { display: none !important; }
     }
+    .boot-loader {
+      position: absolute; inset: 0; z-index: 45;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      background: radial-gradient(circle at 50% 45%, rgba(28, 34, 54, 0.96), rgba(8, 10, 16, 0.99));
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    .boot-loader.fade-out { opacity: 0; visibility: hidden; pointer-events: none; }
+    .boot-ring {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 3px solid rgba(56, 189, 248, 0.16);
+      border-top-color: #38bdf8; border-right-color: #f2a94b;
+      animation: luminaSpin 0.85s linear infinite;
+    }
+    @keyframes luminaSpin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
@@ -5862,6 +5876,25 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
   }
 
   new ResizeObserver(() => updateViewportSize()).observe(viewportWrap);
+
+  requestAnimationFrame(() => {
+    const loader = document.getElementById('bootLoader');
+    if (initWebGL()) {
+      updateViewportSize();
+      requestAnimationFrame(tick);
+      if (loader) {
+        loader.classList.add('fade-out');
+        setTimeout(() => loader.remove(), 500);
+      }
+    } else if (loader) {
+      loader.remove();
+    }
+  });
+})();
+</script>
+</body>
+</html>
+wportSize()).observe(viewportWrap);
 
   requestAnimationFrame(() => {
     if (initWebGL()) {
