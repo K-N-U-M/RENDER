@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>LUMINA Studio — Dioramas 3D · Path Tracing PBR + IA</title>
   <meta name="description" content="Esculpe dioramas 3D fotorrealistas en tu navegador con Path Tracing PBR HDR, Fusión Orgánica SDF, Físicas 3D y Copiloto IA Multimodal." />
-  <meta name="theme-color" content="#080a0f" />
+  <meta name="theme-color" content="#26282b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="LUMINA 3D" />
@@ -19,25 +19,45 @@
   <link rel="manifest" href="manifest.json" />
   <style>
     :root {
-      --bg: #080a0f;
-      --surface: #10141d;
-      --surface-2: #161c28;
-      --glass: rgba(14, 18, 27, 0.80);
-      --border: rgba(255, 255, 255, 0.09);
+      /* Neutral Industrial Studio Gray Palette */
+      --bg: #1c1e20;
+      --surface: #282a2d;
+      --surface-2: #33363a;
+      --surface-hi: #3e4247;
+      --surface-lo: #1f2124;
+      --glass: rgba(40, 42, 45, 0.92);
+      --border: #181a1c;
+      --border-soft: rgba(255, 255, 255, 0.09);
       --border-hi: rgba(255, 255, 255, 0.18);
-      --fg: #f2f5fa;
-      --muted: #939eb2;
-      --gold: #f2a94b;
-      --gold-hi: #ffd085;
-      --gold-fg: #140e05;
-      --cyan: #38bdf8;
-      --ok: #34d399;
+      --fg: #f0f1f3;
+      --muted: #a6aab0;
+      --gold: #e8a547;
+      --gold-hi: #ffd48a;
+      --gold-fg: #1b150c;
+      --cyan: #7dd3fc;
+      --ok: #4ade80;
       --warn: #fbbf24;
       --err: #f87171;
-      --radius: 10px;
+      --radius: 12px;
+      /* Minimalist Physical Keycap Emboss Shadows */
+      --emboss:
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.30),
+        0 2px 4px rgba(0, 0, 0, 0.45),
+        0 1px 0 rgba(255, 255, 255, 0.04);
+      --emboss-hover:
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.32),
+        0 3px 6px rgba(0, 0, 0, 0.50);
+      --emboss-pressed:
+        inset 0 2px 4px rgba(0, 0, 0, 0.58),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+      --panel-emboss:
+        inset 0 1px 0 rgba(255, 255, 255, 0.10),
+        0 10px 28px rgba(0, 0, 0, 0.52);
     }
 
-    *, *::before, *::after { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       height: 100%;
       margin: 0;
@@ -46,124 +66,188 @@
       background: var(--bg);
       color: var(--fg);
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      font-size: 12px;
+      font-size: 13px;
       line-height: 1.4;
       -webkit-font-smoothing: antialiased;
       user-select: none;
       touch-action: none;
     }
 
-    .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+    .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--bg); }
     .hidden { display: none !important; }
     .select-text { user-select: text; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
     .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    /* Glass & Surfaces */
+    /* Tactile Frosted Gray Surfaces */
     .glass {
       background: var(--glass);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--border);
+      box-shadow: var(--panel-emboss);
     }
 
-    /* Header */
+    /* Collapsible Top Studio Bar */
     .topbar {
       flex-shrink: 0;
-      height: 50px;
-      padding: 0 12px;
+      min-height: 58px;
+      padding: max(6px, env(safe-area-inset-top)) 10px 6px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      background: rgba(12, 15, 22, 0.96);
-      border-bottom: 1px solid var(--border);
-      z-index: 30;
+      gap: 8px;
+      background: linear-gradient(180deg, #303236 0%, #26282b 100%);
+      border-bottom: 1px solid #16181a;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 4px 16px rgba(0, 0, 0, 0.45);
+      z-index: 32;
+      transition: transform 0.22s ease, opacity 0.2s ease, margin-top 0.22s ease;
     }
-    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    body.top-min .topbar {
+      display: none;
+    }
+    .topbar-rail {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 2px 1px;
+    }
+    .topbar-rail::-webkit-scrollbar { display: none; }
+    .topbar-spacer { flex: 1 1 8px; min-width: 4px; }
+
+    .brand { display: flex; align-items: center; gap: 9px; flex-shrink: 0; padding-right: 4px; }
     .brand-gem {
-      width: 30px; height: 30px; border-radius: 9px; padding: 1.5px; flex-shrink: 0;
-      background: conic-gradient(from 140deg, #f8d082, #e58e35, #38bdf8, #a78bfa, #f8d082);
-      box-shadow: 0 4px 14px rgba(242, 169, 75, 0.25);
+      width: 36px; height: 36px; border-radius: 11px; padding: 1.5px; flex-shrink: 0;
+      background: linear-gradient(180deg, #565a61 0%, #26282b 100%);
+      box-shadow: var(--emboss);
     }
     .brand-gem-inner {
-      width: 100%; height: 100%; border-radius: 7.5px; background: #0a0d14;
+      width: 100%; height: 100%; border-radius: 9.5px; background: linear-gradient(180deg, #35383c 0%, #26282b 100%);
       display: flex; align-items: center; justify-content: center;
-      color: #f8ce7d; font-size: 13px; font-weight: 700;
+      color: var(--gold-hi); font-size: 15px; font-weight: 700;
     }
-    .brand-name { font-size: 14px; font-weight: 700; letter-spacing: 0.05em; color: #fff; }
+    .brand-name { font-size: 14px; font-weight: 800; letter-spacing: 0.07em; color: #f5f6f8; }
     .brand-pill {
       font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
-      padding: 2px 6px; border-radius: 5px; background: rgba(242, 169, 75, 0.14); color: var(--gold);
+      padding: 2px 6px; border-radius: 6px;
+      background: var(--surface-lo); color: var(--muted);
+      border: 1px solid rgba(255, 255, 255, 0.07);
       margin-left: 6px;
     }
-    .brand-sub { font-size: 11px; color: var(--muted); }
+    .brand-sub { font-size: 10.5px; color: var(--muted); }
 
-    .row { display: flex; align-items: center; gap: 6px; }
+    .row { display: flex; align-items: center; gap: 7px; }
     .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .col { display: flex; flex-direction: column; gap: 6px; }
+    .col { display: flex; flex-direction: column; gap: 7px; }
 
-    /* Buttons & Inputs */
+    /* Big Tactile Embossed Buttons & Controls */
     button, select, input { font-family: inherit; color: inherit; }
     button { cursor: pointer; border: none; background: transparent; }
 
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-      padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 500;
-      background: rgba(255, 255, 255, 0.045); border: 1px solid var(--border); color: var(--fg);
-      transition: background 0.14s, border-color 0.14s, transform 0.12s;
-      white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 42px; padding: 8px 13px; border-radius: 12px;
+      font-size: 13px; font-weight: 600; letter-spacing: 0.01em;
+      background: linear-gradient(180deg, #3c3f44 0%, #2f3236 100%);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      box-shadow: var(--emboss);
+      transition: background 0.12s ease, box-shadow 0.12s ease, transform 0.09s ease, color 0.12s ease;
+      white-space: nowrap; flex-shrink: 0;
     }
-    .btn:hover { background: rgba(255, 255, 255, 0.10); border-color: var(--border-hi); }
-    .btn:active { transform: scale(0.97); }
-    .btn:disabled { opacity: 0.35; pointer-events: none; }
-    .btn-sm { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
-    .btn-icon { padding: 6px 8px; }
-    .btn-danger { color: var(--err); }
+    .btn:hover {
+      background: linear-gradient(180deg, #45494f 0%, #36393e 100%);
+      box-shadow: var(--emboss-hover);
+      color: #fff;
+    }
+    .btn:active {
+      transform: translateY(1px);
+      background: linear-gradient(180deg, #27292c 0%, #303337 100%);
+      box-shadow: var(--emboss-pressed);
+    }
+    .btn:disabled { opacity: 0.36; pointer-events: none; }
+    .btn-sm { min-height: 36px; padding: 6px 11px; font-size: 12px; border-radius: 10px; }
+    .btn-icon { min-width: 42px; min-height: 42px; padding: 8px; font-size: 15px; }
+    .btn-danger { color: #fca5a5; }
 
     .btn-gold {
-      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-      padding: 6px 13px; border-radius: 8px; font-size: 12px; font-weight: 600;
-      background: linear-gradient(135deg, #f8c46d 0%, #e49132 100%);
-      color: var(--gold-fg); border: 1px solid rgba(255, 224, 160, 0.4);
-      box-shadow: 0 4px 16px -4px rgba(242, 169, 75, 0.45);
-      transition: filter 0.14s, transform 0.12s;
-      white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 42px; padding: 8px 15px; border-radius: 12px;
+      font-size: 13px; font-weight: 700;
+      background: linear-gradient(180deg, #565a61 0%, #41454b 100%);
+      color: var(--gold-hi);
+      border: 1px solid #181a1c;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 224, 160, 0.32),
+        inset 0 -2px 0 rgba(232, 165, 71, 0.45),
+        0 2px 5px rgba(0, 0, 0, 0.48);
+      transition: filter 0.12s, transform 0.09s, box-shadow 0.12s;
+      white-space: nowrap; flex-shrink: 0;
     }
-    .btn-gold:hover { filter: brightness(1.07); }
-    .btn-gold:active { transform: scale(0.97); }
-    .btn-gold:disabled { opacity: 0.5; pointer-events: none; }
+    .btn-gold:hover { filter: brightness(1.09); }
+    .btn-gold:active { transform: translateY(1px); box-shadow: var(--emboss-pressed); }
+    .btn-gold:disabled { opacity: 0.48; pointer-events: none; }
 
+    /* Latched Tactile Active State (Pressed Hardware Switch) */
     .btn-active {
-      background: rgba(242, 169, 75, 0.18) !important;
-      border-color: rgba(242, 169, 75, 0.65) !important;
+      background: linear-gradient(180deg, #232528 0%, #2c2f33 100%) !important;
+      border-color: #141618 !important;
       color: var(--gold-hi) !important;
+      box-shadow:
+        inset 0 2px 5px rgba(0, 0, 0, 0.65),
+        inset 0 -1px 0 rgba(232, 165, 71, 0.55),
+        0 1px 0 rgba(255, 255, 255, 0.08) !important;
     }
 
     .field-select {
-      background: rgba(255, 255, 255, 0.05);
+      min-height: 42px;
+      background: linear-gradient(180deg, #393c41 0%, #2d3034 100%);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 12px;
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 13px; font-weight: 600;
       color: var(--fg);
-      outline: none;
-      cursor: pointer;
+      box-shadow: var(--emboss);
+      outline: none; cursor: pointer; flex-shrink: 0;
     }
-    .field-select:focus { border-color: var(--gold); }
-    .field-select option { background: #12161f; color: #f2f5fa; }
+    .field-select:focus { box-shadow: var(--emboss-pressed), 0 0 0 1px var(--gold); }
+    .field-select option { background: #26282b; color: #f0f1f3; }
 
     .field-input {
-      width: 100%;
-      background: #080a0f;
+      width: 100%; min-height: 42px;
+      background: var(--surface-lo);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 10px;
-      font-size: 12px;
-      color: #fff;
-      outline: none;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.06);
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 13px; color: #fff; outline: none;
     }
     .field-input:focus { border-color: var(--gold); }
+
+    /* Pull-Tabs to Restore Minimized Bars */
+    .restore-tab {
+      position: absolute; z-index: 30;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 36px; padding: 6px 16px;
+      font-size: 12px; font-weight: 700; letter-spacing: 0.03em;
+      color: var(--fg);
+      background: linear-gradient(180deg, #3c3f44 0%, #2d3034 100%);
+      border: 1px solid var(--border);
+      box-shadow: var(--emboss);
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+    .restore-tab:hover { background: linear-gradient(180deg, #464a50 0%, #35383d 100%); color: #fff; }
+    .restore-tab:active { transform: translateY(1px); box-shadow: var(--emboss-pressed); }
+    .top-restore {
+      top: max(6px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+      border-radius: 999px;
+    }
+    .top-restore:active { transform: translateX(-50%) translateY(1px); }
 
     /* Workspace */
     .workspace {
@@ -179,7 +263,7 @@
       min-width: 0;
       min-height: 0;
       position: relative;
-      background: #000;
+      background: #141517;
       overflow: hidden;
     }
     #glCanvas {
@@ -192,169 +276,239 @@
       pointer-events: none;
     }
 
-    /* Floating Viewport Overlays */
+    /* Collapsible Viewport Left Action Rail */
     .vp-top-left {
-      position: absolute; top: 12px; left: 12px; z-index: 20;
-      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-      max-width: calc(100% - 340px);
+      position: absolute; top: 10px; left: 10px; z-index: 22;
+      display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
+      max-width: calc(100% - 20px);
+      padding: 5px; border-radius: 15px;
+      background: rgba(38, 40, 43, 0.88);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      box-shadow: var(--panel-emboss);
+      overflow-x: auto; scrollbar-width: none;
     }
+    .vp-top-left::-webkit-scrollbar { display: none; }
+    .vp-top-left.hud-min { padding: 4px; }
+    .vp-top-left.hud-min .hud-items { display: none !important; }
+    .hud-items { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+
     .btn.glass {
-      background: rgba(11, 14, 22, 0.86);
-      border-color: rgba(255, 255, 255, 0.16);
-      color: #f5f7fb;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.40);
+      background: linear-gradient(180deg, #3c3f44 0%, #2f3236 100%);
+      border-color: var(--border);
+      color: var(--fg);
+      box-shadow: var(--emboss);
     }
     .btn.glass:hover {
-      background: rgba(22, 28, 42, 0.94);
-      border-color: rgba(255, 255, 255, 0.28);
+      background: linear-gradient(180deg, #464a50 0%, #373a3f 100%);
+      box-shadow: var(--emboss-hover);
     }
 
+    /* Quick Selected Object Floating Bar */
     .vp-top-right {
-      position: absolute; top: 12px; right: 12px; z-index: 20;
-      padding: 6px 10px; border-radius: 12px;
+      position: absolute; top: 10px; right: 10px; z-index: 21;
+      padding: 6px 10px; border-radius: 15px;
       display: flex; align-items: center; gap: 8px;
-      background: rgba(11, 14, 22, 0.88);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.50);
-      max-width: calc(100% - 24px);
+      background: rgba(38, 40, 43, 0.92);
+      border: 1px solid var(--border);
+      box-shadow: var(--panel-emboss);
+      max-width: calc(100% - 20px);
+      overflow-x: auto; scrollbar-width: none;
     }
-    .divider-v { width: 1px; height: 14px; background: rgba(255, 255, 255, 0.14); }
+    .vp-top-right::-webkit-scrollbar { display: none; }
+    .divider-v { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.12); flex-shrink: 0; }
     .qmat-btn {
-      width: 17px; height: 17px; border-radius: 999px;
-      border: 1.5px solid rgba(255, 255, 255, 0.45);
-      transition: transform 0.14s;
+      width: 24px; height: 24px; border-radius: 999px; flex-shrink: 0;
+      border: 2px solid rgba(255, 255, 255, 0.38);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s;
     }
-    .qmat-btn:hover { transform: scale(1.18); }
+    .qmat-btn:hover { transform: scale(1.14); }
     .quick-icon {
-      padding: 3px 5px; font-size: 13px; color: var(--muted);
-      transition: color 0.12s;
+      min-width: 34px; min-height: 34px; border-radius: 9px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 14px; color: var(--fg);
+      background: linear-gradient(180deg, #3b3e43 0%, #2e3135 100%);
+      border: 1px solid var(--border); box-shadow: var(--emboss);
+      transition: transform 0.1s, color 0.12s;
     }
-    .quick-icon:hover { color: #fff; }
-    .quick-icon.gold:hover { color: var(--gold); }
-    .quick-icon.err:hover { color: var(--err); }
+    .quick-icon:active { transform: translateY(1px); box-shadow: var(--emboss-pressed); }
+    .quick-icon.gold { color: var(--gold-hi); }
+    .quick-icon.err { color: var(--err); }
 
     .challenge-pill {
-      position: absolute; top: 54px; left: 50%; transform: translateX(-50%); z-index: 22;
-      padding: 6px 14px; border-radius: 999px;
+      position: absolute; top: 68px; left: 50%; transform: translateX(-50%); z-index: 22;
+      padding: 7px 14px; border-radius: 999px;
       display: flex; align-items: center; gap: 10px;
-      background: rgba(11, 14, 22, 0.88);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-      max-width: 90%;
+      background: rgba(40, 42, 45, 0.94);
+      border: 1px solid var(--border);
+      box-shadow: var(--panel-emboss);
+      max-width: 92%;
     }
     .challenge-badge {
-      font-size: 11px; padding: 2px 8px; border-radius: 999px;
-      background: rgba(255, 255, 255, 0.10);
+      font-size: 11px; padding: 3px 9px; border-radius: 999px;
+      background: var(--surface-lo); border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .telemetry {
-      padding: 6px 10px; border-radius: 8px; font-size: 11px;
-      display: inline-flex; align-items: center; gap: 7px;
-      background: rgba(11, 14, 22, 0.86);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.40);
+      min-height: 38px; padding: 6px 11px; border-radius: 10px; font-size: 11.5px;
+      display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0;
+      background: var(--surface-lo);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
       pointer-events: none;
     }
-    .dot { width: 7px; height: 7px; border-radius: 999px; display: inline-block; }
+    .dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; flex-shrink: 0; }
     .dot-ok { background: var(--ok); }
     .dot-warn { background: var(--warn); }
     .dot-gold { background: var(--gold); }
     .dot-cyan { background: var(--cyan); }
 
-    /* Bottom Floating Magic Prompt Dock */
+    /* Collapsible Bottom Creator Dock */
     .magic-dock {
-      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
-      z-index: 22; width: calc(100% - 28px); max-width: 700px;
-      display: flex; flex-direction: column; gap: 6px;
+      position: absolute;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      left: 50%; transform: translateX(-50%);
+      z-index: 24; width: calc(100% - 20px); max-width: 760px;
+      display: flex; flex-direction: column; gap: 7px;
+      transition: width 0.2s ease, opacity 0.2s ease;
     }
+    .magic-dock.dock-min {
+      width: auto; max-width: calc(100% - 20px);
+    }
+    .magic-dock.dock-min .dock-expandable { display: none !important; }
+    .magic-dock:not(.dock-min) .dock-mini-bar { display: none !important; }
+
+    .dock-mini-bar {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 5px 7px; border-radius: 18px;
+      background: rgba(40, 42, 45, 0.94);
+      border: 1px solid var(--border);
+      box-shadow: var(--panel-emboss);
+      margin: 0 auto;
+    }
+
+    .dock-head-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 0 2px;
+    }
+    .dock-collapse-btn {
+      min-height: 32px; padding: 4px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 700; color: var(--fg);
+      background: linear-gradient(180deg, #3c3f44 0%, #2d3034 100%);
+      border: 1px solid var(--border); box-shadow: var(--emboss);
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .dock-collapse-btn:active { transform: translateY(1px); box-shadow: var(--emboss-pressed); }
+
     .chips-row {
-      display: flex; align-items: center; gap: 5px;
-      flex-wrap: wrap; justify-content: center;
+      display: flex; align-items: center; gap: 6px;
+      flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      padding: 2px 1px;
     }
+    .chips-row::-webkit-scrollbar { display: none; }
     .chip {
-      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 500;
-      background: rgba(11, 14, 22, 0.86); backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.14); color: #e2e8f4;
-      white-space: nowrap; transition: all 0.14s ease;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      min-height: 38px; padding: 7px 13px; border-radius: 12px;
+      font-size: 12px; font-weight: 600; flex-shrink: 0;
+      background: linear-gradient(180deg, #3b3e43 0%, #2e3135 100%);
+      border: 1px solid var(--border); color: var(--fg);
+      white-space: nowrap; transition: all 0.12s ease;
+      box-shadow: var(--emboss);
     }
     .chip:hover {
-      background: rgba(242, 169, 75, 0.18); border-color: rgba(242, 169, 75, 0.6);
-      color: #fff; transform: translateY(-1px);
+      background: linear-gradient(180deg, #45494f 0%, #36393e 100%);
+      color: #fff;
     }
-    .chip-gold { border-color: rgba(242, 169, 75, 0.45); color: var(--gold-hi); }
+    .chip:active { transform: translateY(1px); box-shadow: var(--emboss-pressed); }
+    .chip-gold { color: var(--gold-hi); box-shadow: inset 0 1px 0 rgba(255, 224, 160, 0.25), inset 0 -1px 0 rgba(232, 165, 71, 0.40), 0 2px 4px rgba(0,0,0,0.45); }
 
     /* Director Critique Floating Card */
     .critique-card {
-      border-radius: 14px; padding: 10px 12px;
-      background: rgba(12, 16, 25, 0.94);
-      border: 1px solid rgba(242, 169, 75, 0.42);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
-      display: flex; flex-direction: column; gap: 8px;
+      border-radius: 16px; padding: 12px 14px;
+      background: rgba(40, 42, 45, 0.96);
+      border: 1px solid var(--border);
+      box-shadow: var(--panel-emboss);
+      display: flex; flex-direction: column; gap: 9px;
     }
-    .critique-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+    .critique-opts { display: flex; flex-wrap: wrap; gap: 7px; }
     .critique-opt {
       flex: 1 1 160px; text-align: left;
-      padding: 7px 10px; border-radius: 9px; font-size: 11px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: #f2f5fa; transition: all 0.14s ease;
+      min-height: 40px; padding: 8px 12px; border-radius: 11px; font-size: 12px; font-weight: 600;
+      background: linear-gradient(180deg, #3b3e43 0%, #2e3135 100%);
+      border: 1px solid var(--border); color: var(--fg);
+      box-shadow: var(--emboss); transition: all 0.12s ease;
     }
-    .critique-opt:hover {
-      background: rgba(242, 169, 75, 0.16);
-      border-color: rgba(242, 169, 75, 0.65);
-      transform: translateY(-1px);
-    }
+    .critique-opt:hover { background: linear-gradient(180deg, #45494f 0%, #373a3f 100%); color: #fff; }
+    .critique-opt:active { transform: translateY(1px); box-shadow: var(--emboss-pressed); }
 
     .magic-capsule {
-      border-radius: 16px; padding: 6px 8px;
-      background: rgba(11, 14, 22, 0.88);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
-      display: flex; flex-direction: column; gap: 5px;
+      border-radius: 18px; padding: 8px;
+      background: linear-gradient(180deg, rgba(46, 49, 53, 0.95) 0%, rgba(36, 38, 41, 0.96) 100%);
+      border: 1px solid var(--border);
+      box-shadow: var(--panel-emboss);
+      display: flex; flex-direction: column; gap: 8px;
     }
     .copilot-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 5px;
-      padding-bottom: 5px; border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-      flex-wrap: wrap;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding-bottom: 7px; border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
     }
-    .copilot-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .copilot-bar::-webkit-scrollbar { display: none; }
+    .copilot-group { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; flex-shrink: 0; }
     .cp-btn {
-      display: inline-flex; align-items: center; gap: 4px;
-      padding: 3px 8px; border-radius: 7px; font-size: 10.5px; font-weight: 500;
-      background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.09);
-      color: #c8d2e3; transition: all 0.13s ease; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      min-height: 36px; padding: 6px 11px; border-radius: 10px;
+      font-size: 12px; font-weight: 600; flex-shrink: 0;
+      background: linear-gradient(180deg, #3b3e43 0%, #2e3135 100%);
+      border: 1px solid var(--border); color: var(--fg);
+      box-shadow: var(--emboss);
+      transition: all 0.12s ease; white-space: nowrap;
     }
-    .cp-btn:hover { background: rgba(255, 255, 255, 0.11); color: #fff; border-color: rgba(255,255,255,0.2); }
+    .cp-btn:hover { background: linear-gradient(180deg, #45494f 0%, #373a3f 100%); color: #fff; }
+    .cp-btn:active { transform: translateY(1px); box-shadow: var(--emboss-pressed); }
     .cp-btn.on {
-      background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.55); color: #bae6fd;
+      background: linear-gradient(180deg, #25282c 0%, #2f3338 100%);
+      color: var(--cyan);
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(125, 211, 252, 0.55);
     }
     .cp-btn.on-gold {
-      background: rgba(242, 169, 75, 0.17); border-color: rgba(242, 169, 75, 0.60); color: var(--gold-hi);
+      background: linear-gradient(180deg, #27292c 0%, #323539 100%);
+      color: var(--gold-hi);
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(232, 165, 71, 0.55);
     }
     .cp-select {
-      background: rgba(255, 255, 255, 0.055); border: 1px solid rgba(255, 255, 255, 0.11);
-      border-radius: 7px; padding: 3px 7px; font-size: 10.5px; font-weight: 500;
-      color: var(--gold-hi); outline: none; cursor: pointer;
+      min-height: 36px;
+      background: linear-gradient(180deg, #3b3e43 0%, #2e3135 100%);
+      border: 1px solid var(--border); box-shadow: var(--emboss);
+      border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 600;
+      color: var(--gold-hi); outline: none; cursor: pointer; flex-shrink: 0;
     }
-    .cp-select option { background: #12161f; color: #f2f5fa; }
+    .cp-select option { background: #26282b; color: #f0f1f3; }
     .ref-thumb-pill {
       display: inline-flex; align-items: center; gap: 5px;
-      padding: 2px 6px 2px 3px; border-radius: 999px;
-      background: rgba(242, 169, 75, 0.18); border: 1px solid rgba(242, 169, 75, 0.55);
-      font-size: 10px; color: var(--gold-hi);
+      padding: 4px 8px 4px 5px; border-radius: 999px;
+      background: var(--surface-lo); border: 1px solid rgba(232, 165, 71, 0.5);
+      font-size: 11px; color: var(--gold-hi); flex-shrink: 0;
     }
-    .ref-thumb-pill img { width: 16px; height: 16px; border-radius: 999px; object-fit: cover; }
+    .ref-thumb-pill img { width: 18px; height: 18px; border-radius: 999px; object-fit: cover; }
 
     .magic-form { display: flex; align-items: center; gap: 6px; }
     .magic-input {
-      flex: 1 1 0%; min-width: 0; background: transparent; border: none; outline: none;
-      color: #fff; font-size: 12.5px; padding: 6px 5px;
+      flex: 1 1 0%; min-width: 0; min-height: 42px;
+      background: var(--surface-lo);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.50), 0 1px 0 rgba(255, 255, 255, 0.06);
+      border-radius: 12px; outline: none;
+      color: #fff; font-size: 13px; padding: 8px 12px;
     }
+    .magic-input:focus { border-color: rgba(232, 165, 71, 0.65); }
     .magic-input::placeholder { color: var(--muted); }
     .ai-status {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 5px 6px 1px; border-top: 1px solid rgba(255, 255, 255, 0.06);
-      font-size: 11px;
+      padding: 6px 6px 2px; border-top: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 12px;
     }
 
     /* Creative Memory Grimorio Modal */
@@ -363,122 +517,154 @@
       max-height: 250px; overflow-y: auto; padding-right: 2px;
     }
     .memory-card {
-      border-radius: 10px; overflow: hidden;
-      background: #090b10; border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden;
+      background: var(--surface-lo); border: 1px solid var(--border);
+      box-shadow: var(--emboss);
       display: flex; flex-direction: column;
     }
-    .memory-card img { width: 100%; height: 84px; object-fit: cover; background: #000; display: block; }
-    .memory-meta { padding: 7px 8px; display: flex; flex-direction: column; gap: 5px; }
+    .memory-card img { width: 100%; height: 84px; object-fit: cover; background: #141517; display: block; }
+    .memory-meta { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
     .dna-textarea {
-      width: 100%; min-height: 54px; resize: vertical;
-      background: #080a0f; border: 1px solid var(--border); border-radius: 8px;
-      padding: 7px 9px; font-size: 11.5px; color: #fff; font-family: inherit; outline: none;
+      width: 100%; min-height: 60px; resize: vertical;
+      background: var(--surface-lo); border: 1px solid var(--border);
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
+      border-radius: 11px; padding: 9px 11px; font-size: 12px; color: #fff; font-family: inherit; outline: none;
     }
     .dna-textarea:focus { border-color: var(--gold); }
 
-    /* Right Studio Pro Sidebar */
+    /* Studio Pro Inspector Drawer */
     .inspector {
-      width: 316px; flex-shrink: 0;
-      background: var(--surface);
+      width: 336px; flex-shrink: 0;
+      background: linear-gradient(180deg, #2d3034 0%, #242629 100%);
       border-left: 1px solid var(--border);
-      display: flex; flex-direction: column; min-height: 0; z-index: 25;
+      box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.07), -10px 0 28px rgba(0, 0, 0, 0.50);
+      display: flex; flex-direction: column; min-height: 0; z-index: 34;
     }
     .tabs {
-      display: flex; flex-shrink: 0; background: #0c0f16;
+      display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+      padding: 8px; background: #232528;
       border-bottom: 1px solid var(--border);
     }
     .tab-btn {
-      flex: 1; padding: 10px 8px; font-size: 12px; font-weight: 600;
-      color: var(--muted); border-bottom: 2px solid transparent;
-      transition: color 0.14s, border-color 0.14s;
+      flex: 1; min-height: 38px; padding: 8px 10px; border-radius: 10px;
+      font-size: 12px; font-weight: 700; color: var(--muted);
+      background: linear-gradient(180deg, #35383c 0%, #2b2d31 100%);
+      border: 1px solid var(--border); box-shadow: var(--emboss);
+      transition: all 0.12s ease;
     }
-    .tab-btn.active { color: #fff; border-bottom-color: var(--gold); }
+    .tab-btn.active {
+      color: var(--gold-hi);
+      background: linear-gradient(180deg, #222427 0%, #2a2d31 100%);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.62), inset 0 -1px 0 rgba(232, 165, 71, 0.55);
+    }
     .tab-body {
       flex: 1 1 0%; overflow-y: auto; padding: 12px;
       display: flex; flex-direction: column; gap: 14px;
+      -webkit-overflow-scrolling: touch;
     }
-    .section { display: flex; flex-direction: column; gap: 8px; }
-    .section-sep { padding-top: 12px; border-top: 1px solid var(--border); }
-    .section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-    .section-head { font-size: 12px; font-weight: 600; color: #fff; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .section { display: flex; flex-direction: column; gap: 9px; }
+    .section-sep { padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+    .section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .section-head { font-size: 13px; font-weight: 700; color: #f5f6f8; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 
-    .obj-list { display: flex; flex-direction: column; gap: 4px; max-height: 145px; overflow-y: auto; padding-right: 2px; }
+    .obj-list { display: flex; flex-direction: column; gap: 6px; max-height: 165px; overflow-y: auto; padding-right: 2px; }
     .obj-item {
-      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 6px 9px; border-radius: 8px; border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.025); color: var(--fg); text-align: left;
-      transition: background 0.12s, border-color 0.12s;
+      width: 100%; min-height: 38px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 11px; border-radius: 10px;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, #373a3f 0%, #2c2f33 100%);
+      box-shadow: var(--emboss);
+      color: var(--fg); text-align: left; font-weight: 500;
+      transition: all 0.12s;
     }
-    .obj-item:hover { background: rgba(255, 255, 255, 0.07); }
+    .obj-item:hover { background: linear-gradient(180deg, #40444a 0%, #34373c 100%); }
     .obj-item.active {
-      border-color: rgba(242, 169, 75, 0.7);
-      background: rgba(242, 169, 75, 0.13);
-      color: #fff; font-weight: 600;
+      background: linear-gradient(180deg, #222427 0%, #2a2d31 100%);
+      color: var(--gold-hi); font-weight: 700;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.62), inset 0 -1px 0 rgba(232, 165, 71, 0.55);
     }
-    .swatch { width: 10px; height: 10px; border-radius: 999px; flex-shrink: 0; border: 1px solid rgba(255, 255, 255, 0.25); }
+    .swatch { width: 12px; height: 12px; border-radius: 999px; flex-shrink: 0; border: 1.5px solid rgba(255, 255, 255, 0.30); }
 
-    .slider-row { display: flex; flex-direction: column; gap: 4px; }
-    .slider-meta { display: flex; justify-content: space-between; font-size: 11.5px; }
-    .slider-label { color: var(--muted); }
+    .slider-row { display: flex; flex-direction: column; gap: 6px; }
+    .slider-meta { display: flex; justify-content: space-between; font-size: 12px; }
+    .slider-label { color: var(--muted); font-weight: 500; }
 
+    /* Tactile Embossed Sliders (Thumb-friendly) */
     input[type="range"] {
       -webkit-appearance: none; appearance: none; width: 100%;
-      height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.13); outline: none;
+      height: 8px; border-radius: 999px;
+      background: var(--surface-lo);
+      border: 1px solid #151719;
+      box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.08);
+      outline: none;
     }
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none; appearance: none;
-      width: 14px; height: 14px; border-radius: 999px;
-      background: var(--gold); cursor: pointer;
-      border: 2px solid #080a0f; box-shadow: 0 0 0 2px rgba(242, 169, 75, 0.28);
+      width: 22px; height: 22px; border-radius: 999px;
+      background: linear-gradient(180deg, #5c6068 0%, #3a3d42 100%);
+      cursor: pointer; border: 1px solid #141618;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 2px 5px rgba(0, 0, 0, 0.60);
     }
     input[type="range"]::-moz-range-thumb {
-      width: 14px; height: 14px; border-radius: 999px;
-      background: var(--gold); cursor: pointer; border: 2px solid #080a0f;
+      width: 22px; height: 22px; border-radius: 999px;
+      background: linear-gradient(180deg, #5c6068 0%, #3a3d42 100%);
+      cursor: pointer; border: 1px solid #141618;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 2px 5px rgba(0, 0, 0, 0.60);
     }
     input[type="color"] {
-      -webkit-appearance: none; appearance: none; width: 32px; height: 24px;
-      border: 1px solid var(--border-hi); border-radius: 6px; padding: 0;
-      background: transparent; cursor: pointer;
+      -webkit-appearance: none; appearance: none; width: 42px; height: 32px;
+      border: 1px solid var(--border); border-radius: 9px; padding: 0;
+      background: var(--surface-2); box-shadow: var(--emboss); cursor: pointer;
     }
-    input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
-    input[type="color"]::-webkit-color-swatch { border: none; border-radius: 4px; }
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 3px; }
+    input[type="color"]::-webkit-color-swatch { border: none; border-radius: 6px; }
 
     /* Modals */
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 60;
-      background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(6px);
-      display: flex; align-items: center; justify-content: center; padding: 16px;
+      background: rgba(16, 17, 19, 0.78); backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center; padding: 14px;
     }
     .modal-card {
-      width: 100%; max-width: 440px; border-radius: 16px;
-      background: var(--surface); border: 1px solid var(--border-hi);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+      width: 100%; max-width: 450px; border-radius: 18px;
+      background: linear-gradient(180deg, #2e3135 0%, #242629 100%);
+      border: 1px solid var(--border);
+      box-shadow: var(--panel-emboss), 0 24px 64px rgba(0, 0, 0, 0.72);
       padding: 18px; display: flex; flex-direction: column; gap: 14px;
+      max-height: 92dvh; overflow-y: auto;
     }
     .modal-head {
       display: flex; align-items: center; justify-content: space-between;
-      padding-bottom: 10px; border-bottom: 1px solid var(--border);
+      padding-bottom: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
-    .modal-title { font-size: 14px; font-weight: 700; color: #fff; }
+    .modal-title { font-size: 15px; font-weight: 700; color: #fff; }
     .modal-box {
-      background: #090b10; border: 1px solid var(--border); border-radius: 12px;
-      padding: 14px; display: flex; flex-direction: column; gap: 6px;
+      background: var(--surface-lo); border: 1px solid var(--border);
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
+      border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px;
     }
     .modal-foot {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding-top: 10px; border-top: 1px solid var(--border);
+      padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
-    .progress-track { width: 100%; height: 7px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; }
+    .progress-track {
+      width: 100%; height: 8px; border-radius: 999px;
+      background: var(--surface-lo); border: 1px solid var(--border); overflow: hidden;
+    }
     .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold), var(--cyan)); transition: width 0.08s; }
 
     /* Toast */
     .toast {
-      position: fixed; top: 62px; left: 50%; transform: translateX(-50%); z-index: 70;
-      padding: 8px 16px; border-radius: 999px; font-size: 12px; font-weight: 500; color: #fff;
-      border-color: rgba(242, 169, 75, 0.45); box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+      position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 70;
+      padding: 10px 18px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: #fff;
+      background: linear-gradient(180deg, #3c3f44 0%, #2b2d31 100%);
+      border: 1px solid var(--border);
+      box-shadow: var(--emboss), 0 12px 32px rgba(0, 0, 0, 0.65);
       animation: toastPop 0.2s ease-out;
+      max-width: 92vw; text-align: center;
     }
     @keyframes toastPop {
       from { opacity: 0; transform: translate(-50%, 8px) scale(0.96); }
@@ -492,9 +678,9 @@
     }
 
     /* Scrollbars */
-    .thin-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
     .thin-scroll::-webkit-scrollbar-track { background: transparent; }
-    .thin-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 999px; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 999px; }
 
     /* Cinema Mode */
     body.cinema-mode .topbar,
@@ -502,37 +688,54 @@
     body.cinema-mode .vp-top-right,
     body.cinema-mode .telemetry,
     body.cinema-mode .challenge-pill,
+    body.cinema-mode .restore-tab,
     body.cinema-mode .vp-hint {
       opacity: 0; pointer-events: none;
     }
-    .topbar, .magic-dock, .vp-top-right, .telemetry, .challenge-pill, .vp-hint {
+    .topbar, .magic-dock, .vp-top-right, .telemetry, .challenge-pill, .restore-tab, .vp-hint {
       transition: opacity 0.22s ease;
     }
 
-    /* Responsive */
+    /* Responsive Mobile-First Ergonomics */
     @media (max-width: 1120px) {
       .hide-lg { display: none !important; }
     }
     @media (max-width: 960px) {
-      .inspector { position: absolute; top: 0; right: 0; bottom: 0; box-shadow: -12px 0 36px rgba(0,0,0,0.65); }
+      .inspector { position: absolute; top: 0; right: 0; bottom: 0; width: 320px; max-width: 92vw; }
       .hide-md { display: none !important; }
     }
     @media (max-width: 640px) {
       .hide-sm { display: none !important; }
-      .chips-row { justify-content: flex-start; }
-      .telemetry, .pause-wrap { display: none !important; }
+      .topbar { min-height: 56px; padding: max(6px, env(safe-area-inset-top)) 8px 6px; }
+      .btn, .btn-gold, .field-select { min-height: 44px; padding: 8px 13px; font-size: 13px; }
+      .btn-icon { min-width: 44px; min-height: 44px; }
+      .vp-top-left { top: 8px; left: 8px; }
+      .vp-top-right { top: 62px; right: 8px; left: 8px; justify-content: space-between; }
+      .telemetry { display: none !important; }
+      .magic-dock { bottom: max(8px, env(safe-area-inset-bottom)); width: calc(100% - 14px); }
+      .magic-capsule { padding: 7px; border-radius: 16px; }
+      /* Mobile Bottom Sheet for Pro Inspector */
+      .inspector {
+        top: auto; left: 0; right: 0; bottom: 0;
+        width: 100%; max-width: 100%; height: 64dvh;
+        border-left: none; border-top: 1px solid var(--border);
+        border-radius: 20px 20px 0 0;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 -14px 36px rgba(0, 0, 0, 0.72);
+      }
     }
+
+    /* Studio Gray Boot Loader */
     .boot-loader {
       position: absolute; inset: 0; z-index: 45;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-      background: radial-gradient(circle at 50% 45%, rgba(28, 34, 54, 0.96), rgba(8, 10, 16, 0.99));
+      background: radial-gradient(circle at 50% 45%, #2f3236 0%, #1c1e20 100%);
       transition: opacity 0.45s ease, visibility 0.45s ease;
     }
     .boot-loader.fade-out { opacity: 0; visibility: hidden; pointer-events: none; }
     .boot-ring {
-      width: 44px; height: 44px; border-radius: 50%;
-      border: 3px solid rgba(56, 189, 248, 0.16);
-      border-top-color: #38bdf8; border-right-color: #f2a94b;
+      width: 46px; height: 46px; border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.10);
+      border-top-color: #d4d7dc; border-right-color: var(--gold);
       animation: luminaSpin 0.85s linear infinite;
     }
     @keyframes luminaSpin { to { transform: rotate(360deg); } }
@@ -543,18 +746,18 @@
 
   <!-- Top Studio Header -->
   <header id="topBar" class="topbar">
-    <div class="brand">
-      <div class="brand-gem"><div class="brand-gem-inner">✦</div></div>
-      <div style="min-width:0">
-        <div class="row" style="gap:0">
-          <span class="brand-name">LUMINA</span>
-          <span class="brand-pill hide-sm">Studio</span>
+    <div class="topbar-rail">
+      <div class="brand">
+        <div class="brand-gem"><div class="brand-gem-inner">✦</div></div>
+        <div style="min-width:0">
+          <div class="row" style="gap:0">
+            <span class="brand-name">LUMINA</span>
+            <span class="brand-pill hide-sm">Studio</span>
+          </div>
+          <div class="brand-sub truncate hide-md">Dioramas 3D · Path Tracing HDR + IA</div>
         </div>
-        <div class="brand-sub truncate hide-md">Dioramas 3D · Path Tracing HDR + IA</div>
       </div>
-    </div>
 
-    <div class="row">
       <select id="sceneSelect" title="Cambiar mundo de iluminación" class="field-select">
         <option value="studio">Estudio Apple</option>
         <option value="neon">Tokio Neón</option>
@@ -562,34 +765,36 @@
         <option value="cornell">Galería GI</option>
       </select>
 
-      <button id="btnChallenge" title="Reto creativo diario" class="btn">
-        <span>🏆</span><span class="hide-md">Reto del Día</span>
+      <button id="btnPhysics" title="Activar/desactivar motor de físicas (agarrar y lanzar objetos · tecla F)" class="btn">
+        <span>⚡</span><span>Físicas</span>
       </button>
 
       <button id="btnTurntable" title="Giro cinematográfico automático" class="btn">
-        <span>⟳</span><span class="hide-lg">Girar</span>
+        <span>⟳</span><span class="hide-md">Girar</span>
       </button>
 
-      <button id="btnPhysics" title="Activar/desactivar motor de físicas (agarrar y lanzar objetos · tecla F)" class="btn">
-        <span>⚡</span><span class="hide-md">Físicas</span>
+      <button id="btnChallenge" title="Reto creativo diario" class="btn">
+        <span>🏆</span><span class="hide-md">Reto</span>
       </button>
-    </div>
 
-    <div class="row">
+      <div class="topbar-spacer"></div>
+
       <button id="btnAudio" title="Activar/silenciar audio táctil" class="btn btn-icon" aria-label="Audio">🔊</button>
       <button id="btnShare" title="Copiar enlace compartible de esta escena" class="btn">
         <span>↗</span><span class="hide-sm">Compartir</span>
       </button>
-      <button id="btnExport" title="Guardar foto HD (PNG)" class="btn hide-sm">
+      <button id="btnExport" title="Guardar foto HD (PNG)" class="btn">
         <span>📷</span><span class="hide-lg">PNG</span>
       </button>
       <button id="btnOpenReel" title="Grabar video cinematográfico 9:16 o 16:9" class="btn-gold">
         <span>🎬</span><span>Reel</span>
       </button>
       <button id="btnTogglePanel" title="Abrir/cerrar Estudio Pro" class="btn">
-        <span>⚙</span><span class="hide-md">Pro</span>
+        <span>⚙</span><span>Pro</span>
       </button>
     </div>
+
+    <button id="btnMinTop" title="Minimizar barra superior" class="btn btn-icon" aria-label="Minimizar barra superior">▲</button>
   </header>
 
   <!-- Main Workspace -->
@@ -599,6 +804,16 @@
     <main id="viewportWrap" class="viewport">
       <canvas id="glCanvas"></canvas>
       <canvas id="overlayCanvas"></canvas>
+
+      <!-- Studio Boot Loading Screen -->
+      <div id="bootLoader" class="boot-loader">
+        <div class="boot-ring"></div>
+        <div style="font-size:15px;font-weight:800;letter-spacing:0.14em;color:#f0f1f3">LUMINA <span style="color:var(--gold-hi)">STUDIO</span></div>
+        <div id="bootLoaderMsg" style="font-size:12px;color:var(--muted);letter-spacing:0.03em">Compilando motor Path Tracing WebGL 2…</div>
+      </div>
+
+      <!-- Pull-Tab to Restore Minimized Top Bar -->
+      <button id="tabRestoreTop" title="Desplegar barra superior" class="restore-tab top-restore hidden">▼ Barra</button>
 
       <!-- WebGL Error Banner -->
       <div id="glError" class="gl-error hidden">
@@ -613,37 +828,40 @@
         <span style="color:var(--gold);font-weight:700">🏆 Reto:</span>
         <span id="challengePillTitle" class="truncate" style="color:#fff;font-weight:600"></span>
         <span id="challengePillCount" class="challenge-badge mono" style="color:var(--ok)">0/15</span>
-        <button id="btnCloseChallengePill" style="color:var(--muted);padding:2px 4px">✕</button>
+        <button id="btnCloseChallengePill" style="color:var(--muted);padding:2px 6px">✕</button>
       </div>
 
-      <!-- Top-Left Controls & Compact Telemetry -->
-      <div class="vp-top-left">
-        <button id="btnCinema" title="Modo Cine (tecla H)" class="btn glass">👁 <span class="hide-sm">Cine</span></button>
-        <button id="btnResetCam" title="Centrar cámara (tecla R)" class="btn glass">⌖ <span class="hide-sm">Centrar</span></button>
-        <button id="btnPause" title="Pausar/Reanudar acumulación" class="btn glass">⏸</button>
-        <div id="physicsPill" class="row hidden" style="gap:5px">
-          <button id="btnZeroG" title="Gravedad Cero (0G — las piezas flotan)" class="btn glass">🪐 0G</button>
-          <button id="btnChaos" title="Impulso explosivo de caos sobre todas las piezas" class="btn glass" style="border-color:rgba(242,169,75,0.55);color:var(--gold-hi)">💥 Caos</button>
-        </div>
-        <div id="telemetryHud" class="telemetry glass mono">
-          <span class="row" style="gap:5px">
-            <span id="statusDot" class="dot dot-ok"></span>
-            <span id="hudSpp" style="color:#fff;font-weight:600">0 SPP</span>
-          </span>
-          <span style="color:rgba(255,255,255,0.16)">|</span>
-          <span id="hudFps" style="color:var(--muted)">60 FPS</span>
-          <span class="hide-lg" style="color:rgba(255,255,255,0.16)">|</span>
-          <span id="hudRes" class="hide-lg" style="color:var(--muted)">0×0</span>
-          <span class="hide-lg" style="color:rgba(255,255,255,0.16)">|</span>
-          <span id="hudPrec" class="hide-lg" style="color:var(--muted)">HDR32F</span>
+      <!-- Collapsible Top-Left Action Rail & Compact Telemetry -->
+      <div id="vpHudBar" class="vp-top-left">
+        <button id="btnMinHud" title="Minimizar/desplegar controles de vista" class="btn btn-icon glass" aria-label="Minimizar controles de vista">◀</button>
+        <div class="hud-items">
+          <button id="btnCinema" title="Modo Cine (tecla H)" class="btn glass">👁 <span class="hide-sm">Cine</span></button>
+          <button id="btnResetCam" title="Centrar cámara (tecla R)" class="btn glass">⌖ <span class="hide-sm">Centrar</span></button>
+          <button id="btnPause" title="Pausar/Reanudar acumulación" class="btn btn-icon glass">⏸</button>
+          <div id="physicsPill" class="row hidden" style="gap:6px">
+            <button id="btnZeroG" title="Gravedad Cero (0G — las piezas flotan)" class="btn glass">🪐 0G</button>
+            <button id="btnChaos" title="Impulso explosivo de caos sobre todas las piezas" class="btn-gold">💥 Caos</button>
+          </div>
+          <div id="telemetryHud" class="telemetry mono">
+            <span class="row" style="gap:5px">
+              <span id="statusDot" class="dot dot-ok"></span>
+              <span id="hudSpp" style="color:#fff;font-weight:700">0 SPP</span>
+            </span>
+            <span style="color:rgba(255,255,255,0.16)">|</span>
+            <span id="hudFps" style="color:var(--muted)">60 FPS</span>
+            <span class="hide-lg" style="color:rgba(255,255,255,0.16)">|</span>
+            <span id="hudRes" class="hide-lg" style="color:var(--muted)">0×0</span>
+            <span class="hide-lg" style="color:rgba(255,255,255,0.16)">|</span>
+            <span id="hudPrec" class="hide-lg" style="color:var(--muted)">HDR32F</span>
+          </div>
         </div>
       </div>
 
       <!-- Floating Quick Selected Object Bar -->
       <div id="quickObjBar" class="vp-top-right glass hidden">
-        <span id="quickObjName" class="truncate" style="font-weight:600;color:#fff;max-width:130px">Objeto</span>
+        <span id="quickObjName" class="truncate" style="font-weight:700;color:#fff;max-width:120px">Objeto</span>
         <div class="divider-v"></div>
-        <div class="row" style="gap:5px" title="Material rápido">
+        <div class="row" style="gap:6px" title="Material rápido">
           <button data-qmat="glass" title="Cristal" class="qmat-btn" style="background:linear-gradient(135deg,#fff,#bae6fd,#38bdf8)"></button>
           <button data-qmat="gold" title="Oro 24K" class="qmat-btn" style="background:linear-gradient(135deg,#fde68a,#f59e0b,#92400e)"></button>
           <button data-qmat="opal" title="Ópalo Dicroico" class="qmat-btn" style="background:conic-gradient(#f472b6,#38bdf8,#a78bfa,#34d399,#f472b6)"></button>
@@ -657,99 +875,112 @@
         <button id="btnQuickDel" title="Eliminar (Supr)" class="quick-icon err">✕</button>
       </div>
 
-      <!-- Floating Bottom Magic Prompt Dock (Copiloto Creativo v2) -->
+      <!-- Collapsible Bottom Magic Prompt Dock (Copiloto Creativo v2) -->
       <div id="magicDock" class="magic-dock">
-        <!-- Director's Visual Critique Floating Card -->
-        <div id="critiqueCard" class="critique-card glass hidden">
-          <div class="row-between">
-            <div class="row" style="gap:6px;min-width:0">
-              <span style="color:var(--gold);font-weight:700;font-size:11.5px">✨ Crítica del Director</span>
-              <span id="critiquePersonaTag" class="challenge-badge" style="font-size:10px;color:var(--gold-hi)"></span>
-            </div>
-            <button type="button" id="btnCloseCritique" style="color:var(--muted);padding:2px 5px">✕</button>
+        <!-- Minimized Compact Launcher Bar (Maximizes Mobile Canvas) -->
+        <div id="dockMiniBar" class="dock-mini-bar">
+          <button type="button" id="btnExpandDock" class="btn-gold">✦ Esculpir IA ▲</button>
+          <button type="button" id="btnMiniPhysics" title="Físicas rápidas" class="btn btn-icon">⚡</button>
+          <button type="button" id="btnMiniUndo" title="Deshacer" class="btn btn-icon">↶</button>
+        </div>
+
+        <div class="dock-expandable col" style="gap:7px">
+          <div class="dock-head-strip">
+            <button type="button" id="btnMinDock" title="Minimizar barra inferior para ver pantalla completa" class="dock-collapse-btn">▼ Minimizar barra IA</button>
           </div>
-          <div id="critiqueText" style="font-size:11.5px;color:#dbe4f3;line-height:1.45"></div>
-          <div id="critiqueOpts" class="critique-opts"></div>
-        </div>
 
-        <div class="chips-row">
-          <button type="button" data-chip="Escultura orgánica de mercurio líquido y ópalo con fusión SDF y cristal tallado" class="chip" style="border-color:rgba(56,189,248,0.45);color:#bae6fd">🫧 Mercurio SDF</button>
-          <button type="button" data-chip="Construye una poción mágica de cristal esmeralda brillante con tapón de oro y burbujas neón" class="chip">🧪 Poción</button>
-          <button type="button" data-chip="Construye un robot futurista metálico con ojos neón cian y pecho luminoso" class="chip">🤖 Robot</button>
-          <button type="button" data-chip="Un faro nocturno de mármol y oro con haz de luz brillante sobre rocas oscuras" class="chip">🗼 Faro</button>
-          <button type="button" data-chip="Un joyero de diamante prismático y ópalo flotando sobre un pedestal de obsidiana" class="chip">💎 Ópalo</button>
-          <button type="button" data-chip="Una ciudad nocturna futurista con rascacielos de vidrio, cromo y torres neón" class="chip">🌆 Neón</button>
-          <button type="button" id="btnSurprise" class="chip chip-gold">✦ Sorpréndeme</button>
-        </div>
+          <!-- Director's Visual Critique Floating Card -->
+          <div id="critiqueCard" class="critique-card glass hidden">
+            <div class="row-between">
+              <div class="row" style="gap:6px;min-width:0">
+                <span style="color:var(--gold);font-weight:700;font-size:12px">✨ Crítica del Director</span>
+                <span id="critiquePersonaTag" class="challenge-badge" style="font-size:10.5px;color:var(--gold-hi)"></span>
+              </div>
+              <button type="button" id="btnCloseCritique" class="btn btn-sm btn-icon" style="min-width:34px;min-height:34px">✕</button>
+            </div>
+            <div id="critiqueText" style="font-size:12px;color:var(--fg);line-height:1.45"></div>
+            <div id="critiqueOpts" class="critique-opts"></div>
+          </div>
 
-        <div class="magic-capsule glass">
-          <!-- Copiloto v2 Mini-Toolbar -->
-          <div class="copilot-bar">
-            <div class="copilot-group">
-              <select id="aiPersona" title="Personalidad del Director Creativo IA" class="cp-select">
-                <option value="director">🎬 Director Cine</option>
-                <option value="zen">🏛 Arquitecto Zen</option>
-                <option value="cyber">⚡ Dir. Cyberpunk</option>
-                <option value="jeweler">💎 Maestro Joyero</option>
-                <option value="surreal">🌀 Surrealista</option>
+          <div class="chips-row">
+            <button type="button" data-chip="Escultura orgánica de mercurio líquido y ópalo con fusión SDF y cristal tallado" class="chip" style="color:var(--cyan)">🫧 Mercurio SDF</button>
+            <button type="button" data-chip="Construye una poción mágica de cristal esmeralda brillante con tapón de oro y burbujas neón" class="chip">🧪 Poción</button>
+            <button type="button" data-chip="Construye un robot futurista metálico con ojos neón cian y pecho luminoso" class="chip">🤖 Robot</button>
+            <button type="button" data-chip="Un faro nocturno de mármol y oro con haz de luz brillante sobre rocas oscuras" class="chip">🗼 Faro</button>
+            <button type="button" data-chip="Un joyero de diamante prismático y ópalo flotando sobre un pedestal de obsidiana" class="chip">💎 Ópalo</button>
+            <button type="button" data-chip="Una ciudad nocturna futurista con rascacielos de vidrio, cromo y torres neón" class="chip">🌆 Neón</button>
+            <button type="button" id="btnSurprise" class="chip chip-gold">✦ Sorpréndeme</button>
+          </div>
+
+          <div class="magic-capsule glass">
+            <!-- Copiloto v2 Mini-Toolbar -->
+            <div class="copilot-bar">
+              <div class="copilot-group">
+                <select id="aiPersona" title="Personalidad del Director Creativo IA" class="cp-select">
+                  <option value="director">🎬 Director Cine</option>
+                  <option value="zen">🏛 Arquitecto Zen</option>
+                  <option value="cyber">⚡ Dir. Cyberpunk</option>
+                  <option value="jeweler">💎 Maestro Joyero</option>
+                  <option value="surreal">🌀 Surrealista</option>
+                </select>
+
+                <button type="button" id="btnAiVision" title="Visión multimodal + Auto-Pulido en 2 pasadas (mira el render real antes y después)" class="cp-btn on">
+                  👁 <span>Visión + Pulido</span>
+                </button>
+
+                <button type="button" id="btnAiMemory" title="Abrir Grimorio de Memoria Creativa y ADN de Estilo" class="cp-btn on-gold">
+                  🧠 <span>Memoria (<span id="memCountBadge">0</span>)</span>
+                </button>
+              </div>
+
+              <div class="copilot-group">
+                <span id="refThumbPill" class="ref-thumb-pill hidden">
+                  <img id="refThumbImg" alt="ref" />
+                  <span>Ref</span>
+                  <button type="button" id="btnClearRef" title="Quitar imagen de referencia" style="color:#fff;padding:0 3px">✕</button>
+                </span>
+                <input id="inputRefImg" type="file" accept="image/*" class="hidden" />
+                <button type="button" id="btnAiRefImg" title="Subir imagen/boceto de referencia (Mood-to-3D)" class="cp-btn">🖼 <span class="hide-sm">Ref</span></button>
+                <button type="button" id="btnAiRemember" title="Guardar esta obra en tu Memoria Creativa para que la IA aprenda tu estilo" class="cp-btn">★ <span class="hide-sm">Recordar</span></button>
+                <button type="button" id="btnAiCritique" title="Pedir al Director IA que mire tu escena y proponga 3 mejoras en 1 clic" class="cp-btn on-gold">✨ <span>Crítica</span></button>
+                <button type="button" id="btnClearChat" title="Limpiar hilo de conversación" class="cp-btn hidden">💬 <span id="chatTurnsBadge">0</span> ✕</button>
+              </div>
+            </div>
+
+            <form id="aiForm" class="magic-form">
+              <button type="button" id="btnAiConfig" title="Configurar Gemini API Key (opcional)" class="btn btn-sm">
+                <span id="aiKeyDot" class="dot dot-cyan"></span>
+                <span id="aiModelBadge" class="hide-sm">IA Instantánea</span>
+              </button>
+
+              <input
+                id="aiPrompt"
+                type="text"
+                autocomplete="off"
+                placeholder="Esculpe o señala una pieza (ej: 'diamante', 'espada neón')…"
+                class="magic-input select-text"
+              />
+
+              <select id="aiMode" title="Auto detecta si hablas de la escena/pieza actual o quieres una obra nueva" class="field-select hide-sm" style="min-height:42px;padding:6px 10px;font-size:12px">
+                <option value="auto">Auto</option>
+                <option value="replace">Nueva</option>
+                <option value="edit">Editar</option>
               </select>
 
-              <button type="button" id="btnAiVision" title="Visión multimodal + Auto-Pulido en 2 pasadas (mira el render real antes y después)" class="cp-btn on">
-                👁 <span>Visión + Pulido</span>
+              <button type="button" id="btnUndo" disabled title="Deshacer (Ctrl+Z)" class="btn btn-icon">↶</button>
+              <button type="button" id="btnRedo" disabled title="Rehacer (Ctrl+Shift+Z)" class="btn btn-icon hide-sm">↷</button>
+
+              <button type="submit" id="btnAiBuild" class="btn-gold">
+                <span id="aiBuildLabel">Esculpir</span>
               </button>
+            </form>
 
-              <button type="button" id="btnAiMemory" title="Abrir Grimorio de Memoria Creativa y ADN de Estilo" class="cp-btn on-gold">
-                🧠 <span>Memoria (<span id="memCountBadge">0</span>)</span>
-              </button>
-            </div>
-
-            <div class="copilot-group">
-              <span id="refThumbPill" class="ref-thumb-pill hidden">
-                <img id="refThumbImg" alt="ref" />
-                <span>Ref</span>
-                <button type="button" id="btnClearRef" title="Quitar imagen de referencia" style="color:#fff;padding:0 2px">✕</button>
-              </span>
-              <input id="inputRefImg" type="file" accept="image/*" class="hidden" />
-              <button type="button" id="btnAiRefImg" title="Subir imagen/boceto de referencia (Mood-to-3D)" class="cp-btn">🖼 <span class="hide-sm">Ref</span></button>
-              <button type="button" id="btnAiRemember" title="Guardar esta obra en tu Memoria Creativa para que la IA aprenda tu estilo" class="cp-btn">★ <span class="hide-sm">Recordar</span></button>
-              <button type="button" id="btnAiCritique" title="Pedir al Director IA que mire tu escena y proponga 3 mejoras en 1 clic" class="cp-btn on-gold">✨ <span>Crítica</span></button>
-              <button type="button" id="btnClearChat" title="Limpiar hilo de conversación" class="cp-btn hidden">💬 <span id="chatTurnsBadge">0</span> ✕</button>
-            </div>
-          </div>
-
-          <form id="aiForm" class="magic-form">
-            <button type="button" id="btnAiConfig" title="Configurar Gemini API Key (opcional)" class="btn btn-sm" style="padding:6px 9px;border-radius:10px">
-              <span id="aiKeyDot" class="dot dot-cyan"></span>
-              <span id="aiModelBadge" class="hide-sm">IA Instantánea</span>
-            </button>
-
-            <input
-              id="aiPrompt"
-              type="text"
-              autocomplete="off"
-              placeholder="Esculpe o señala una pieza y habla (ej: 'haz esto de diamante', 'más dramático', 'espada neón')…"
-              class="magic-input select-text"
-            />
-
-            <select id="aiMode" title="Auto detecta si hablas de la escena/pieza actual o quieres una obra nueva" class="field-select" style="padding:6px 8px;border-radius:10px;font-size:11px">
-              <option value="auto">Auto</option>
-              <option value="replace">Nueva</option>
-              <option value="edit">Editar</option>
-            </select>
-
-            <button type="button" id="btnUndo" disabled title="Deshacer (Ctrl+Z)" class="btn btn-icon" style="border-radius:10px">↶</button>
-            <button type="button" id="btnRedo" disabled title="Rehacer (Ctrl+Shift+Z)" class="btn btn-icon hide-sm" style="border-radius:10px">↷</button>
-
-            <button type="submit" id="btnAiBuild" class="btn-gold" style="padding:6px 13px;border-radius:10px">
-              <span id="aiBuildLabel">Esculpir</span>
-            </button>
-          </form>
-
-          <div id="aiStatusRow" class="ai-status hidden">
-            <div id="aiStatusText" class="truncate" style="color:var(--muted)"></div>
-            <div class="row" style="flex-shrink:0">
-              <button type="button" id="btnAiFallback" class="btn btn-sm hidden">Usar motor instantáneo</button>
-              <button type="button" id="btnAiCloseStatus" style="color:var(--muted);padding:2px 4px">✕</button>
+            <div id="aiStatusRow" class="ai-status hidden">
+              <div id="aiStatusText" class="truncate" style="color:var(--muted)"></div>
+              <div class="row" style="flex-shrink:0">
+                <button type="button" id="btnAiFallback" class="btn btn-sm hidden">Usar motor instantáneo</button>
+                <button type="button" id="btnAiCloseStatus" class="btn btn-sm btn-icon" style="min-width:32px;min-height:32px">✕</button>
+              </div>
             </div>
           </div>
         </div>
@@ -759,11 +990,12 @@
       <div id="toast" class="toast glass hidden"></div>
     </main>
 
-    <!-- Collapsible Right Studio Pro Sidebar (starts collapsed for clean FTUE) -->
+    <!-- Collapsible Studio Pro Inspector Drawer (Bottom sheet on mobile) -->
     <aside id="inspectorPanel" class="inspector hidden">
       <div class="tabs">
-        <button data-tab="scene" class="tab-btn active">Escena y Materiales</button>
-        <button data-tab="render" class="tab-btn">Cámara y Óptica</button>
+        <button data-tab="scene" class="tab-btn active">Escena</button>
+        <button data-tab="render" class="tab-btn">Óptica</button>
+        <button id="btnCloseInspector" title="Cerrar Estudio Pro" class="btn btn-sm btn-icon" style="min-width:38px;min-height:38px" aria-label="Cerrar panel Pro">✕</button>
       </div>
 
       <!-- TAB 1: Scene & Materials -->
@@ -2551,6 +2783,32 @@ void main() {
     ];
   }
 
+  function qrotJS(q, v) {
+    const qx = q[0], qy = q[1], qz = q[2], qw = q[3];
+    const tx = 2 * (qy * v[2] - qz * v[1]);
+    const ty = 2 * (qz * v[0] - qx * v[2]);
+    const tz = 2 * (qx * v[1] - qy * v[0]);
+    return [
+      v[0] + qw * tx + (qy * tz - qz * ty),
+      v[1] + qw * ty + (qz * tx - qx * tz),
+      v[2] + qw * tz + (qx * ty - qy * tx)
+    ];
+  }
+
+  function quatToEulerDeg(q) {
+    const x = q[0], y = q[1], z = q[2], w = q[3];
+    const sinP = Math.max(-1, Math.min(1, 2 * (w * y - x * z)));
+    const rad2deg = 180 / Math.PI;
+    if (Math.abs(sinP) > 0.99999) {
+      const rx = Math.atan2(-2 * (y * z - w * x), 1 - 2 * (x * x + z * z)) * rad2deg;
+      return [rx, Math.sign(sinP) * 90, 0];
+    }
+    const rx = Math.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y)) * rad2deg;
+    const ry = Math.asin(sinP) * rad2deg;
+    const rz = Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)) * rad2deg;
+    return [rx, ry, rz];
+  }
+
   function computeBoundingRadius(obj) {
     const [sx, sy, sz] = obj.size;
     if (obj.type === 0) return sx + 0.01;
@@ -2700,7 +2958,7 @@ void main() {
     recordingReel: false,
     activeChallenge: null,
     adaptiveScale: 1.0,
-    physics: { enabled: false, gravity: -14.0, grabbedIdx: -1, grabPlaneDist: 5.0, grabVel: [0, 0, 0], lastMoveTime: 0 },
+    physics: { enabled: false, gravity: -9.81, accum: 0, grabbedIdx: -1, grabPlaneDist: 5.0, grabVel: [0, 0, 0], lastMoveTime: 0 },
     undoStack: [],
     redoStack: []
   };
@@ -2747,7 +3005,10 @@ void main() {
     syncUI();
   }
   function syncHistoryButtons() {
-    document.getElementById('btnUndo').disabled = state.undoStack.length === 0;
+    const noUndo = state.undoStack.length === 0;
+    document.getElementById('btnUndo').disabled = noUndo;
+    const miniUndo = document.getElementById('btnMiniUndo');
+    if (miniUndo) miniUndo.disabled = noUndo;
     document.getElementById('btnRedo').disabled = state.redoStack.length === 0;
   }
   function performUndo() {
@@ -3206,7 +3467,7 @@ void main() {
       const o4 = i * 4;
       bufPosType[o4] = o.pos[0]; bufPosType[o4 + 1] = o.pos[1]; bufPosType[o4 + 2] = o.pos[2]; bufPosType[o4 + 3] = o.type;
       bufSizeBound[o4] = o.size[0]; bufSizeBound[o4 + 1] = o.size[1]; bufSizeBound[o4 + 2] = o.size[2]; bufSizeBound[o4 + 3] = computeBoundingRadius(o);
-      const q = eulerToQuat(o.rot[0], o.rot[1], o.rot[2]);
+      const q = (state.physics.enabled && o._q) ? o._q : eulerToQuat(o.rot[0], o.rot[1], o.rot[2]);
       bufQuat[o4] = q[0]; bufQuat[o4 + 1] = q[1]; bufQuat[o4 + 2] = q[2]; bufQuat[o4 + 3] = q[3];
 
       // Convert sRGB colors to linear light space
@@ -3386,158 +3647,738 @@ void main() {
   // =========================================================================
   // 3D RIGID-BODY PHYSICS ENGINE (Gravity, Collisions, Grab & Throw)
   // =========================================================================
-  function ensurePhysicsProps(o) {
+  // =========================================================================
+  // LUMINA RIGID-BODY PHYSICS ENGINE v2 (Exact SDF + Sequential Impulse + Coulomb)
+  // =========================================================================
+  const PHYS_FIXED_DT = 1 / 120;
+  const PHYS_SOLVER_ITERS = 6;
+  const PHYS_SLOP = 0.0035;
+  const PHYS_BAUMGARTE = 0.22;
+  const PHYS_RESTITUTION_VEL = 0.78;
+
+  function wakePhysicsBody(o) {
+    if (!o) return;
+    o._sleeping = false;
+    o._sleepTimer = 0;
+  }
+
+  function wakeAllPhysics() {
+    for (const o of state.objects) wakePhysicsBody(o);
+  }
+
+  function buildLocalFeaturePoints(o) {
+    const [sx, sy, sz] = o.size;
+    const pts = [];
+    let rMargin = 0;
+    if (o.type === 0) {
+      rMargin = sx;
+    } else if (o.type === 1) {
+      const b = Math.min(o.bevel || 0, Math.min(sx, sy, sz) * 0.45);
+      const ex = Math.max(0.01, sx - b), ey = Math.max(0.01, sy - b), ez = Math.max(0.01, sz - b);
+      rMargin = b;
+      for (const ix of [-1, 1]) for (const iy of [-1, 1]) for (const iz of [-1, 1]) {
+        pts.push([ix * ex, iy * ey, iz * ez]);
+      }
+    } else if (o.type === 2) {
+      const segs = 8;
+      for (let k = 0; k < segs; k++) {
+        const ang = (k / segs) * Math.PI * 2;
+        const cx = Math.cos(ang) * sx, cz = Math.sin(ang) * sx;
+        pts.push([cx, sy, cz], [cx, -sy, cz]);
+      }
+    } else if (o.type === 3) {
+      pts.push([0, sy, 0]);
+      const segs = 8;
+      for (let k = 0; k < segs; k++) {
+        const ang = (k / segs) * Math.PI * 2;
+        pts.push([Math.cos(ang) * sx, -sy, Math.sin(ang) * sx]);
+      }
+    } else if (o.type === 4) {
+      rMargin = sy;
+      const segs = 8;
+      for (let k = 0; k < segs; k++) {
+        const ang = (k / segs) * Math.PI * 2;
+        pts.push([Math.cos(ang) * sx, 0, Math.sin(ang) * sx]);
+      }
+    } else if (o.type === 5) {
+      rMargin = sx;
+      pts.push([0, sy, 0], [0, -sy, 0]);
+    }
+    o._pts = pts;
+    o._rMargin = rMargin;
+  }
+
+  function ensurePhysicsProps(o, forceRecalc = false) {
     if (!o.vel) o.vel = [0, 0, 0];
     if (!o.angVel) o.angVel = [0, 0, 0];
-    if (!o.mass) o.mass = Math.max(0.4, Math.pow(computeBoundingRadius(o), 3) * 2.2);
+    if (!o._invIW || !Array.isArray(o._invIW)) o._invIW = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    if (o._sleeping === undefined) o._sleeping = false;
+    if (o._sleepTimer === undefined) o._sleepTimer = 0;
+
+    const geomSig = `${o.type}|${o.size[0].toFixed(3)},${o.size[1].toFixed(3)},${o.size[2].toFixed(3)}|${(o.bevel || 0).toFixed(3)}|${o.metallic.toFixed(2)}|${o.roughness.toFixed(2)}|${o.transmission.toFixed(2)}`;
+    if (forceRecalc || o._geomSig !== geomSig) {
+      o._geomSig = geomSig;
+      const [sx, sy, sz] = o.size;
+      let vol = 1.0;
+      if (o.type === 0) vol = (4 / 3) * Math.PI * sx * sx * sx;
+      else if (o.type === 1) vol = 8 * sx * sy * sz;
+      else if (o.type === 2) vol = 2 * Math.PI * sx * sx * sy;
+      else if (o.type === 3) vol = (2 / 3) * Math.PI * sx * sx * sy;
+      else if (o.type === 4) vol = 2 * Math.PI * Math.PI * sx * sy * sy;
+      else if (o.type === 5) vol = Math.PI * sx * sx * (2 * sy + (4 / 3) * sx);
+
+      // Material-driven physical density, restitution & Coulomb friction
+      const density = o.metallic >= 0.65 ? (5.8 + o.metallic * 2.4)
+        : (o.transmission >= 0.5 ? 2.6 : (1.45 + (1.0 - o.roughness) * 0.45));
+      const mass = Math.max(0.25, Math.min(60.0, vol * density));
+      o.mass = mass;
+      o._invMass = 1.0 / mass;
+
+      // Analytical principal moments of inertia (local axes)
+      let Ix = 1, Iy = 1, Iz = 1;
+      if (o.type === 0) {
+        Ix = Iy = Iz = 0.4 * mass * sx * sx;
+      } else if (o.type === 1) {
+        Ix = (mass / 3) * (sy * sy + sz * sz);
+        Iy = (mass / 3) * (sx * sx + sz * sz);
+        Iz = (mass / 3) * (sx * sx + sy * sy);
+      } else if (o.type === 2) {
+        Iy = 0.5 * mass * sx * sx;
+        Ix = Iz = (mass / 12) * (3 * sx * sx + 4 * sy * sy);
+      } else if (o.type === 3) {
+        Iy = 0.3 * mass * sx * sx;
+        Ix = Iz = 0.15 * mass * sx * sx + 0.24 * mass * sy * sy;
+      } else if (o.type === 4) {
+        Iy = mass * (sx * sx + 0.75 * sy * sy);
+        Ix = Iz = mass * (0.5 * sx * sx + 0.625 * sy * sy);
+      } else if (o.type === 5) {
+        const H = sy * 2 + sx * 1.333;
+        Iy = 0.45 * mass * sx * sx;
+        Ix = Iz = (mass / 12) * (3 * sx * sx + H * H);
+      }
+      o._invILocal = [1 / Math.max(0.008, Ix), 1 / Math.max(0.008, Iy), 1 / Math.max(0.008, Iz)];
+
+      // Smooth hard surfaces (glass/metal) bounce crisper and slide more; rough matte grips more
+      const smooth = 1.0 - Math.max(0, Math.min(1, o.roughness));
+      o._restitution = o.transmission >= 0.5 ? (0.46 + 0.14 * smooth)
+        : (o.metallic >= 0.65 ? (0.36 + 0.18 * smooth) : (0.18 + 0.22 * smooth));
+      o._muS = 0.26 + 0.58 * o.roughness + (o.metallic >= 0.65 ? -0.06 : 0.04);
+      o._muD = o._muS * 0.74;
+
+      buildLocalFeaturePoints(o);
+    }
+
+    const rotSig = `${o.rot[0].toFixed(2)},${o.rot[1].toFixed(2)},${o.rot[2].toFixed(2)}`;
+    if (!o._q || o._rotSig !== rotSig) {
+      o._q = eulerToQuat(o.rot[0], o.rot[1], o.rot[2]);
+      o._rotSig = rotSig;
+    }
+  }
+
+  function updateInvInertiaWorld(o) {
+    const q = o._q;
+    const x = q[0], y = q[1], z = q[2], w = q[3];
+    const xx = x * x, yy = y * y, zz = z * z;
+    const xy = x * y, xz = x * z, yz = y * z;
+    const wx = w * x, wy = w * y, wz = w * z;
+
+    const r00 = 1 - 2 * (yy + zz), r01 = 2 * (xy - wz), r02 = 2 * (xz + wy);
+    const r10 = 2 * (xy + wz),     r11 = 1 - 2 * (xx + zz), r12 = 2 * (yz - wx);
+    const r20 = 2 * (xz - wy),     r21 = 2 * (yz + wx),     r22 = 1 - 2 * (xx + yy);
+
+    const ix = o._invILocal[0], iy = o._invILocal[1], iz = o._invILocal[2];
+    const m = o._invIW;
+    m[0] = r00 * r00 * ix + r01 * r01 * iy + r02 * r02 * iz;
+    m[1] = r00 * r10 * ix + r01 * r11 * iy + r02 * r12 * iz;
+    m[2] = r00 * r20 * ix + r01 * r21 * iy + r02 * r22 * iz;
+    m[3] = m[1];
+    m[4] = r10 * r10 * ix + r11 * r11 * iy + r12 * r12 * iz;
+    m[5] = r10 * r20 * ix + r11 * r21 * iy + r12 * r22 * iz;
+    m[6] = m[2];
+    m[7] = m[5];
+    m[8] = r20 * r20 * ix + r21 * r21 * iy + r22 * r22 * iz;
+  }
+
+  function sdfLocalJS(o, lx, ly, lz) {
+    const [sx, sy, sz] = o.size;
+    if (o.type === 0) return Math.hypot(lx, ly, lz) - sx;
+    if (o.type === 1) {
+      const b = Math.min(o.bevel || 0, Math.min(sx, sy, sz) * 0.45);
+      const qx = Math.abs(lx) - (sx - b);
+      const qy = Math.abs(ly) - (sy - b);
+      const qz = Math.abs(lz) - (sz - b);
+      return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - b;
+    }
+    if (o.type === 2) {
+      const dx = Math.hypot(lx, lz) - sx;
+      const dy = Math.abs(ly) - sy;
+      return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0);
+    }
+    if (o.type === 3) {
+      const H = sy * 2.0;
+      const q0 = Math.hypot(lx, lz);
+      const q1 = sy - ly;
+      const kLenSq = sx * sx + H * H;
+      const t = Math.max(0, Math.min(1, (q0 * sx + q1 * H) / (kLenSq || 1e-6)));
+      const a0 = q0 - sx * t, a1 = q1 - H * t;
+      const b0 = q0 - sx * Math.max(0, Math.min(1, q0 / (sx || 1e-6))), b1 = q1 - H;
+      const dSq = Math.min(a0 * a0 + a1 * a1, b0 * b0 + b1 * b1);
+      const inside = (q1 > 0 && q1 < H && q0 * H < sx * q1);
+      return (inside ? -1 : 1) * Math.sqrt(dSq);
+    }
+    if (o.type === 4) {
+      return Math.hypot(Math.hypot(lx, lz) - sx, ly) - sy;
+    }
+    // type 5: Capsule
+    const cy = Math.max(-sy, Math.min(sy, ly));
+    return Math.hypot(lx, ly - cy, lz) - sx;
+  }
+
+  function sdfNormalLocalJS(o, lx, ly, lz) {
+    if (o.type === 0) {
+      const len = Math.hypot(lx, ly, lz);
+      return len > 1e-6 ? [lx / len, ly / len, lz / len] : [0, 1, 0];
+    }
+    const e = 0.0015;
+    const nx = sdfLocalJS(o, lx + e, ly, lz) - sdfLocalJS(o, lx - e, ly, lz);
+    const ny = sdfLocalJS(o, lx, ly + e, lz) - sdfLocalJS(o, lx, ly - e, lz);
+    const nz = sdfLocalJS(o, lx, ly, lz + e) - sdfLocalJS(o, lx, ly, lz - e);
+    const len = Math.hypot(nx, ny, nz);
+    return len > 1e-6 ? [nx / len, ny / len, nz / len] : [0, 1, 0];
   }
 
   let lastBounceSfxTime = 0;
   function playBounceSfx(impactSpeed) {
     const now = performance.now();
-    if (impactSpeed > 1.2 && now - lastBounceSfxTime > 45) {
+    if (impactSpeed > 1.15 && now - lastBounceSfxTime > 45) {
       lastBounceSfxTime = now;
       SFX.bounce(impactSpeed);
-      if (impactSpeed > 2.5) navigator.vibrate?.(10);
+      if (impactSpeed > 2.6) navigator.vibrate?.(10);
     }
   }
 
-  function stepPhysics(dtSec) {
-    if (!state.physics.enabled || state.objects.length === 0) return;
-    const subSteps = 2;
-    const h = Math.min(dtSec, 0.04) / subSteps;
-    const g = state.physics.gravity;
-    const restitution = 0.56;
-    const objs = state.objects;
-    let anyMoving = state.physics.grabbedIdx >= 0;
+  function pushEnvContacts(o, idx, lim, isCornell, floorRough, contacts) {
+    const floorMuS = 0.24 + 0.58 * floorRough;
+    const floorMuD = floorMuS * 0.72;
+    const muS = Math.sqrt(o._muS * floorMuS);
+    const muD = Math.sqrt(o._muD * floorMuD);
+    const wallMuS = Math.sqrt(o._muS * 0.42);
+    const wallMuD = wallMuS * 0.72;
+    const rest = o._restitution;
 
-    for (const o of objs) ensurePhysicsProps(o);
+    const addEnv = (px, py, pz, nx, ny, nz, pen, mS, mD, isFloor) => {
+      contacts.push({
+        ia: -1, ib: idx,
+        px, py, pz,
+        nx, ny, nz,
+        pen,
+        rest, muS: mS, muD: mD,
+        jN: 0, isFloor
+      });
+    };
 
-    for (let s = 0; s < subSteps; s++) {
-      // 1. Integrate velocities & positions
-      for (let i = 0; i < objs.length; i++) {
-        const o = objs[i];
-        if (i === state.physics.grabbedIdx) {
-          o.vel[0] = 0; o.vel[1] = 0; o.vel[2] = 0;
-          continue;
-        }
-        o.vel[1] += g * h;
-        o.pos[0] += o.vel[0] * h;
-        o.pos[1] += o.vel[1] * h;
-        o.pos[2] += o.vel[2] * h;
+    if (o.type === 0) {
+      const r = o.size[0];
+      const [x, y, z] = o.pos;
+      if (y - r < 0) addEnv(x, 0, z, 0, 1, 0, r - y, muS, muD, true);
+      if (isCornell && y + r > 3.88) addEnv(x, 3.88, z, 0, -1, 0, (y + r) - 3.88, wallMuS, wallMuD, false);
+      if (x - r < -lim) addEnv(-lim, y, z, 1, 0, 0, (-lim) - (x - r), wallMuS, wallMuD, false);
+      else if (x + r > lim) addEnv(lim, y, z, -1, 0, 0, (x + r) - lim, wallMuS, wallMuD, false);
+      if (z - r < -lim) addEnv(x, y, -lim, 0, 0, 1, (-lim) - (z - r), wallMuS, wallMuD, false);
+      else if (z + r > lim) addEnv(x, y, lim, 0, 0, -1, (z + r) - lim, wallMuS, wallMuD, false);
+      return;
+    }
 
-        // Spin integration
-        if (o.type !== 0) {
-          o.rot[0] = ((o.rot[0] + o.angVel[0] * h * 57.3 + 180) % 360) - 180;
-          o.rot[1] = ((o.rot[1] + o.angVel[1] * h * 57.3 + 180) % 360) - 180;
-          o.rot[2] = ((o.rot[2] + o.angVel[2] * h * 57.3 + 180) % 360) - 180;
-        }
-
-        // Floor collision (y = 0)
-        const minY = computeFloorSnapY(o);
-        if (o.pos[1] < minY) {
-          o.pos[1] = minY;
-          if (o.vel[1] < 0) {
-            const impact = -o.vel[1];
-            if (impact > 0.65) {
-              o.vel[1] = impact * restitution;
-              playBounceSfx(impact);
-            } else {
-              o.vel[1] = 0;
-            }
-            // Floor friction
-            o.vel[0] *= 0.86;
-            o.vel[2] *= 0.86;
-            o.angVel[0] *= 0.82;
-            o.angVel[1] *= 0.82;
-            o.angVel[2] *= 0.82;
-          }
-        }
-
-        // Arena / Cornell Box bounds
-        const lim = state.sceneMode === 1 ? 2.25 : 4.4;
-        for (const ax of [0, 2]) {
-          const r = computeBoundingRadius(o) * 0.65;
-          if (o.pos[ax] < -lim + r) {
-            o.pos[ax] = -lim + r;
-            if (o.vel[ax] < 0) { playBounceSfx(-o.vel[ax]); o.vel[ax] = -o.vel[ax] * restitution; }
-          } else if (o.pos[ax] > lim - r) {
-            o.pos[ax] = lim - r;
-            if (o.vel[ax] > 0) { playBounceSfx(o.vel[ax]); o.vel[ax] = -o.vel[ax] * restitution; }
-          }
-        }
-        if (state.sceneMode === 1 && o.pos[1] > 3.8) {
-          o.pos[1] = 3.8;
-          if (o.vel[1] > 0) o.vel[1] = -o.vel[1] * restitution;
-        }
-
-        // Air damping
-        o.vel[0] *= 0.996; o.vel[1] *= 0.998; o.vel[2] *= 0.996;
-        o.angVel[0] *= 0.985; o.angVel[1] *= 0.985; o.angVel[2] *= 0.985;
+    const pts = o._pts;
+    const rM = o._rMargin;
+    const q = o._q;
+    const [ox, oy, oz] = o.pos;
+    // Collect deepest contacts (cap floor contacts to 4 well-spread points for speed & stability)
+    const floorHits = [];
+    for (let k = 0; k < pts.length; k++) {
+      const w = qrotJS(q, pts[k]);
+      const wx = ox + w[0], wy = oy + w[1], wz = oz + w[2];
+      const penY = rM - wy;
+      if (penY > 0) floorHits.push([wx, 0, wz, penY]);
+      if (isCornell) {
+        const penCeil = (wy + rM) - 3.88;
+        if (penCeil > 0) addEnv(wx, 3.88, wz, 0, -1, 0, penCeil, wallMuS, wallMuD, false);
       }
+      if (wx - rM < -lim) addEnv(-lim, wy, wz, 1, 0, 0, (-lim) - (wx - rM), wallMuS, wallMuD, false);
+      else if (wx + rM > lim) addEnv(lim, wy, wz, -1, 0, 0, (wx + rM) - lim, wallMuS, wallMuD, false);
+      if (wz - rM < -lim) addEnv(wx, wy, -lim, 0, 0, 1, (-lim) - (wz - rM), wallMuS, wallMuD, false);
+      else if (wz + rM > lim) addEnv(wx, wy, lim, 0, 0, -1, (wz + rM) - lim, wallMuS, wallMuD, false);
+    }
 
-      // 2. Pairwise Object-to-Object Collisions
-      for (let i = 0; i < objs.length; i++) {
-        for (let j = i + 1; j < objs.length; j++) {
-          const a = objs[i], b = objs[j];
-          const ra = computeBoundingRadius(a) * 0.92;
-          const rb = computeBoundingRadius(b) * 0.92;
-          const dx = b.pos[0] - a.pos[0];
-          const dy = b.pos[1] - a.pos[1];
-          const dz = b.pos[2] - a.pos[2];
-          const distSq = dx * dx + dy * dy + dz * dz;
-          const minDist = ra + rb;
-          if (distSq >= minDist * minDist) continue;
-
-          const dist = Math.sqrt(distSq) || 0.001;
-          const nx = dx / dist, ny = dy / dist, nz = dz / dist;
-          const overlap = minDist - dist;
-
-          const invMa = (i === state.physics.grabbedIdx) ? 0 : (1 / a.mass);
-          const invMb = (j === state.physics.grabbedIdx) ? 0 : (1 / b.mass);
-          const invSum = invMa + invMb;
-          if (invSum <= 0) continue;
-
-          // Positional separation
-          const sep = overlap / invSum;
-          a.pos[0] -= nx * sep * invMa; a.pos[1] -= ny * sep * invMa; a.pos[2] -= nz * sep * invMa;
-          b.pos[0] += nx * sep * invMb; b.pos[1] += ny * sep * invMb; b.pos[2] += nz * sep * invMb;
-
-          // Relative velocity along normal
-          const rvx = b.vel[0] - a.vel[0];
-          const rvy = b.vel[1] - a.vel[1];
-          const rvz = b.vel[2] - a.vel[2];
-          const velAlongN = rvx * nx + rvy * ny + rvz * nz;
-
-          if (velAlongN < 0) {
-            const jImp = -(1 + restitution) * velAlongN / invSum;
-            a.vel[0] -= jImp * invMa * nx; a.vel[1] -= jImp * invMa * ny; a.vel[2] -= jImp * invMa * nz;
-            b.vel[0] += jImp * invMb * nx; b.vel[1] += jImp * invMb * ny; b.vel[2] += jImp * invMb * nz;
-
-            // Subtle spin on impact
-            const spin = Math.min(4.0, Math.abs(velAlongN) * 0.45);
-            a.angVel[0] += nz * spin; a.angVel[2] -= nx * spin;
-            b.angVel[0] -= nz * spin; b.angVel[2] += nx * spin;
-            playBounceSfx(-velAlongN);
-          }
+    if (floorHits.length <= 4) {
+      for (const h of floorHits) addEnv(h[0], h[1], h[2], 0, 1, 0, h[3], muS, muD, true);
+    } else {
+      // Pick 4 extreme/deepest floor contact points to form a clean supporting polygon
+      floorHits.sort((u, v) => v[3] - u[3]);
+      const picked = [floorHits[0]];
+      for (let i = 1; i < floorHits.length && picked.length < 4; i++) {
+        const cand = floorHits[i];
+        let farEnough = true;
+        for (const p of picked) {
+          if (Math.hypot(cand[0] - p[0], cand[2] - p[2]) < 0.08) { farEnough = false; break; }
         }
+        if (farEnough) picked.push(cand);
+      }
+      for (const h of picked) addEnv(h[0], h[1], h[2], 0, 1, 0, h[3], muS, muD, true);
+    }
+  }
+
+  function pushPairContacts(a, ia, b, ib, contacts) {
+    // Skip invisible boolean SDF carvers
+    if ((a.blend || 0) < -0.005 || (b.blend || 0) < -0.005) return;
+
+    const dx = b.pos[0] - a.pos[0];
+    const dy = b.pos[1] - a.pos[1];
+    const dz = b.pos[2] - a.pos[2];
+    const ra = computeBoundingRadius(a);
+    const rb = computeBoundingRadius(b);
+    const sumR = ra + rb;
+    const distSq = dx * dx + dy * dy + dz * dz;
+    if (distSq >= sumR * sumR) return;
+
+    const rest = Math.max(a._restitution, b._restitution) * 0.92;
+    const muS = Math.sqrt(a._muS * b._muS);
+    const muD = Math.sqrt(a._muD * b._muD);
+
+    // 1. Exact analytical Sphere-Sphere
+    if (a.type === 0 && b.type === 0) {
+      const minDist = a.size[0] + b.size[0];
+      if (distSq >= minDist * minDist) return;
+      const dist = Math.sqrt(distSq);
+      const nx = dist > 1e-5 ? dx / dist : 0;
+      const ny = dist > 1e-5 ? dy / dist : 1;
+      const nz = dist > 1e-5 ? dz / dist : 0;
+      const pen = minDist - dist;
+      const rA = a.size[0] - pen * 0.5;
+      contacts.push({
+        ia, ib,
+        px: a.pos[0] + nx * rA, py: a.pos[1] + ny * rA, pz: a.pos[2] + nz * rA,
+        nx, ny, nz, pen, rest, muS, muD, jN: 0, isFloor: false
+      });
+      return;
+    }
+
+    // 2. Exact analytical Sphere vs Any Shape (via exact local SDF)
+    if (a.type === 0 || b.type === 0) {
+      const sph = a.type === 0 ? a : b;
+      const oth = a.type === 0 ? b : a;
+      const r = sph.size[0];
+      const rel = [sph.pos[0] - oth.pos[0], sph.pos[1] - oth.pos[1], sph.pos[2] - oth.pos[2]];
+      const lp = qinvrotJS(oth._q, rel);
+      const sd = sdfLocalJS(oth, lp[0], lp[1], lp[2]);
+      const pen = r - sd;
+      if (pen <= 0) return;
+      const nl = sdfNormalLocalJS(oth, lp[0], lp[1], lp[2]);
+      const nw = qrotJS(oth._q, nl); // points from oth outward toward sph
+      // Normal must point from A -> B
+      const sign = (a.type === 0) ? -1 : 1;
+      const nx = nw[0] * sign, ny = nw[1] * sign, nz = nw[2] * sign;
+      const px = sph.pos[0] - nw[0] * (r - pen * 0.5);
+      const py = sph.pos[1] - nw[1] * (r - pen * 0.5);
+      const pz = sph.pos[2] - nw[2] * (r - pen * 0.5);
+      contacts.push({ ia, ib, px, py, pz, nx, ny, nz, pen, rest, muS, muD, jN: 0, isFloor: false });
+      return;
+    }
+
+    // 3. General Exact Feature-Point + SDF Narrowphase for Rigid-Body Stacking & Impacts
+    const cands = [];
+    const testPtsAgainst = (src, dst, normalSign) => {
+      const pts = src._pts;
+      const rM = src._rMargin;
+      for (let k = 0; k < pts.length; k++) {
+        const w = qrotJS(src._q, pts[k]);
+        const wx = src.pos[0] + w[0], wy = src.pos[1] + w[1], wz = src.pos[2] + w[2];
+        const lp = qinvrotJS(dst._q, [wx - dst.pos[0], wy - dst.pos[1], wz - dst.pos[2]]);
+        const sd = sdfLocalJS(dst, lp[0], lp[1], lp[2]);
+        const pen = rM - sd;
+        if (pen > 0) {
+          const nl = sdfNormalLocalJS(dst, lp[0], lp[1], lp[2]);
+          const nw = qrotJS(dst._q, nl); // outward from dst
+          const nx = nw[0] * normalSign, ny = nw[1] * normalSign, nz = nw[2] * normalSign;
+          const px = wx - nw[0] * (rM - pen * 0.5);
+          const py = wy - nw[1] * (rM - pen * 0.5);
+          const pz = wz - nw[2] * (rM - pen * 0.5);
+          cands.push({ px, py, pz, nx, ny, nz, pen });
+        }
+      }
+    };
+
+    // Points of A inside B => outward from B points toward A => A->B is -nw (normalSign = -1)
+    testPtsAgainst(a, b, -1);
+    // Points of B inside A => outward from A points toward B => A->B is +nw (normalSign = +1)
+    testPtsAgainst(b, a, 1);
+
+    // Midpoint alternating SDF projection fallback (catches curved/edge-on-edge collisions)
+    if (cands.length === 0) {
+      let mx = (a.pos[0] + b.pos[0]) * 0.5;
+      let my = (a.pos[1] + b.pos[1]) * 0.5;
+      let mz = (a.pos[2] + b.pos[2]) * 0.5;
+      for (let it = 0; it < 4; it++) {
+        const la = qinvrotJS(a._q, [mx - a.pos[0], my - a.pos[1], mz - a.pos[2]]);
+        const da = sdfLocalJS(a, la[0], la[1], la[2]);
+        const na = qrotJS(a._q, sdfNormalLocalJS(a, la[0], la[1], la[2]));
+        const lb = qinvrotJS(b._q, [mx - b.pos[0], my - b.pos[1], mz - b.pos[2]]);
+        const db = sdfLocalJS(b, lb[0], lb[1], lb[2]);
+        const nb = qrotJS(b._q, sdfNormalLocalJS(b, lb[0], lb[1], lb[2]));
+        if (da + db < 0) {
+          // Point is inside or overlapping between both surfaces
+          let nx = na[0] - nb[0], ny = na[1] - nb[1], nz = na[2] - nb[2];
+          const nLen = Math.hypot(nx, ny, nz);
+          if (nLen > 1e-4) { nx /= nLen; ny /= nLen; nz /= nLen; }
+          else {
+            const dLen = Math.sqrt(distSq) || 1;
+            nx = dx / dLen; ny = dy / dLen; nz = dz / dLen;
+          }
+          cands.push({ px: mx, py: my, pz: mz, nx, ny, nz, pen: -(da + db) * 0.55 });
+          break;
+        }
+        // Step toward midpoint of the two closest surface points
+        const ax = mx - na[0] * da, ay = my - na[1] * da, az = mz - na[2] * da;
+        const bx = mx - nb[0] * db, by = my - nb[1] * db, bz = mz - nb[2] * db;
+        mx = (ax + bx) * 0.5; my = (ay + by) * 0.5; mz = (az + bz) * 0.5;
       }
     }
 
-    // Check if any object is still moving (sleep threshold lets Path Tracer converge!)
+    if (cands.length === 0) return;
+    cands.sort((u, v) => v.pen - u.pen);
+
+    // Keep up to 4 well-spaced deepest contacts for stable face-on-face stacking
+    const picked = [];
+    for (let i = 0; i < cands.length && picked.length < 4; i++) {
+      const c = cands[i];
+      let dup = false;
+      for (const p of picked) {
+        if (Math.hypot(c.px - p.px, c.py - p.py, c.pz - p.pz) < 0.065) { dup = true; break; }
+      }
+      if (!dup) {
+        picked.push(c);
+        contacts.push({
+          ia, ib,
+          px: c.px, py: c.py, pz: c.pz,
+          nx: c.nx, ny: c.ny, nz: c.nz,
+          pen: Math.min(c.pen, 0.35),
+          rest, muS, muD, jN: 0, isFloor: false
+        });
+      }
+    }
+  }
+
+  function applyBodyImpulse(o, jx, jy, jz, rx, ry, rz, sign) {
+    const im = o._invMass * sign;
+    o.vel[0] += jx * im;
+    o.vel[1] += jy * im;
+    o.vel[2] += jz * im;
+    const tx = (ry * jz - rz * jy) * sign;
+    const ty = (rz * jx - rx * jz) * sign;
+    const tz = (rx * jy - ry * jx) * sign;
+    const m = o._invIW;
+    o.angVel[0] += m[0] * tx + m[1] * ty + m[2] * tz;
+    o.angVel[1] += m[3] * tx + m[4] * ty + m[5] * tz;
+    o.angVel[2] += m[6] * tx + m[7] * ty + m[8] * tz;
+  }
+
+  function stepPhysicsSubstep(h, objs) {
+    const g = state.physics.gravity;
+    const isZeroG = Math.abs(g) < 0.05;
+    const grabbedIdx = state.physics.grabbedIdx;
+    const lim = state.sceneMode === 1 ? 2.25 : 4.4;
+    const isCornell = state.sceneMode === 1;
+    const floorRough = state.render.floorRough;
+    const linDrag = Math.exp(-0.18 * h);
+    const angDrag = Math.exp(-0.28 * h);
+
+    // 1. Force & Velocity integration + world inverse inertia update
     for (let i = 0; i < objs.length; i++) {
       const o = objs[i];
-      const spd = Math.hypot(o.vel[0], o.vel[1], o.vel[2]);
-      if (spd > 0.045) {
-        anyMoving = true;
-        break;
-      } else if (i !== state.physics.grabbedIdx) {
+      o._supported = false;
+      if (i === grabbedIdx) {
+        o._sleeping = false; o._sleepTimer = 0;
         o.vel[0] = 0; o.vel[1] = 0; o.vel[2] = 0;
-        o.angVel[0] = 0; o.angVel[1] = 0; o.angVel[2] = 0;
+        o.angVel[0] *= 0.92; o.angVel[1] *= 0.92; o.angVel[2] *= 0.92;
+        updateInvInertiaWorld(o);
+        continue;
+      }
+      if (o._sleeping) {
+        updateInvInertiaWorld(o);
+        continue;
+      }
+      o.vel[1] += g * h;
+      o.vel[0] *= linDrag; o.vel[1] *= linDrag; o.vel[2] *= linDrag;
+      o.angVel[0] *= angDrag; o.angVel[1] *= angDrag; o.angVel[2] *= angDrag;
+      updateInvInertiaWorld(o);
+    }
+
+    // 2. Contact Generation (Environment + Pairwise Exact SDF)
+    const contacts = [];
+    for (let i = 0; i < objs.length; i++) {
+      const o = objs[i];
+      if (!o._sleeping && i !== grabbedIdx) {
+        pushEnvContacts(o, i, lim, isCornell, floorRough, contacts);
+      }
+    }
+    for (let i = 0; i < objs.length; i++) {
+      const a = objs[i];
+      for (let j = i + 1; j < objs.length; j++) {
+        const b = objs[j];
+        if (a._sleeping && b._sleeping) continue;
+        pushPairContacts(a, i, b, j, contacts);
       }
     }
 
-    if (anyMoving) {
+    // Wake sleeping bodies hit by awake or grabbed bodies
+    for (let cIdx = 0; cIdx < contacts.length; cIdx++) {
+      const c = contacts[cIdx];
+      const a = c.ia >= 0 ? objs[c.ia] : null;
+      const b = objs[c.ib];
+      if (c.isFloor) b._supported = true;
+      if (a && b) {
+        if (c.ny > 0.55) b._supported = true;
+        else if (c.ny < -0.55) a._supported = true;
+        if (a._sleeping && (!b._sleeping || c.ib === grabbedIdx)) {
+          const bSpd = Math.hypot(b.vel[0], b.vel[1], b.vel[2]) + Math.hypot(b.angVel[0], b.angVel[1], b.angVel[2]);
+          if (bSpd > 0.14 || c.ib === grabbedIdx) wakePhysicsBody(a);
+        } else if (b._sleeping && (!a._sleeping || c.ia === grabbedIdx)) {
+          const aSpd = Math.hypot(a.vel[0], a.vel[1], a.vel[2]) + Math.hypot(a.angVel[0], a.angVel[1], a.angVel[2]);
+          if (aSpd > 0.14 || c.ia === grabbedIdx) wakePhysicsBody(b);
+        }
+      }
+    }
+
+    // 3. Precompute Effective Mass & Restitution/Baumgarte Bias
+    for (let cIdx = 0; cIdx < contacts.length; cIdx++) {
+      const c = contacts[cIdx];
+      const a = c.ia >= 0 ? objs[c.ia] : null;
+      const b = objs[c.ib];
+      const aStatic = !a || c.ia === grabbedIdx || a._sleeping;
+      const bStatic = c.ib === grabbedIdx || b._sleeping;
+      c.aStatic = aStatic; c.bStatic = bStatic;
+      if (aStatic && bStatic) continue;
+
+      const rAx = a ? c.px - a.pos[0] : 0, rAy = a ? c.py - a.pos[1] : 0, rAz = a ? c.pz - a.pos[2] : 0;
+      const rBx = c.px - b.pos[0], rBy = c.py - b.pos[1], rBz = c.pz - b.pos[2];
+      c.rAx = rAx; c.rAy = rAy; c.rAz = rAz;
+      c.rBx = rBx; c.rBy = rBy; c.rBz = rBz;
+
+      let kN = (aStatic ? 0 : a._invMass) + (bStatic ? 0 : b._invMass);
+      if (!aStatic) {
+        const cx = rAy * c.nz - rAz * c.ny, cy = rAz * c.nx - rAx * c.nz, cz = rAx * c.ny - rAy * c.nx;
+        const m = a._invIW;
+        const ix = m[0] * cx + m[1] * cy + m[2] * cz;
+        const iy = m[3] * cx + m[4] * cy + m[5] * cz;
+        const iz = m[6] * cx + m[7] * cy + m[8] * cz;
+        kN += (iy * rAz - iz * rAy) * c.nx + (iz * rAx - ix * rAz) * c.ny + (ix * rAy - iy * rAx) * c.nz;
+      }
+      if (!bStatic) {
+        const cx = rBy * c.nz - rBz * c.ny, cy = rBz * c.nx - rBx * c.nz, cz = rBx * c.ny - rBy * c.nx;
+        const m = b._invIW;
+        const ix = m[0] * cx + m[1] * cy + m[2] * cz;
+        const iy = m[3] * cx + m[4] * cy + m[5] * cz;
+        const iz = m[6] * cx + m[7] * cy + m[8] * cz;
+        kN += (iy * rBz - iz * rBy) * c.nx + (iz * rBx - ix * rBz) * c.ny + (ix * rBy - iy * rBx) * c.nz;
+      }
+      c.effMassN = kN > 1e-8 ? (1.0 / kN) : 0;
+
+      // Initial closing velocity along normal
+      const vAx = a ? a.vel[0] + (a.angVel[1] * rAz - a.angVel[2] * rAy) : 0;
+      const vAy = a ? a.vel[1] + (a.angVel[2] * rAx - a.angVel[0] * rAz) : 0;
+      const vAz = a ? a.vel[2] + (a.angVel[0] * rAy - a.angVel[1] * rAx) : 0;
+      const vBx = b.vel[0] + (b.angVel[1] * rBz - b.angVel[2] * rBy);
+      const vBy = b.vel[1] + (b.angVel[2] * rBx - b.angVel[0] * rBz);
+      const vBz = b.vel[2] + (b.angVel[0] * rBy - b.angVel[1] * rBx);
+      const vN = (vBx - vAx) * c.nx + (vBy - vAy) * c.ny + (vBz - vAz) * c.nz;
+
+      const restBias = (-vN > PHYS_RESTITUTION_VEL) ? (-c.rest * vN) : 0;
+      const posBias = (PHYS_BAUMGARTE / h) * Math.max(0, c.pen - PHYS_SLOP);
+      c.bias = Math.max(restBias, posBias);
+      c.jT = 0;
+
+      if (-vN > 1.15) playBounceSfx(-vN);
+    }
+
+    // 4. Sequential Impulse Solver (Normal + Static/Dynamic Coulomb Friction)
+    for (let iter = 0; iter < PHYS_SOLVER_ITERS; iter++) {
+      for (let cIdx = 0; cIdx < contacts.length; cIdx++) {
+        const c = contacts[cIdx];
+        if (c.effMassN <= 0 || (c.aStatic && c.bStatic)) continue;
+        const a = c.ia >= 0 ? objs[c.ia] : null;
+        const b = objs[c.ib];
+
+        // Relative velocity at contact point
+        let rvx = b.vel[0] + (b.angVel[1] * c.rBz - b.angVel[2] * c.rBy);
+        let rvy = b.vel[1] + (b.angVel[2] * c.rBx - b.angVel[0] * c.rBz);
+        let rvz = b.vel[2] + (b.angVel[0] * c.rBy - b.angVel[1] * c.rBx);
+        if (a) {
+          rvx -= a.vel[0] + (a.angVel[1] * c.rAz - a.angVel[2] * c.rAy);
+          rvy -= a.vel[1] + (a.angVel[2] * c.rAx - a.angVel[0] * c.rAz);
+          rvz -= a.vel[2] + (a.angVel[0] * c.rAy - a.angVel[1] * c.rAx);
+        }
+
+        // 4a. Normal impulse
+        const vN = rvx * c.nx + rvy * c.ny + rvz * c.nz;
+        let djN = (c.bias - vN) * c.effMassN;
+        const oldJN = c.jN;
+        c.jN = Math.max(0, oldJN + djN);
+        djN = c.jN - oldJN;
+        if (djN !== 0) {
+          const jx = c.nx * djN, jy = c.ny * djN, jz = c.nz * djN;
+          if (!c.aStatic) applyBodyImpulse(a, jx, jy, jz, c.rAx, c.rAy, c.rAz, -1);
+          if (!c.bStatic) applyBodyImpulse(b, jx, jy, jz, c.rBx, c.rBy, c.rBz, 1);
+        }
+
+        // 4b. Tangential Coulomb Friction Impulse (re-evaluate relVel after normal impulse)
+        rvx = b.vel[0] + (b.angVel[1] * c.rBz - b.angVel[2] * c.rBy);
+        rvy = b.vel[1] + (b.angVel[2] * c.rBx - b.angVel[0] * c.rBz);
+        rvz = b.vel[2] + (b.angVel[0] * c.rBy - b.angVel[1] * c.rBx);
+        if (a) {
+          rvx -= a.vel[0] + (a.angVel[1] * c.rAz - a.angVel[2] * c.rAy);
+          rvy -= a.vel[1] + (a.angVel[2] * c.rAx - a.angVel[0] * c.rAz);
+          rvz -= a.vel[2] + (a.angVel[0] * c.rAy - a.angVel[1] * c.rAx);
+        }
+        const vN2 = rvx * c.nx + rvy * c.ny + rvz * c.nz;
+        let tx = rvx - vN2 * c.nx, ty = rvy - vN2 * c.ny, tz = rvz - vN2 * c.nz;
+        const tLen = Math.hypot(tx, ty, tz);
+        if (tLen > 1e-5 && c.jN > 0) {
+          tx /= tLen; ty /= tLen; tz /= tLen;
+          let kT = (c.aStatic ? 0 : a._invMass) + (c.bStatic ? 0 : b._invMass);
+          if (!c.aStatic) {
+            const cx = c.rAy * tz - c.rAz * ty, cy = c.rAz * tx - c.rAx * tz, cz = c.rAx * ty - c.rAy * tx;
+            const m = a._invIW;
+            const ix = m[0] * cx + m[1] * cy + m[2] * cz;
+            const iy = m[3] * cx + m[4] * cy + m[5] * cz;
+            const iz = m[6] * cx + m[7] * cy + m[8] * cz;
+            kT += (iy * c.rAz - iz * c.rAy) * tx + (iz * c.rAx - ix * c.rAz) * ty + (ix * c.rAy - iy * c.rAx) * tz;
+          }
+          if (!c.bStatic) {
+            const cx = c.rBy * tz - c.rBz * ty, cy = c.rBz * tx - c.rBx * tz, cz = c.rBx * ty - c.rBy * tx;
+            const m = b._invIW;
+            const ix = m[0] * cx + m[1] * cy + m[2] * cz;
+            const iy = m[3] * cx + m[4] * cy + m[5] * cz;
+            const iz = m[6] * cx + m[7] * cy + m[8] * cz;
+            kT += (iy * c.rBz - iz * c.rBy) * tx + (iz * c.rBx - ix * c.rBz) * ty + (ix * c.rBy - iy * c.rBx) * tz;
+          }
+          if (kT > 1e-8) {
+            const rawJT = -tLen / kT;
+            const maxStatic = c.muS * c.jN;
+            // True Coulomb transition: stick within static cone, slip with dynamic muD outside
+            const jT = Math.abs(rawJT) <= maxStatic ? rawJT : Math.sign(rawJT) * (c.muD * c.jN);
+            const fx = tx * jT, fy = ty * jT, fz = tz * jT;
+            if (!c.aStatic) applyBodyImpulse(a, fx, fy, fz, c.rAx, c.rAy, c.rAz, -1);
+            if (!c.bStatic) applyBodyImpulse(b, fx, fy, fz, c.rBx, c.rBy, c.rBz, 1);
+          }
+        }
+      }
+    }
+
+    // 5. Deep-penetration positional safety clamp (prevents tunneling on hard throws)
+    for (let cIdx = 0; cIdx < contacts.length; cIdx++) {
+      const c = contacts[cIdx];
+      const excess = c.pen - 0.012;
+      if (excess <= 0 || (c.aStatic && c.bStatic)) continue;
+      const a = c.ia >= 0 ? objs[c.ia] : null;
+      const b = objs[c.ib];
+      const invA = c.aStatic ? 0 : a._invMass;
+      const invB = c.bStatic ? 0 : b._invMass;
+      const invSum = invA + invB;
+      if (invSum <= 0) continue;
+      const corr = (excess * 0.45) / invSum;
+      if (!c.aStatic) {
+        a.pos[0] -= c.nx * corr * invA; a.pos[1] -= c.ny * corr * invA; a.pos[2] -= c.nz * corr * invA;
+      }
+      if (!c.bStatic) {
+        b.pos[0] += c.nx * corr * invB; b.pos[1] += c.ny * corr * invB; b.pos[2] += c.nz * corr * invB;
+      }
+    }
+
+    // 6. Symplectic Position + Exact Quaternion Integration + Rolling Resistance + Hysteresis Sleep
+    for (let i = 0; i < objs.length; i++) {
+      const o = objs[i];
+      if (i === grabbedIdx || o._sleeping) continue;
+
+      // Subtle physical rolling resistance when resting on floor (lets spheres/cylinders stop naturally)
+      if (o._supported && (o.type === 0 || o.type === 2 || o.type === 4 || o.type === 5)) {
+        const rollDamp = Math.exp(-(0.55 + floorRough * 1.15) * h);
+        o.angVel[0] *= rollDamp; o.angVel[1] *= rollDamp; o.angVel[2] *= rollDamp;
+      }
+
+      // Clamp extreme numerical runaway
+      const maxLin = 26.0, maxAng = 22.0;
+      const lSpd = Math.hypot(o.vel[0], o.vel[1], o.vel[2]);
+      if (lSpd > maxLin) { const s = maxLin / lSpd; o.vel[0] *= s; o.vel[1] *= s; o.vel[2] *= s; }
+      const aSpd = Math.hypot(o.angVel[0], o.angVel[1], o.angVel[2]);
+      if (aSpd > maxAng) { const s = maxAng / aSpd; o.angVel[0] *= s; o.angVel[1] *= s; o.angVel[2] *= s; }
+
+      o.pos[0] += o.vel[0] * h;
+      o.pos[1] += o.vel[1] * h;
+      o.pos[2] += o.vel[2] * h;
+
+      // Exact unit-quaternion angular integration: dq = 0.5 * (w ⊗ q) * h
+      if (aSpd > 1e-5) {
+        const [qx, qy, qz, qw] = o._q;
+        const [wx, wy, wz] = o.angVel;
+        const hh = 0.5 * h;
+        let nx = qx + (wx * qw + wy * qz - wz * qy) * hh;
+        let ny = qy + (wy * qw + wz * qx - wx * qz) * hh;
+        let nz = qz + (wz * qw + wx * qy - wy * qx) * hh;
+        let nw = qw + (-wx * qx - wy * qy - wz * qz) * hh;
+        const qLen = Math.hypot(nx, ny, nz, nw) || 1;
+        o._q = [nx / qLen, ny / qLen, nz / qLen, nw / qLen];
+      }
+
+      // Hysteresis sleep: NEVER freeze mid-air under gravity!
+      if ((o._supported || isZeroG) && lSpd < 0.055 && aSpd < 0.09) {
+        o._sleepTimer += h;
+        if (o._sleepTimer >= 0.42) {
+          o._sleeping = true;
+          o.vel[0] = 0; o.vel[1] = 0; o.vel[2] = 0;
+          o.angVel[0] = 0; o.angVel[1] = 0; o.angVel[2] = 0;
+        }
+      } else {
+        o._sleepTimer = Math.max(0, o._sleepTimer - h * 2.0);
+      }
+    }
+  }
+
+  function stepPhysics(dtSec, exactStep = false) {
+    if (!state.physics.enabled || state.objects.length === 0) return;
+    const objs = state.objects;
+    for (let i = 0; i < objs.length; i++) ensurePhysicsProps(objs[i]);
+
+    let stepped = false;
+    if (exactStep) {
+      const nSub = Math.max(1, Math.min(4, Math.round(dtSec / PHYS_FIXED_DT)));
+      const h = dtSec / nSub;
+      for (let s = 0; s < nSub; s++) stepPhysicsSubstep(h, objs);
+      stepped = true;
+    } else {
+      state.physics.accum = Math.min(state.physics.accum + Math.min(dtSec, 0.05), PHYS_FIXED_DT * 4);
+      let steps = 0;
+      while (state.physics.accum >= PHYS_FIXED_DT && steps < 4) {
+        stepPhysicsSubstep(PHYS_FIXED_DT, objs);
+        state.physics.accum -= PHYS_FIXED_DT;
+        steps++;
+        stepped = true;
+      }
+    }
+
+    let anyAwake = state.physics.grabbedIdx >= 0;
+    for (let i = 0; i < objs.length; i++) {
+      const o = objs[i];
+      if (!o._sleeping) {
+        anyAwake = true;
+        if (stepped && o._q) {
+          const eul = quatToEulerDeg(o._q);
+          o.rot[0] = eul[0]; o.rot[1] = eul[1]; o.rot[2] = eul[2];
+          o._rotSig = `${o.rot[0].toFixed(2)},${o.rot[1].toFixed(2)},${o.rot[2].toFixed(2)}`;
+        }
+      }
+    }
+
+    if (anyAwake && stepped) {
       state.dirtyScene = true;
       resetAccum();
     }
@@ -3776,13 +4617,21 @@ void main() {
         const obj = state.objects[state.physics.grabbedIdx];
         if (obj) {
           ensurePhysicsProps(obj);
+          wakePhysicsBody(obj);
           const stale = (performance.now() - state.physics.lastMoveTime) > 120;
           const gv = stale ? [0, 0, 0] : state.physics.grabVel;
           const spd = Math.hypot(gv[0], gv[1], gv[2]);
           const maxSpd = 18.0;
           const scale = spd > maxSpd ? (maxSpd / spd) : 1.0;
           obj.vel = [gv[0] * scale, gv[1] * scale, gv[2] * scale];
-          if (spd > 1.5) SFX.pop();
+          if (spd > 1.2) {
+            obj.angVel = [
+              Math.max(-6, Math.min(6, gv[2] * 0.35)),
+              Math.max(-4, Math.min(4, (gv[0] - gv[2]) * 0.18)),
+              Math.max(-6, Math.min(6, -gv[0] * 0.35))
+            ];
+            SFX.pop();
+          }
         }
         state.physics.grabbedIdx = -1;
       }
@@ -3944,11 +4793,13 @@ void main() {
 
     if (motion === 'physics') {
       state.physics.enabled = true;
+      state.physics.accum = 0;
       for (const o of state.objects) {
-        ensurePhysicsProps(o);
+        ensurePhysicsProps(o, true);
+        wakePhysicsBody(o);
         const angle = Math.atan2(o.pos[2], o.pos[0]) + (Math.random() - 0.5) * 0.6;
-        o.vel = [Math.cos(angle) * (2.6 + Math.random() * 2.4), 5.2 + Math.random() * 4.0, Math.sin(angle) * (2.6 + Math.random() * 2.4)];
-        o.angVel = [(Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5];
+        o.vel = [Math.cos(angle) * (2.6 + Math.random() * 2.4), 4.6 + Math.random() * 3.4, Math.sin(angle) * (2.6 + Math.random() * 2.4)];
+        o.angVel = [(Math.random() - 0.5) * 5.5, (Math.random() - 0.5) * 5.5, (Math.random() - 0.5) * 5.5];
       }
     }
 
@@ -3960,8 +4811,8 @@ void main() {
       state.cam.yaw = savedCam.yaw + t * (motion === 'physics' ? Math.PI * 1.15 : Math.PI * 2);
       state.cam.pitch = savedCam.pitch + Math.sin(t * Math.PI * 2) * 0.08;
       if (motion === 'physics') {
-        // Dramatic slow-motion physics simulation (0.45x speed)
-        stepPhysics(0.019);
+        // Dramatic slow-motion physics simulation (0.42x speed)
+        stepPhysics(0.017, true);
         state.dirtyScene = true;
       } else if (motion === 'sunrise') {
         state.render.sunAz = (savedRender.sunAz + t * 140) % 360;
@@ -4255,6 +5106,8 @@ void main() {
     if (!obj) return;
     if (!isSlider || sliderUndoArmed) { pushHistory(); if (isSlider) sliderUndoArmed = false; }
     fn(obj);
+    obj._q = null; obj._geomSig = null;
+    wakePhysicsBody(obj);
     state.dirtyScene = true;
     if (isSlider) markInteracting(); else resetAccum();
     syncUI();
@@ -4278,12 +5131,25 @@ void main() {
   function togglePhysics() {
     state.physics.enabled = !state.physics.enabled;
     state.physics.grabbedIdx = -1;
+    state.physics.accum = 0;
     document.getElementById('btnPhysics').classList.toggle('btn-active', state.physics.enabled);
+    document.getElementById('btnMiniPhysics')?.classList.toggle('btn-active', state.physics.enabled);
     document.getElementById('physicsPill').classList.toggle('hidden', !state.physics.enabled);
+    if (state.physics.enabled) {
+      const hudBar = document.getElementById('vpHudBar');
+      if (hudBar && hudBar.classList.contains('hud-min')) {
+        hudBar.classList.remove('hud-min');
+        const btnH = document.getElementById('btnMinHud');
+        if (btnH) btnH.textContent = '◀';
+      }
+    }
     navigator.vibrate?.(15);
     if (state.physics.enabled) {
       pushHistory();
-      for (const o of state.objects) ensurePhysicsProps(o);
+      for (const o of state.objects) {
+        ensurePhysicsProps(o, true);
+        wakePhysicsBody(o);
+      }
       SFX.sparkle();
       showToast('⚡ Físicas activadas · ¡Agarra cualquier objeto y lánzalo!');
     } else {
@@ -4293,29 +5159,32 @@ void main() {
   }
   function toggleZeroG() {
     const isZeroG = Math.abs(state.physics.gravity) < 0.1;
-    state.physics.gravity = isZeroG ? -14.0 : 0.0;
+    state.physics.gravity = isZeroG ? -9.81 : 0.0;
     document.getElementById('btnZeroG').classList.toggle('btn-active', !isZeroG);
     navigator.vibrate?.(15);
+    wakeAllPhysics();
     if (!isZeroG) {
       if (!state.physics.enabled) togglePhysics();
       for (const o of state.objects) {
         ensurePhysicsProps(o);
-        o.vel[0] += (Math.random() - 0.5) * 1.4;
-        o.vel[1] += 0.6 + Math.random() * 1.2;
-        o.vel[2] += (Math.random() - 0.5) * 1.4;
-        o.angVel[0] += (Math.random() - 0.5) * 35;
-        o.angVel[1] += (Math.random() - 0.5) * 45;
+        o.vel[0] += (Math.random() - 0.5) * 1.1;
+        o.vel[1] += 0.45 + Math.random() * 0.9;
+        o.vel[2] += (Math.random() - 0.5) * 1.1;
+        o.angVel[0] += (Math.random() - 0.5) * 1.4;
+        o.angVel[1] += (Math.random() - 0.5) * 1.8;
+        o.angVel[2] += (Math.random() - 0.5) * 1.4;
       }
       SFX.sparkle();
       showToast('🪐 Gravedad Cero (0G) activada · ¡Las piezas flotan!');
     } else {
       SFX.select();
-      showToast('🌍 Gravedad terrestre restaurada');
+      showToast('🌍 Gravedad terrestre (9.81 m/s²) restaurada');
     }
   }
   function triggerPhysicsChaos() {
     if (!state.physics.enabled) togglePhysics();
     else pushHistory();
+    wakeAllPhysics();
     let cx = 0, cz = 0;
     for (const o of state.objects) { cx += o.pos[0]; cz += o.pos[2]; }
     if (state.objects.length > 0) { cx /= state.objects.length; cz /= state.objects.length; }
@@ -4327,13 +5196,13 @@ void main() {
         const ang = Math.random() * Math.PI * 2;
         dx = Math.cos(ang); dz = Math.sin(ang);
       } else { dx /= len; dz /= len; }
-      const pwr = 4.2 + Math.random() * 4.5;
-      o.vel[0] = dx * pwr + (Math.random() - 0.5) * 2.0;
-      o.vel[1] = 4.8 + Math.random() * 5.2;
-      o.vel[2] = dz * pwr + (Math.random() - 0.5) * 2.0;
-      o.angVel[0] = (Math.random() - 0.5) * 280;
-      o.angVel[1] = (Math.random() - 0.5) * 280;
-      o.angVel[2] = (Math.random() - 0.5) * 280;
+      const pwr = 3.6 + Math.random() * 3.8;
+      o.vel[0] = dx * pwr + (Math.random() - 0.5) * 1.8;
+      o.vel[1] = 4.2 + Math.random() * 4.4;
+      o.vel[2] = dz * pwr + (Math.random() - 0.5) * 1.8;
+      o.angVel[0] = (Math.random() - 0.5) * 7.5;
+      o.angVel[1] = (Math.random() - 0.5) * 7.5;
+      o.angVel[2] = (Math.random() - 0.5) * 7.5;
     }
     SFX.bounce(6.0);
     navigator.vibrate?.([20, 30, 20]);
@@ -4364,12 +5233,83 @@ void main() {
   document.getElementById('btnPause').addEventListener('click', (e) => {
     state.paused = !state.paused; e.currentTarget.textContent = state.paused ? '▶' : '⏸';
   });
+  function setInspectorOpen(open) {
+    const panel = document.getElementById('inspectorPanel');
+    panel.classList.toggle('hidden', !open);
+    document.getElementById('btnTogglePanel').classList.toggle('btn-active', open);
+    setTimeout(updateViewportSize, 25);
+  }
   document.getElementById('btnTogglePanel').addEventListener('click', () => {
     const panel = document.getElementById('inspectorPanel');
-    panel.classList.toggle('hidden');
-    document.getElementById('btnTogglePanel').classList.toggle('btn-active', !panel.classList.contains('hidden'));
-    setTimeout(updateViewportSize, 20);
+    setInspectorOpen(panel.classList.contains('hidden'));
   });
+  document.getElementById('btnCloseInspector')?.addEventListener('click', () => {
+    setInspectorOpen(false);
+    SFX.select();
+  });
+
+  // Collapsible Tactile Bars Controller (Mobile-first Canvas Maximization)
+  const UI_BARS_KEY = 'lumina_ui_bars_v1';
+  const uiBarsState = (() => {
+    const isMob = window.innerWidth <= 640;
+    try {
+      const saved = JSON.parse(localStorage.getItem(UI_BARS_KEY) || 'null');
+      if (saved && typeof saved === 'object') {
+        return { topMin: !!saved.topMin, hudMin: !!saved.hudMin, dockMin: !!saved.dockMin };
+      }
+    } catch {}
+    return { topMin: false, hudMin: isMob, dockMin: isMob };
+  })();
+
+  function applyUiBarsState(save = true) {
+    document.body.classList.toggle('top-min', uiBarsState.topMin);
+    document.getElementById('tabRestoreTop')?.classList.toggle('hidden', !uiBarsState.topMin);
+    const hudBar = document.getElementById('vpHudBar');
+    if (hudBar) hudBar.classList.toggle('hud-min', uiBarsState.hudMin);
+    const btnHud = document.getElementById('btnMinHud');
+    if (btnHud) btnHud.textContent = uiBarsState.hudMin ? '▶' : '◀';
+    const dock = document.getElementById('magicDock');
+    if (dock) dock.classList.toggle('dock-min', uiBarsState.dockMin);
+    if (save) {
+      try { localStorage.setItem(UI_BARS_KEY, JSON.stringify(uiBarsState)); } catch {}
+    }
+    setTimeout(updateViewportSize, 30);
+  }
+
+  document.getElementById('btnMinTop')?.addEventListener('click', () => {
+    uiBarsState.topMin = true;
+    applyUiBarsState(true);
+    navigator.vibrate?.(8);
+    SFX.select();
+  });
+  document.getElementById('tabRestoreTop')?.addEventListener('click', () => {
+    uiBarsState.topMin = false;
+    applyUiBarsState(true);
+    navigator.vibrate?.(8);
+    SFX.select();
+  });
+  document.getElementById('btnMinHud')?.addEventListener('click', () => {
+    const hudBar = document.getElementById('vpHudBar');
+    uiBarsState.hudMin = hudBar ? !hudBar.classList.contains('hud-min') : !uiBarsState.hudMin;
+    applyUiBarsState(true);
+    navigator.vibrate?.(8);
+    SFX.select();
+  });
+  document.getElementById('btnMinDock')?.addEventListener('click', () => {
+    uiBarsState.dockMin = true;
+    applyUiBarsState(true);
+    navigator.vibrate?.(8);
+    SFX.select();
+  });
+  document.getElementById('btnExpandDock')?.addEventListener('click', () => {
+    uiBarsState.dockMin = false;
+    applyUiBarsState(true);
+    navigator.vibrate?.(8);
+    SFX.select();
+  });
+  document.getElementById('btnMiniPhysics')?.addEventListener('click', togglePhysics);
+  document.getElementById('btnMiniUndo')?.addEventListener('click', performUndo);
+  applyUiBarsState(false);
 
   document.querySelectorAll('.qmat-btn').forEach(btn => btn.addEventListener('click', () => applyMaterialPreset(btn.dataset.qmat)));
   document.getElementById('btnQuickSnap').addEventListener('click', snapSelectedToFloor);
