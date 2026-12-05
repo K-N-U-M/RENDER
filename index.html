@@ -788,6 +788,13 @@
         <option value="cornell">Galería GI</option>
       </select>
 
+      <select id="techSelect" title="Comparar motor de representación 3D en vivo (Analítico vs Volumen SDF vs Vóxeles DDA vs Surfels)" class="field-select" style="color:var(--gold-hi)">
+        <option value="0">🔷 Analítico</option>
+        <option value="1">🫧 Volumen SDF</option>
+        <option value="2">🧱 Vóxeles DDA</option>
+        <option value="3">✨ Surfels / Splats</option>
+      </select>
+
       <button id="btnPhysics" title="Activar/desactivar motor de físicas (agarrar y lanzar objetos · tecla F)" class="btn">
         <span>⚡</span><span>Físicas</span>
       </button>
@@ -872,6 +879,8 @@
             </span>
             <span style="color:rgba(255,255,255,0.16)">|</span>
             <span id="hudFps" style="color:var(--muted)">60 FPS</span>
+            <span style="color:rgba(255,255,255,0.16)">|</span>
+            <span id="hudTechInfo" style="color:var(--gold-hi)">🔷 Analítico</span>
             <span class="hide-lg" style="color:rgba(255,255,255,0.16)">|</span>
             <span id="hudRes" class="hide-lg" style="color:var(--muted)">0×0</span>
             <span class="hide-lg" style="color:rgba(255,255,255,0.16)">|</span>
@@ -926,7 +935,9 @@
           </div>
 
           <div class="chips-row">
-            <button type="button" data-chip="Escultura orgánica de mercurio líquido y ópalo con fusión SDF y cristal tallado" class="chip" style="color:var(--cyan)">🫧 Mercurio SDF</button>
+            <button type="button" data-chip="Construye un superdeportivo GT esculpido con carrocería aerodinámica de elipsoides, simetría espejo, llantas torneadas y faros neón" class="chip chip-gold">🏎️ GT Pro</button>
+            <button type="button" data-chip="Esculpe un dragón orgánico de obsidiana y oro con alas simétricas, cuernos torneados y núcleo de fuego SDF" class="chip" style="color:var(--cyan)">🐉 Dragón SDF</button>
+            <button type="button" data-chip="Escultura orgánica de mercurio líquido y ópalo con fusión SDF y cristal tallado" class="chip">🫧 Mercurio SDF</button>
             <button type="button" data-chip="Construye una poción mágica de cristal esmeralda brillante con tapón de oro y burbujas neón" class="chip">🧪 Poción</button>
             <button type="button" data-chip="Construye un robot futurista metálico con ojos neón cian y pecho luminoso" class="chip">🤖 Robot</button>
             <button type="button" data-chip="Un faro nocturno de mármol y oro con haz de luz brillante sobre rocas oscuras" class="chip">🗼 Faro</button>
@@ -1045,12 +1056,14 @@
             <button data-add="3" class="add-prim-btn btn btn-sm">+ Cono</button>
             <button data-add="4" class="add-prim-btn btn btn-sm">+ Toroide</button>
             <button data-add="5" class="add-prim-btn btn btn-sm">+ Cápsula</button>
+            <button data-add="6" class="add-prim-btn btn btn-sm">+ Elipsoide</button>
+            <button data-add="7" class="add-prim-btn btn btn-sm">+ Torno</button>
           </div>
         </div>
 
         <div class="section">
           <div class="row-between">
-            <span class="section-head">Piezas (<span id="primCount">0</span>/28)</span>
+            <span class="section-head">Piezas (<span id="primCount">0</span>/64)</span>
             <div class="row" style="gap:4px">
               <button id="btnDupObj" class="btn btn-sm">Duplicar</button>
               <button id="btnDelObj" class="btn btn-sm btn-danger">Eliminar</button>
@@ -1069,7 +1082,14 @@
               <option value="3">Cono</option>
               <option value="4">Toroide</option>
               <option value="5">Cápsula</option>
+              <option value="6">Elipsoide 3D</option>
+              <option value="7">Revolución / Torno</option>
             </select>
+          </div>
+
+          <div class="row-between" style="margin-top:2px">
+            <label for="editMirrorX" style="color:var(--muted);font-size:11.5px">🪞 Simetría Espejo (eje X)</label>
+            <input id="editMirrorX" type="checkbox" style="accent-color:var(--gold);width:16px;height:16px;cursor:pointer" />
           </div>
 
           <!-- Organic Smooth-Blend SDF & Boolean Carve -->
@@ -1476,7 +1496,10 @@
   'use strict';
 
   const MAX_PRIMS = 28;
-  const PRIM_NAMES = ['Esfera', 'Cubo', 'Cilindro', 'Cono', 'Toroide', 'Cápsula'];
+  const MAX_SCENE_OBJS = 64;
+  const VOL_RES = 64;
+  const PRIM_NAMES = ['Esfera', 'Cubo', 'Cilindro', 'Cono', 'Toroide', 'Cápsula', 'Elipsoide', 'Torno'];
+  const TECH_LABELS = ['🔷 Analítico', '🫧 Volumen SDF', '🧱 Vóxeles DDA', '✨ Surfels'];
 
   // =========================================================================
   // PROCEDURAL WEB AUDIO ENGINE (Zero-Asset Tactile Foley)
@@ -1620,6 +1643,12 @@ uniform vec4 u_emission[MAX_PRIMS];
 uniform vec4 u_extraMat[MAX_PRIMS]; // x: iridescence, y: bevel, z: isEmissiveNEE, w: blend (>0 smooth union, <0 boolean carve)
 uniform int u_hasOrganic;
 uniform vec4 u_organicBound; // xyz: center, w: bounding radius
+uniform int u_renderTech; // 0: Analytic, 1: Volumetric SDF, 2: Voxels DDA, 3: Surfels/Splats
+uniform highp sampler3D u_volTex; // 64^3 RGBA8: R=normSDF, G=matIdx/255, B=detail, A=occupied
+uniform vec3 u_volMin;
+uniform vec3 u_volInvSize;
+uniform vec3 u_volCellSize;
+uniform float u_volDistRange;
 
 uint g_seed;
 uint pcgHash(uint v) {
@@ -1946,6 +1975,223 @@ bool hitCapsule(vec3 ro, vec3 rd, vec3 pos, vec4 q, float r, float h, float tMin
   return hit;
 }
 
+bool hitEllipsoid(vec3 ro, vec3 rd, vec3 pos, vec4 q, vec3 radii, float tMin, float tMax, out float tOut, out vec3 nOut) {
+  vec3 r = max(radii, vec3(0.02));
+  vec3 lro = qinvrot(q, ro - pos) / r;
+  vec3 lrd = qinvrot(q, rd) / r;
+  float a = dot(lrd, lrd);
+  float b = dot(lro, lrd);
+  float c = dot(lro, lro) - 1.0;
+  float disc = b * b - a * c;
+  if (disc < 0.0 || a < 1e-8) return false;
+  float sq = sqrt(disc);
+  float t = (-b - sq) / a;
+  if (t <= tMin || t >= tMax) t = (-b + sq) / a;
+  if (t <= tMin || t >= tMax) return false;
+  vec3 lp = lro + lrd * t;
+  vec3 ln = normalize(lp / r);
+  tOut = t;
+  nOut = normalize(qrot(q, ln));
+  return true;
+}
+
+float sdLathe(vec3 p, float rBot, float h, float rTop) {
+  float hh = max(h, 0.02);
+  float u = clamp((p.y + hh) / (2.0 * hh), 0.0, 1.0);
+  float waist = sin(u * 3.14159265) * (rBot - rTop) * 0.34;
+  float rad = max(0.02, mix(rBot, rTop, u) + waist);
+  vec2 w = vec2(length(p.xz) - rad, abs(p.y) - hh);
+  return min(max(w.x, w.y), 0.0) + length(max(w, 0.0));
+}
+
+bool hitLathe(vec3 ro, vec3 rd, vec3 pos, vec4 q, vec3 sz, float tEnter, float tExit, float tMin, float tMax, out float tOut, out vec3 nOut) {
+  vec3 lro = qinvrot(q, ro - pos);
+  vec3 lrd = qinvrot(q, rd);
+  float t = max(tMin, tEnter);
+  float tLim = min(tMax, tExit);
+  if (t >= tLim) return false;
+  float d0 = sdLathe(lro + lrd * t, sz.x, sz.y, sz.z);
+  float sgn = d0 < 0.0 ? -1.0 : 1.0;
+  for (int i = 0; i < 34; i++) {
+    vec3 p = lro + lrd * t;
+    float d = sdLathe(p, sz.x, sz.y, sz.z) * sgn;
+    if (d < 0.0005) {
+      vec2 e = vec2(0.0012, -0.0012);
+      vec3 ln = normalize(
+        e.xyy * sdLathe(p + e.xyy, sz.x, sz.y, sz.z) +
+        e.yyx * sdLathe(p + e.yyx, sz.x, sz.y, sz.z) +
+        e.yxy * sdLathe(p + e.yxy, sz.x, sz.y, sz.z) +
+        e.xxx * sdLathe(p + e.xxx, sz.x, sz.y, sz.z)
+      );
+      tOut = t;
+      nOut = normalize(qrot(q, ln));
+      return true;
+    }
+    t += max(d * 0.72, 0.0018);
+    if (t > tLim) break;
+  }
+  return false;
+}
+
+bool hitAABB(vec3 ro, vec3 rd, vec3 bmin, vec3 bmax, float tMin, float tMax, out float t0Out, out float t1Out, out vec3 nEnter) {
+  vec3 safeRd = vec3(
+    abs(rd.x) < 1e-6 ? (rd.x < 0.0 ? -1e-6 : 1e-6) : rd.x,
+    abs(rd.y) < 1e-6 ? (rd.y < 0.0 ? -1e-6 : 1e-6) : rd.y,
+    abs(rd.z) < 1e-6 ? (rd.z < 0.0 ? -1e-6 : 1e-6) : rd.z
+  );
+  vec3 invD = 1.0 / safeRd;
+  vec3 tA = (bmin - ro) * invD;
+  vec3 tB = (bmax - ro) * invD;
+  vec3 tLo = min(tA, tB);
+  vec3 tHi = max(tA, tB);
+  float t0 = max(tLo.x, max(tLo.y, tLo.z));
+  float t1 = min(tHi.x, min(tHi.y, tHi.z));
+  if (t1 < max(t0, tMin) || t0 > tMax) return false;
+  t0Out = max(t0, tMin);
+  t1Out = min(t1, tMax);
+  if (tLo.x >= tLo.y && tLo.x >= tLo.z) nEnter = vec3(rd.x > 0.0 ? -1.0 : 1.0, 0.0, 0.0);
+  else if (tLo.y >= tLo.z) nEnter = vec3(0.0, rd.y > 0.0 ? -1.0 : 1.0, 0.0);
+  else nEnter = vec3(0.0, 0.0, rd.z > 0.0 ? -1.0 : 1.0);
+  return true;
+}
+
+void readMatByIndex(int idx, out Material m) {
+  m.albedo = vec3(0.8); m.metallic = 0.0; m.roughness = 0.3;
+  m.transmission = 0.0; m.ior = 1.5; m.clearcoat = 0.0; m.iridescence = 0.0; m.emission = vec3(0.0);
+  for (int i = 0; i < MAX_PRIMS; i++) {
+    if (i == idx) {
+      vec4 am = u_albedoMetal[i];
+      vec4 rt = u_roughTransIorCoat[i];
+      vec4 em = u_emission[i];
+      vec4 ex = u_extraMat[i];
+      m.albedo = am.rgb;
+      m.metallic = am.w;
+      m.roughness = max(rt.x, 0.01);
+      m.transmission = rt.y;
+      m.ior = max(rt.z, 1.01);
+      m.clearcoat = rt.w;
+      m.iridescence = ex.x;
+      m.emission = em.rgb * em.w;
+      break;
+    }
+  }
+}
+
+float volSampleSD(vec3 uvw) {
+  return (texture(u_volTex, clamp(uvw, vec3(0.002), vec3(0.998))).r - 0.5) * 2.0 * u_volDistRange;
+}
+
+vec3 volSmoothNormal(vec3 uvw) {
+  float eps = 1.0 / 64.0;
+  float gx = volSampleSD(uvw + vec3(eps, 0.0, 0.0)) - volSampleSD(uvw - vec3(eps, 0.0, 0.0));
+  float gy = volSampleSD(uvw + vec3(0.0, eps, 0.0)) - volSampleSD(uvw - vec3(0.0, eps, 0.0));
+  float gz = volSampleSD(uvw + vec3(0.0, 0.0, eps)) - volSampleSD(uvw - vec3(0.0, 0.0, eps));
+  vec3 g = vec3(gx, gy, gz) * u_volInvSize;
+  float len = length(g);
+  return len > 1e-6 ? (g / len) : vec3(0.0, 1.0, 0.0);
+}
+
+bool hitVolumeSDF(vec3 ro, vec3 rd, float tMin, float tMax, out float tOut, out vec3 nOut, out int matIdx) {
+  vec3 bmax = u_volMin + u_volCellSize * 64.0;
+  float tEn, tEx; vec3 nBox;
+  if (!hitAABB(ro, rd, u_volMin, bmax, tMin, tMax, tEn, tEx, nBox)) return false;
+  float t = tEn;
+  vec3 uvw0 = (ro + rd * t - u_volMin) * u_volInvSize;
+  float sgn = volSampleSD(uvw0) < 0.0 ? -1.0 : 1.0;
+  for (int i = 0; i < 72; i++) {
+    vec3 p = ro + rd * t;
+    vec3 uvw = (p - u_volMin) * u_volInvSize;
+    float d = volSampleSD(uvw) * sgn;
+    if (d < 0.0014) {
+      tOut = t;
+      nOut = volSmoothNormal(uvw);
+      ivec3 cell = clamp(ivec3(uvw * 64.0), ivec3(0), ivec3(63));
+      matIdx = int(texelFetch(u_volTex, cell, 0).g * 255.0 + 0.5);
+      return true;
+    }
+    t += max(d * 0.78, 0.006);
+    if (t > tEx) break;
+  }
+  return false;
+}
+
+bool hitVoxelsDDA(vec3 ro, vec3 rd, float tMin, float tMax, bool surfelsMode, out float tOut, out vec3 nOut, out int matIdx) {
+  vec3 bmax = u_volMin + u_volCellSize * 64.0;
+  float tEn, tEx; vec3 nEnter;
+  if (!hitAABB(ro, rd, u_volMin, bmax, tMin, tMax, tEn, tEx, nEnter)) return false;
+
+  vec3 pStart = ro + rd * (tEn + 0.0005);
+  vec3 gridPos = (pStart - u_volMin) / u_volCellSize;
+  ivec3 cell = clamp(ivec3(floor(gridPos)), ivec3(0), ivec3(63));
+  ivec3 stepDir = ivec3(rd.x >= 0.0 ? 1 : -1, rd.y >= 0.0 ? 1 : -1, rd.z >= 0.0 ? 1 : -1);
+
+  vec3 safeRd = vec3(
+    abs(rd.x) < 1e-6 ? (rd.x < 0.0 ? -1e-6 : 1e-6) : rd.x,
+    abs(rd.y) < 1e-6 ? (rd.y < 0.0 ? -1e-6 : 1e-6) : rd.y,
+    abs(rd.z) < 1e-6 ? (rd.z < 0.0 ? -1e-6 : 1e-6) : rd.z
+  );
+  vec3 tDelta = abs(u_volCellSize / safeRd);
+  vec3 nextBound = u_volMin + vec3(
+    float(cell.x + (stepDir.x > 0 ? 1 : 0)) * u_volCellSize.x,
+    float(cell.y + (stepDir.y > 0 ? 1 : 0)) * u_volCellSize.y,
+    float(cell.z + (stepDir.z > 0 ? 1 : 0)) * u_volCellSize.z
+  );
+  vec3 tMaxV = (nextBound - ro) / safeRd;
+
+  float tCurr = tEn;
+  vec3 currN = nEnter;
+  float surfelR = max(u_volCellSize.x, max(u_volCellSize.y, u_volCellSize.z)) * 0.64;
+
+  for (int i = 0; i < 136; i++) {
+    vec4 v = texelFetch(u_volTex, cell, 0);
+    if (v.a > 0.5) {
+      if (!surfelsMode) {
+        tOut = tCurr;
+        nOut = currN;
+        matIdx = int(v.g * 255.0 + 0.5);
+        return true;
+      } else {
+        vec3 cCenter = u_volMin + (vec3(cell) + 0.5) * u_volCellSize;
+        vec3 uvw = (vec3(cell) + 0.5) / 64.0;
+        vec3 sn = volSmoothNormal(uvw);
+        float denom = dot(rd, sn);
+        if (abs(denom) > 1e-4) {
+          float tDisk = dot(cCenter - ro, sn) / denom;
+          if (tDisk > tMin && tDisk < tMax) {
+            vec3 pHit = ro + rd * tDisk;
+            if (length(pHit - cCenter) <= surfelR) {
+              tOut = tDisk;
+              nOut = sn;
+              matIdx = int(v.g * 255.0 + 0.5);
+              return true;
+            }
+          }
+        }
+      }
+    }
+
+    if (tMaxV.x < tMaxV.y) {
+      if (tMaxV.x < tMaxV.z) {
+        tCurr = tMaxV.x; tMaxV.x += tDelta.x; cell.x += stepDir.x;
+        currN = vec3(-float(stepDir.x), 0.0, 0.0);
+      } else {
+        tCurr = tMaxV.z; tMaxV.z += tDelta.z; cell.z += stepDir.z;
+        currN = vec3(0.0, 0.0, -float(stepDir.z));
+      }
+    } else {
+      if (tMaxV.y < tMaxV.z) {
+        tCurr = tMaxV.y; tMaxV.y += tDelta.y; cell.y += stepDir.y;
+        currN = vec3(0.0, -float(stepDir.y), 0.0);
+      } else {
+        tCurr = tMaxV.z; tMaxV.z += tDelta.z; cell.z += stepDir.z;
+        currN = vec3(0.0, 0.0, -float(stepDir.z));
+      }
+    }
+    if (cell.x < 0 || cell.x >= 64 || cell.y < 0 || cell.y >= 64 || cell.z < 0 || cell.z >= 64 || tCurr > tEx) break;
+  }
+  return false;
+}
+
 Material makeFloorMaterial(vec3 p) {
   Material m;
   m.metallic = 0.0; m.transmission = 0.0; m.ior = 1.5;
@@ -2073,6 +2319,7 @@ bool intersectScene(vec3 ro, vec3 rd, float tMin, float tMax, out HitInfo hit) {
     }
   }
 
+  if (u_renderTech == 0) {
   for (int i = 0; i < MAX_PRIMS; i++) {
     if (i >= u_primCount) break;
     vec4 ex = u_extraMat[i];
@@ -2096,6 +2343,8 @@ bool intersectScene(vec3 ro, vec3 rd, float tMin, float tMax, out HitInfo hit) {
         else if (pType == 3) h = hitCone(ro, rd, pt.xyz, q, sb.x, sb.y, tMin, hit.t, tCand, nCand);
         else if (pType == 4) h = hitTorus(ro, rd, pt.xyz, q, sb.x, sb.y, tEn, tEx, tMin, hit.t, tCand, nCand);
         else if (pType == 5) h = hitCapsule(ro, rd, pt.xyz, q, sb.x, sb.y, tMin, hit.t, tCand, nCand);
+        else if (pType == 6) h = hitEllipsoid(ro, rd, pt.xyz, q, sb.xyz, tMin, hit.t, tCand, nCand);
+        else if (pType == 7) h = hitLathe(ro, rd, pt.xyz, q, sb.xyz, tEn, tEx, tMin, hit.t, tCand, nCand);
       }
     }
 
@@ -2261,6 +2510,24 @@ bool intersectScene(vec3 ro, vec3 rd, float tMin, float tMax, out HitInfo hit) {
       }
     }
   }
+  } else {
+    float tV = hit.t;
+    vec3 nV = vec3(0.0, 1.0, 0.0);
+    int mIdx = 0;
+    bool hv = false;
+    if (u_renderTech == 1) hv = hitVolumeSDF(ro, rd, tMin, hit.t, tV, nV, mIdx);
+    else if (u_renderTech == 2) hv = hitVoxelsDDA(ro, rd, tMin, hit.t, false, tV, nV, mIdx);
+    else hv = hitVoxelsDDA(ro, rd, tMin, hit.t, true, tV, nV, mIdx);
+
+    if (hv && tV < hit.t) {
+      hit.t = tV;
+      hit.pos = ro + rd * tV;
+      hit.normal = nV;
+      readMatByIndex(mIdx, hit.mat);
+      hit.lightTag = 0;
+      found = true;
+    }
+  }
 
   if (found) hit.frontFace = dot(rd, hit.normal) < 0.0;
   return found;
@@ -2270,6 +2537,14 @@ bool intersectScene(vec3 ro, vec3 rd, float tMin, float tMax, out HitInfo hit) {
 bool isOccludedFast(vec3 ro, vec3 rd, float maxDist) {
   float tLim = maxDist - 0.002;
   if (tLim <= 0.002) return false;
+
+  if (u_renderTech != 0) {
+    float tV; vec3 nV; int mIdx;
+    bool hv = (u_renderTech == 1)
+      ? hitVolumeSDF(ro, rd, 0.004, tLim, tV, nV, mIdx)
+      : hitVoxelsDDA(ro, rd, 0.004, tLim, false, tV, nV, mIdx);
+    return hv;
+  }
 
   for (int i = 0; i < MAX_PRIMS; i++) {
     if (i >= u_primCount) break;
@@ -2290,6 +2565,8 @@ bool isOccludedFast(vec3 ro, vec3 rd, float maxDist) {
       else if (pType == 3) h = hitCone(ro, rd, pt.xyz, q, sb.x, sb.y, 0.0015, tLim, tc, nc);
       else if (pType == 4) h = hitTorus(ro, rd, pt.xyz, q, sb.x, sb.y, tEn, tEx, 0.0015, tLim, tc, nc);
       else if (pType == 5) h = hitCapsule(ro, rd, pt.xyz, q, sb.x, sb.y, 0.0015, tLim, tc, nc);
+      else if (pType == 6) h = hitEllipsoid(ro, rd, pt.xyz, q, sb.xyz, 0.0015, tLim, tc, nc);
+      else if (pType == 7) h = hitLathe(ro, rd, pt.xyz, q, sb.xyz, tEn, tEx, 0.0015, tLim, tc, nc);
     }
     if (h) {
       float trans = u_roughTransIorCoat[i].y;
@@ -2858,6 +3135,8 @@ void main() {
     if (obj.type === 2 || obj.type === 3) return Math.hypot(sx, sy) + 0.02;
     if (obj.type === 4) return sx + sy + 0.03;
     if (obj.type === 5) return sx + sy + 0.02;
+    if (obj.type === 6) return Math.max(sx, sy, sz) + 0.02;
+    if (obj.type === 7) return Math.hypot(Math.max(sx, sz) * 1.15, sy) + 0.03;
     return 1.0;
   }
 
@@ -2885,6 +3164,7 @@ void main() {
       iridescence: 0.0,
       bevel: partial.type === 1 ? 0.05 : 0.0,
       blend: 0.0,
+      mirrorX: false,
       emitColor: [1.0, 0.85, 0.6],
       emitStrength: 0.0
     }, partial);
@@ -2989,7 +3269,7 @@ void main() {
     objects: [],
     selectedIdx: 0,
     cam: { target: [0, 0.8, 0], yaw: 0.42, pitch: 0.25, dist: 5.5, fov: 38, aperture: 0.0, focusDist: 5.5 },
-    render: { maxBounces: 7, sppPerFrame: 2, resScale: 1.0, exposure: 1.15, bloomInt: 0.42, denoise: true, showGizmo: true, sunAz: 45, sunEl: 40, envInt: 1.05, floorMode: 0, floorRough: 0.18 },
+    render: { maxBounces: 7, sppPerFrame: 2, resScale: 1.0, exposure: 1.15, bloomInt: 0.42, denoise: true, showGizmo: true, sunAz: 45, sunEl: 40, envInt: 1.05, floorMode: 0, floorRough: 0.18, tech: 0, lastBakeMs: 0, effectiveParts: 0 },
     frame: 0,
     totalSpp: 0,
     paused: false,
@@ -3086,6 +3366,11 @@ void main() {
   let extFloat = null, extHalf = null;
   let fboInternal = 0, fboType = 0, isLDR = 1;
   let accumTex = [null, null], accumFbo = [null, null];
+  let volTex = null;
+  const volSDBuf = new Float32Array(VOL_RES * VOL_RES * VOL_RES);
+  const volMatBuf = new Uint8Array(VOL_RES * VOL_RES * VOL_RES);
+  const volRGBA = new Uint8Array(VOL_RES * VOL_RES * VOL_RES * 4);
+  const volBounds = { min: [-2, 0, -2], invSize: [0.25, 0.25, 0.25], cellSize: [0.0625, 0.0625, 0.0625], distRange: 0.6 };
   let bloomTex = [null, null], bloomFbo = [null, null];
   let readIdx = 0, renderW = 2, renderH = 2, bloomW = 2, bloomH = 2;
 
@@ -3194,7 +3479,13 @@ void main() {
       emission: gl.getUniformLocation(ptProg, 'u_emission'),
       extraMat: gl.getUniformLocation(ptProg, 'u_extraMat'),
       hasOrganic: gl.getUniformLocation(ptProg, 'u_hasOrganic'),
-      organicBound: gl.getUniformLocation(ptProg, 'u_organicBound')
+      organicBound: gl.getUniformLocation(ptProg, 'u_organicBound'),
+      renderTech: gl.getUniformLocation(ptProg, 'u_renderTech'),
+      volTex: gl.getUniformLocation(ptProg, 'u_volTex'),
+      volMin: gl.getUniformLocation(ptProg, 'u_volMin'),
+      volInvSize: gl.getUniformLocation(ptProg, 'u_volInvSize'),
+      volCellSize: gl.getUniformLocation(ptProg, 'u_volCellSize'),
+      volDistRange: gl.getUniformLocation(ptProg, 'u_volDistRange')
     };
     bloomExtLoc = {
       tex: gl.getUniformLocation(bloomExtProg, 'u_tex'),
@@ -3214,6 +3505,20 @@ void main() {
       denoiseMix: gl.getUniformLocation(dispProg, 'u_denoiseMix'),
       isLDR: gl.getUniformLocation(dispProg, 'u_isLDR')
     };
+
+    // Allocate 64x64x64 RGBA8 3D Volume Texture (1.0 MB VRAM, universal WebGL 2 LINEAR filterable)
+    volTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_3D, volTex);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    const initVol = new Uint8Array(VOL_RES * VOL_RES * VOL_RES * 4);
+    for (let i = 0; i < initVol.length; i += 4) initVol[i] = 255;
+    gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, VOL_RES, VOL_RES, VOL_RES, 0, gl.RGBA, gl.UNSIGNED_BYTE, initVol);
+    gl.bindTexture(gl.TEXTURE_3D, null);
     return true;
   }
 
@@ -3499,80 +3804,285 @@ void main() {
   // =========================================================================
   // UNIFORM UPLOAD & RENDER PIPELINE
   // =========================================================================
-  function uploadSceneUniforms() {
-    if (!gl) return;
-    const n = Math.min(state.objects.length, MAX_PRIMS);
-    const emissiveIndices = [];
-
-    for (let i = 0; i < n; i++) {
-      const o = state.objects[i];
-      const o4 = i * 4;
-      bufPosType[o4] = o.pos[0]; bufPosType[o4 + 1] = o.pos[1]; bufPosType[o4 + 2] = o.pos[2]; bufPosType[o4 + 3] = o.type;
-      bufSizeBound[o4] = o.size[0]; bufSizeBound[o4 + 1] = o.size[1]; bufSizeBound[o4 + 2] = o.size[2]; bufSizeBound[o4 + 3] = computeBoundingRadius(o);
-      const q = (state.physics.enabled && o._q) ? o._q : eulerToQuat(o.rot[0], o.rot[1], o.rot[2]);
-      bufQuat[o4] = q[0]; bufQuat[o4 + 1] = q[1]; bufQuat[o4 + 2] = q[2]; bufQuat[o4 + 3] = q[3];
-
-      // Convert sRGB colors to linear light space
-      bufAlbedoMetal[o4] = srgbToLin(o.albedo[0]);
-      bufAlbedoMetal[o4 + 1] = srgbToLin(o.albedo[1]);
-      bufAlbedoMetal[o4 + 2] = srgbToLin(o.albedo[2]);
-      bufAlbedoMetal[o4 + 3] = o.metallic;
-
-      bufRoughTrans[o4] = o.roughness; bufRoughTrans[o4 + 1] = o.transmission; bufRoughTrans[o4 + 2] = o.ior; bufRoughTrans[o4 + 3] = o.clearcoat;
-
-      bufEmission[o4] = srgbToLin(o.emitColor[0]);
-      bufEmission[o4 + 1] = srgbToLin(o.emitColor[1]);
-      bufEmission[o4 + 2] = srgbToLin(o.emitColor[2]);
-      bufEmission[o4 + 3] = o.emitStrength;
-
-      let isNEE = 0.0;
-      if (o.emitStrength > 0.15 && emissiveIndices.length < 8) {
-        emissiveIndices.push(i);
-        isNEE = 1.0;
-      }
-      const bl = o.blend || 0.0;
-      bufExtraMat[o4] = o.iridescence || 0.0;
-      bufExtraMat[o4 + 1] = o.type === 1 ? (o.bevel || 0.0) : 0.0;
-      bufExtraMat[o4 + 2] = isNEE;
-      bufExtraMat[o4 + 3] = bl;
-    }
-
-    // Compute overall bounding sphere for Organic SDF pieces (zero cost when none!)
-    let orgCount = 0, ox = 0, oy = 0, oz = 0;
-    for (let i = 0; i < n; i++) {
-      if (Math.abs(state.objects[i].blend || 0) > 0.005) {
-        ox += state.objects[i].pos[0]; oy += state.objects[i].pos[1]; oz += state.objects[i].pos[2];
-        orgCount++;
+  function expandSceneWithSymmetry(objs) {
+    const out = [];
+    for (let i = 0; i < objs.length; i++) {
+      const o = objs[i];
+      out.push(o);
+      if (o.mirrorX && Math.abs(o.pos[0]) > 0.03) {
+        out.push({
+          ...o,
+          pos: [-o.pos[0], o.pos[1], o.pos[2]],
+          rot: [o.rot[0], -o.rot[1], -o.rot[2]],
+          _q: null
+        });
       }
     }
-    let orgR = 0.0;
-    if (orgCount > 0) {
-      ox /= orgCount; oy /= orgCount; oz /= orgCount;
-      for (let i = 0; i < n; i++) {
-        const bl = Math.abs(state.objects[i].blend || 0);
-        if (bl > 0.005) {
-          const p = state.objects[i].pos;
-          const dist = Math.hypot(p[0] - ox, p[1] - oy, p[2] - oz) + computeBoundingRadius(state.objects[i]) + bl * 0.65;
-          if (dist > orgR) orgR = dist;
+    return out;
+  }
+
+  function buildMaterialPalette(expanded) {
+    const palette = [];
+    const keyToIdx = new Map();
+    const objMatIdx = new Uint8Array(expanded.length);
+    for (let i = 0; i < expanded.length; i++) {
+      const o = expanded[i];
+      const key = `${Math.round(o.albedo[0]*20)},${Math.round(o.albedo[1]*20)},${Math.round(o.albedo[2]*20)}|${Math.round(o.metallic*10)}|${Math.round(o.roughness*10)}|${Math.round(o.transmission*10)}|${Math.round(o.emitStrength)}|${Math.round((o.iridescence||0)*5)}`;
+      let idx = keyToIdx.get(key);
+      if (idx === undefined) {
+        if (palette.length < MAX_PRIMS) {
+          idx = palette.length;
+          palette.push(o);
+          keyToIdx.set(key, idx);
+        } else {
+          idx = palette.length - 1;
+        }
+      }
+      objMatIdx[i] = idx;
+    }
+    return { palette, objMatIdx };
+  }
+
+  function bakeVolume3D(expanded, objMatIdx) {
+    if (!gl || !volTex || expanded.length === 0) return 0;
+    const t0 = performance.now();
+
+    let minX = 1e9, minY = 1e9, minZ = 1e9, maxX = -1e9, maxY = -1e9, maxZ = -1e9;
+    for (let i = 0; i < expanded.length; i++) {
+      const o = expanded[i];
+      if ((o.blend || 0) < -0.005) continue;
+      const r = computeBoundingRadius(o) + Math.max(0, o.blend || 0) * 0.5;
+      if (o.pos[0] - r < minX) minX = o.pos[0] - r;
+      if (o.pos[0] + r > maxX) maxX = o.pos[0] + r;
+      if (o.pos[1] - r < minY) minY = o.pos[1] - r;
+      if (o.pos[1] + r > maxY) maxY = o.pos[1] + r;
+      if (o.pos[2] - r < minZ) minZ = o.pos[2] - r;
+      if (o.pos[2] + r > maxZ) maxZ = o.pos[2] + r;
+    }
+    if (minX > maxX) { minX = -1; maxX = 1; minY = 0; maxY = 2; minZ = -1; maxZ = 1; }
+
+    const pad = 0.20;
+    minX -= pad; maxX += pad;
+    minY = Math.max(-0.04, minY - pad * 0.5); maxY += pad;
+    minZ -= pad; maxZ += pad;
+
+    const spanX = Math.max(0.6, maxX - minX);
+    const spanY = Math.max(0.6, maxY - minY);
+    const spanZ = Math.max(0.6, maxZ - minZ);
+    const cx = spanX / VOL_RES, cy = spanY / VOL_RES, cz = spanZ / VOL_RES;
+    const maxCell = Math.max(cx, cy, cz);
+    const dRange = Math.max(0.32, Math.max(spanX, spanY, spanZ) * 0.22);
+
+    volBounds.min = [minX, minY, minZ];
+    volBounds.invSize = [1 / spanX, 1 / spanY, 1 / spanZ];
+    volBounds.cellSize = [cx, cy, cz];
+    volBounds.distRange = dRange;
+
+    volSDBuf.fill(dRange);
+    volMatBuf.fill(0);
+
+    const N = VOL_RES;
+    const NN = N * N;
+
+    // Pass 1: Positive solids & smooth-blend organic unions
+    // Pass 2: Boolean SDF carvers (blend < 0)
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < expanded.length; i++) {
+        const o = expanded[i];
+        const bl = o.blend || 0;
+        const isCarver = bl < -0.005;
+        if ((pass === 0 && isCarver) || (pass === 1 && !isCarver)) continue;
+
+        const q = (state.physics.enabled && o._q) ? o._q : eulerToQuat(o.rot[0], o.rot[1], o.rot[2]);
+        const rBound = computeBoundingRadius(o) + Math.abs(bl) * 0.8 + maxCell * 5.0;
+        const ix0 = Math.max(0, Math.floor((o.pos[0] - rBound - minX) / cx));
+        const ix1 = Math.min(N - 1, Math.ceil((o.pos[0] + rBound - minX) / cx));
+        const iy0 = Math.max(0, Math.floor((o.pos[1] - rBound - minY) / cy));
+        const iy1 = Math.min(N - 1, Math.ceil((o.pos[1] + rBound - minY) / cy));
+        const iz0 = Math.max(0, Math.floor((o.pos[2] - rBound - minZ) / cz));
+        const iz1 = Math.min(N - 1, Math.ceil((o.pos[2] + rBound - minZ) / cz));
+        if (ix0 > ix1 || iy0 > iy1 || iz0 > iz1) continue;
+
+        // Precompute inverse rotation matrix from unit quaternion q for blazing inner loop
+        const qx = -q[0], qy = -q[1], qz = -q[2], qw = q[3];
+        const xx = qx * qx, yy = qy * qy, zz = qz * qz;
+        const xy = qx * qy, xz = qx * qz, yz = qy * qz;
+        const wx = qw * qx, wy = qw * qy, wz = qw * qz;
+        const m00 = 1 - 2 * (yy + zz), m01 = 2 * (xy - wz), m02 = 2 * (xz + wy);
+        const m10 = 2 * (xy + wz),     m11 = 1 - 2 * (xx + zz), m12 = 2 * (yz - wx);
+        const m20 = 2 * (xz - wy),     m21 = 2 * (yz + wx),     m22 = 1 - 2 * (xx + yy);
+
+        const ox = o.pos[0], oy = o.pos[1], oz = o.pos[2];
+        const matId = objMatIdx[i];
+
+        for (let z = iz0; z <= iz1; z++) {
+          const wzPos = minZ + (z + 0.5) * cz - oz;
+          const zOff = z * NN;
+          for (let y = iy0; y <= iy1; y++) {
+            const wyPos = minY + (y + 0.5) * cy - oy;
+            const yzOff = zOff + y * N;
+            for (let x = ix0; x <= ix1; x++) {
+              const wxPos = minX + (x + 0.5) * cx - ox;
+              const lx = m00 * wxPos + m01 * wyPos + m02 * wzPos;
+              const ly = m10 * wxPos + m11 * wyPos + m12 * wzPos;
+              const lz = m20 * wxPos + m21 * wyPos + m22 * wzPos;
+              const d = sdfLocalJS(o, lx, ly, lz);
+              const idx = yzOff + x;
+              const oldD = volSDBuf[idx];
+
+              if (pass === 0) {
+                if (bl > 0.005) {
+                  const hk = Math.max(0, Math.min(1, 0.5 + 0.5 * (d - oldD) / bl));
+                  const blended = d * (1 - hk) + oldD * hk - bl * hk * (1 - hk);
+                  volSDBuf[idx] = blended;
+                  if (d < oldD + 0.02) volMatBuf[idx] = matId;
+                } else if (d < oldD) {
+                  volSDBuf[idx] = d;
+                  volMatBuf[idx] = matId;
+                }
+              } else {
+                const k = -bl;
+                const hk = Math.max(0, Math.min(1, 0.5 - 0.5 * (oldD + d) / k));
+                volSDBuf[idx] = oldD * (1 - hk) + (-d) * hk + k * hk * (1 - hk);
+              }
+            }
+          }
         }
       }
     }
 
-    const pad = (idx) => (idx < emissiveIndices.length ? emissiveIndices[idx] : -1);
-    gl.useProgram(ptProg);
-    gl.uniform1i(ptLoc.primCount, n);
-    gl.uniform1i(ptLoc.emissiveCount, emissiveIndices.length);
-    gl.uniform4i(ptLoc.emissiveIdxA, pad(0), pad(1), pad(2), pad(3));
-    gl.uniform4i(ptLoc.emissiveIdxB, pad(4), pad(5), pad(6), pad(7));
-    gl.uniform4fv(ptLoc.posType, bufPosType);
-    gl.uniform4fv(ptLoc.sizeBound, bufSizeBound);
-    gl.uniform4fv(ptLoc.quat, bufQuat);
-    gl.uniform4fv(ptLoc.albedoMetal, bufAlbedoMetal);
-    gl.uniform4fv(ptLoc.roughTransIorCoat, bufRoughTrans);
-    gl.uniform4fv(ptLoc.emission, bufEmission);
-    gl.uniform4fv(ptLoc.extraMat, bufExtraMat);
-    gl.uniform1i(ptLoc.hasOrganic, orgCount > 0 ? 1 : 0);
-    gl.uniform4f(ptLoc.organicBound, ox, oy, oz, orgR + 0.1);
+    const invRange = 0.5 / dRange;
+    const totalCells = N * NN;
+    for (let idx = 0; idx < totalCells; idx++) {
+      const sd = volSDBuf[idx];
+      const o4 = idx * 4;
+      const norm = Math.max(0, Math.min(1, sd * invRange + 0.5));
+      volRGBA[o4] = (norm * 255 + 0.5) | 0;
+      volRGBA[o4 + 1] = volMatBuf[idx];
+      volRGBA[o4 + 2] = 0;
+      volRGBA[o4 + 3] = sd <= 0.0 ? 255 : 0;
+    }
+
+    gl.bindTexture(gl.TEXTURE_3D, volTex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, N, N, N, gl.RGBA, gl.UNSIGNED_BYTE, volRGBA);
+    gl.bindTexture(gl.TEXTURE_3D, null);
+    return Math.max(1, Math.round(performance.now() - t0));
+  }
+
+  function updateTechTelemetryBadge() {
+    const el = document.getElementById('hudTechInfo');
+    if (!el) return;
+    const t = state.render.tech || 0;
+    const label = TECH_LABELS[t] || TECH_LABELS[0];
+    if (t === 0) {
+      el.textContent = `${label} · ${Math.min(state.render.effectiveParts, MAX_PRIMS)}/${state.render.effectiveParts}p`;
+    } else {
+      el.textContent = `${label} · ${state.render.lastBakeMs}ms · ${state.render.effectiveParts}p`;
+    }
+  }
+
+  function uploadSceneUniforms() {
+    if (!gl) return;
+    const expanded = expandSceneWithSymmetry(state.objects);
+    state.render.effectiveParts = expanded.length;
+    const tech = state.render.tech || 0;
+    const emissiveIndices = [];
+
+    if (tech === 0) {
+      const n = Math.min(expanded.length, MAX_PRIMS);
+      for (let i = 0; i < n; i++) {
+        const o = expanded[i];
+        const o4 = i * 4;
+        bufPosType[o4] = o.pos[0]; bufPosType[o4 + 1] = o.pos[1]; bufPosType[o4 + 2] = o.pos[2]; bufPosType[o4 + 3] = o.type;
+        bufSizeBound[o4] = o.size[0]; bufSizeBound[o4 + 1] = o.size[1]; bufSizeBound[o4 + 2] = o.size[2]; bufSizeBound[o4 + 3] = computeBoundingRadius(o);
+        const q = (state.physics.enabled && o._q) ? o._q : eulerToQuat(o.rot[0], o.rot[1], o.rot[2]);
+        bufQuat[o4] = q[0]; bufQuat[o4 + 1] = q[1]; bufQuat[o4 + 2] = q[2]; bufQuat[o4 + 3] = q[3];
+
+        bufAlbedoMetal[o4] = srgbToLin(o.albedo[0]);
+        bufAlbedoMetal[o4 + 1] = srgbToLin(o.albedo[1]);
+        bufAlbedoMetal[o4 + 2] = srgbToLin(o.albedo[2]);
+        bufAlbedoMetal[o4 + 3] = o.metallic;
+        bufRoughTrans[o4] = o.roughness; bufRoughTrans[o4 + 1] = o.transmission; bufRoughTrans[o4 + 2] = o.ior; bufRoughTrans[o4 + 3] = o.clearcoat;
+        bufEmission[o4] = srgbToLin(o.emitColor[0]); bufEmission[o4 + 1] = srgbToLin(o.emitColor[1]); bufEmission[o4 + 2] = srgbToLin(o.emitColor[2]); bufEmission[o4 + 3] = o.emitStrength;
+
+        let isNEE = 0.0;
+        if (o.emitStrength > 0.15 && emissiveIndices.length < 8) { emissiveIndices.push(i); isNEE = 1.0; }
+        bufExtraMat[o4] = o.iridescence || 0.0;
+        bufExtraMat[o4 + 1] = o.type === 1 ? (o.bevel || 0.0) : 0.0;
+        bufExtraMat[o4 + 2] = isNEE;
+        bufExtraMat[o4 + 3] = o.blend || 0.0;
+      }
+
+      let orgCount = 0, ox = 0, oy = 0, oz = 0;
+      for (let i = 0; i < n; i++) {
+        if (Math.abs(expanded[i].blend || 0) > 0.005) {
+          ox += expanded[i].pos[0]; oy += expanded[i].pos[1]; oz += expanded[i].pos[2]; orgCount++;
+        }
+      }
+      let orgR = 0.0;
+      if (orgCount > 0) {
+        ox /= orgCount; oy /= orgCount; oz /= orgCount;
+        for (let i = 0; i < n; i++) {
+          const bl = Math.abs(expanded[i].blend || 0);
+          if (bl > 0.005) {
+            const p = expanded[i].pos;
+            const dist = Math.hypot(p[0] - ox, p[1] - oy, p[2] - oz) + computeBoundingRadius(expanded[i]) + bl * 0.65;
+            if (dist > orgR) orgR = dist;
+          }
+        }
+      }
+
+      const padIdx = (idx) => (idx < emissiveIndices.length ? emissiveIndices[idx] : -1);
+      gl.useProgram(ptProg);
+      gl.uniform1i(ptLoc.primCount, n);
+      gl.uniform1i(ptLoc.emissiveCount, emissiveIndices.length);
+      gl.uniform4i(ptLoc.emissiveIdxA, padIdx(0), padIdx(1), padIdx(2), padIdx(3));
+      gl.uniform4i(ptLoc.emissiveIdxB, padIdx(4), padIdx(5), padIdx(6), padIdx(7));
+      gl.uniform4fv(ptLoc.posType, bufPosType);
+      gl.uniform4fv(ptLoc.sizeBound, bufSizeBound);
+      gl.uniform4fv(ptLoc.quat, bufQuat);
+      gl.uniform4fv(ptLoc.albedoMetal, bufAlbedoMetal);
+      gl.uniform4fv(ptLoc.roughTransIorCoat, bufRoughTrans);
+      gl.uniform4fv(ptLoc.emission, bufEmission);
+      gl.uniform4fv(ptLoc.extraMat, bufExtraMat);
+      gl.uniform1i(ptLoc.hasOrganic, orgCount > 0 ? 1 : 0);
+      gl.uniform4f(ptLoc.organicBound, ox, oy, oz, orgR + 0.1);
+    } else {
+      // Volumetric SDF / Voxels DDA / Surfels: bake ALL parts (up to 128!) into 64^3 3D GPU texture!
+      const { palette, objMatIdx } = buildMaterialPalette(expanded);
+      state.render.lastBakeMs = bakeVolume3D(expanded, objMatIdx);
+
+      for (let i = 0; i < palette.length; i++) {
+        const o = palette[i];
+        const o4 = i * 4;
+        bufAlbedoMetal[o4] = srgbToLin(o.albedo[0]);
+        bufAlbedoMetal[o4 + 1] = srgbToLin(o.albedo[1]);
+        bufAlbedoMetal[o4 + 2] = srgbToLin(o.albedo[2]);
+        bufAlbedoMetal[o4 + 3] = o.metallic;
+        bufRoughTrans[o4] = o.roughness; bufRoughTrans[o4 + 1] = o.transmission; bufRoughTrans[o4 + 2] = o.ior; bufRoughTrans[o4 + 3] = o.clearcoat;
+        bufEmission[o4] = srgbToLin(o.emitColor[0]); bufEmission[o4 + 1] = srgbToLin(o.emitColor[1]); bufEmission[o4 + 2] = srgbToLin(o.emitColor[2]); bufEmission[o4 + 3] = o.emitStrength;
+        bufExtraMat[o4] = o.iridescence || 0.0;
+        bufExtraMat[o4 + 1] = 0.0; bufExtraMat[o4 + 2] = 0.0; bufExtraMat[o4 + 3] = 0.0;
+      }
+
+      gl.useProgram(ptProg);
+      gl.uniform1i(ptLoc.primCount, palette.length);
+      gl.uniform1i(ptLoc.emissiveCount, 0);
+      gl.uniform4i(ptLoc.emissiveIdxA, -1, -1, -1, -1);
+      gl.uniform4i(ptLoc.emissiveIdxB, -1, -1, -1, -1);
+      gl.uniform4fv(ptLoc.albedoMetal, bufAlbedoMetal);
+      gl.uniform4fv(ptLoc.roughTransIorCoat, bufRoughTrans);
+      gl.uniform4fv(ptLoc.emission, bufEmission);
+      gl.uniform4fv(ptLoc.extraMat, bufExtraMat);
+      gl.uniform1i(ptLoc.hasOrganic, 0);
+      gl.uniform3fv(ptLoc.volMin, volBounds.min);
+      gl.uniform3fv(ptLoc.volInvSize, volBounds.invSize);
+      gl.uniform3fv(ptLoc.volCellSize, volBounds.cellSize);
+      gl.uniform1f(ptLoc.volDistRange, volBounds.distRange);
+    }
+
+    updateTechTelemetryBadge();
     state.dirtyScene = false;
   }
 
@@ -3594,6 +4104,10 @@ void main() {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, accumTex[readIdx]);
     gl.uniform1i(ptLoc.prevTex, 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_3D, volTex);
+    gl.uniform1i(ptLoc.volTex, 1);
+    gl.uniform1i(ptLoc.renderTech, state.render.tech || 0);
     gl.uniform2f(ptLoc.res, renderW, renderH);
     gl.uniform1i(ptLoc.frame, state.frame);
     gl.uniform1i(ptLoc.sppPerFrame, spp);
@@ -3745,6 +4259,19 @@ void main() {
     } else if (o.type === 5) {
       rMargin = sx;
       pts.push([0, sy, 0], [0, -sy, 0]);
+    } else if (o.type === 6) {
+      pts.push([sx, 0, 0], [-sx, 0, 0], [0, sy, 0], [0, -sy, 0], [0, 0, sz], [0, 0, -sz]);
+      const d = 0.577;
+      for (const ix of [-1, 1]) for (const iy of [-1, 1]) for (const iz of [-1, 1]) {
+        pts.push([ix * sx * d, iy * sy * d, iz * sz * d]);
+      }
+    } else if (o.type === 7) {
+      const segs = 8;
+      for (let k = 0; k < segs; k++) {
+        const ang = (k / segs) * Math.PI * 2;
+        const c = Math.cos(ang), s = Math.sin(ang);
+        pts.push([c * sx, -sy, s * sx], [c * sz, sy, s * sz]);
+      }
     }
     o._pts = pts;
     o._rMargin = rMargin;
@@ -3870,6 +4397,24 @@ void main() {
     }
     if (o.type === 4) {
       return Math.hypot(Math.hypot(lx, lz) - sx, ly) - sy;
+    }
+    if (o.type === 6) {
+      // Exact IQ ellipsoid distance bound
+      const rx = Math.max(0.02, sx), ry = Math.max(0.02, sy), rz = Math.max(0.02, sz);
+      const k0 = Math.hypot(lx / rx, ly / ry, lz / rz);
+      if (k0 < 1e-6) return -Math.min(rx, ry, rz);
+      const k1 = Math.hypot(lx / (rx * rx), ly / (ry * ry), lz / (rz * rz));
+      return k0 * (k0 - 1.0) / (k1 || 1e-6);
+    }
+    if (o.type === 7) {
+      // Smooth revolution / lathe profile matching GLSL sdLathe
+      const hh = Math.max(0.02, sy);
+      const u = Math.max(0, Math.min(1, (ly + hh) / (2.0 * hh)));
+      const waist = Math.sin(u * Math.PI) * (sx - sz) * 0.34;
+      const rad = Math.max(0.02, sx + (sz - sx) * u + waist);
+      const dx = Math.hypot(lx, lz) - rad;
+      const dy = Math.abs(ly) - hh;
+      return Math.min(Math.max(dx, dy), 0.0) + Math.hypot(Math.max(dx, 0), Math.max(dy, 0));
     }
     // type 5: Capsule
     const cy = Math.max(-sy, Math.min(sy, ly));
@@ -4726,7 +5271,7 @@ void main() {
         o.rot.map(n => Math.round(n)), o.albedo.map(n => +n.toFixed(2)), +o.metallic.toFixed(2),
         +o.roughness.toFixed(2), +o.transmission.toFixed(2), +o.ior.toFixed(2), +o.clearcoat.toFixed(2),
         +(o.iridescence || 0).toFixed(2), +(o.bevel || 0).toFixed(2),
-        o.emitColor.map(n => +n.toFixed(2)), +o.emitStrength.toFixed(1), +(o.blend || 0).toFixed(2)
+        o.emitColor.map(n => +n.toFixed(2)), +o.emitStrength.toFixed(1), +(o.blend || 0).toFixed(2), o.mirrorX ? 1 : 0
       ])
     };
     const bytes = new TextEncoder().encode(JSON.stringify(payload));
@@ -4760,11 +5305,11 @@ void main() {
           floorMode: p.e[3] ?? 0, floorRough: p.e[4] ?? 0.2, exposure: p.e[5] ?? 1.12, bloomInt: p.e[6] ?? 0.42
         });
       }
-      state.objects = p.o.slice(0, MAX_PRIMS).map(a => makeObj({
+      state.objects = p.o.slice(0, MAX_SCENE_OBJS).map(a => makeObj({
         name: a[0], type: a[1], pos: a[2], size: a[3], rot: a[4], albedo: a[5],
         metallic: a[6], roughness: a[7], transmission: a[8], ior: a[9], clearcoat: a[10],
         iridescence: a[11] || 0, bevel: a[12] || 0, emitColor: a[13] || [1, 0.85, 0.6], emitStrength: a[14] || 0,
-        blend: a[15] || 0
+        blend: a[15] || 0, mirrorX: Boolean(a[16])
       }));
       state.selectedIdx = 0; state.dirtyScene = true;
       resetAccum(); syncUI();
@@ -4952,14 +5497,14 @@ void main() {
   }
 
   function addPrimitive(type) {
-    if (state.objects.length >= MAX_PRIMS) { showToast('Límite de 28 piezas alcanzado'); return; }
+    if (state.objects.length >= MAX_SCENE_OBJS) { showToast(`Límite de ${MAX_SCENE_OBJS} piezas alcanzado`); return; }
     pushHistory();
     const angle = state.objects.length * 1.15;
     const rad = 1.1 + (state.objects.length % 3) * 0.42;
     const x = Math.round(Math.cos(angle) * rad * 20) / 20;
     const z = Math.round(Math.sin(angle) * rad * 20) / 20;
-    const defaultSizes = [[0.50,0.50,0.50],[0.44,0.44,0.44],[0.34,0.64,0.34],[0.44,0.58,0.44],[0.48,0.16,0.16],[0.28,0.44,0.28]];
-    const sz = defaultSizes[type];
+    const defaultSizes = [[0.50,0.50,0.50],[0.44,0.44,0.44],[0.34,0.64,0.34],[0.44,0.58,0.44],[0.48,0.16,0.16],[0.28,0.44,0.28],[0.68,0.36,0.42],[0.48,0.56,0.24]];
+    const sz = defaultSizes[type] || defaultSizes[0];
     const y = (type === 4 || type === 5) ? sz[0] + sz[1] : sz[1];
     state.objects.push(makeObj({
       name: `${PRIM_NAMES[type]} ${state.objects.length + 1}`, type,
@@ -4974,7 +5519,7 @@ void main() {
 
   function duplicateSelectedObject() {
     const o = state.objects[state.selectedIdx];
-    if (!o || state.objects.length >= MAX_PRIMS) return;
+    if (!o || state.objects.length >= MAX_SCENE_OBJS) return;
     pushHistory();
     const copy = JSON.parse(JSON.stringify(o));
     copy.name = o.name.slice(0, 22) + ' +';
@@ -5091,6 +5636,10 @@ void main() {
     document.getElementById('editBlend').value = Math.abs(bVal);
     document.getElementById('valBlend').textContent = (bVal < -0.005 ? '-' : '') + Math.abs(bVal).toFixed(2);
     document.getElementById('editCarve').checked = bVal < -0.005;
+    const elMir = document.getElementById('editMirrorX');
+    if (elMir) elMir.checked = !!obj.mirrorX;
+    const elTech = document.getElementById('techSelect');
+    if (elTech) elTech.value = String(state.render.tech || 0);
     document.getElementById('editEmitColor').value = rgbToHex(obj.emitColor);
     document.getElementById('editEmit').value = obj.emitStrength;
     document.getElementById('valEmit').textContent = obj.emitStrength.toFixed(1);
@@ -5107,8 +5656,12 @@ void main() {
 
     if (obj.type === 0) {
       lblX.textContent = 'Radio'; rowY.classList.add('hidden'); rowZ.classList.add('hidden'); rowRot.classList.add('hidden');
-    } else if (obj.type === 1) {
-      lblX.textContent = 'Escala X'; lblY.textContent = 'Escala Y';
+    } else if (obj.type === 1 || obj.type === 6) {
+      lblX.textContent = obj.type === 6 ? 'Radio X' : 'Escala X';
+      lblY.textContent = obj.type === 6 ? 'Radio Y' : 'Escala Y';
+      rowY.classList.remove('hidden'); rowZ.classList.remove('hidden'); rowRot.classList.remove('hidden');
+    } else if (obj.type === 7) {
+      lblX.textContent = 'Radio Base'; lblY.textContent = 'Semi-altura';
       rowY.classList.remove('hidden'); rowZ.classList.remove('hidden'); rowRot.classList.remove('hidden');
     } else if (obj.type === 2 || obj.type === 3 || obj.type === 5) {
       lblX.textContent = 'Radio'; lblY.textContent = obj.type === 5 ? 'Semi-cuerpo' : 'Semi-altura';
@@ -5157,6 +5710,25 @@ void main() {
   window.addEventListener('pointerup', () => { sliderUndoArmed = true; });
 
   document.getElementById('sceneSelect').addEventListener('change', (e) => { loadPreset(e.target.value, true); SFX.sparkle(); });
+  document.getElementById('techSelect')?.addEventListener('change', (e) => {
+    const t = parseInt(e.target.value, 10) || 0;
+    state.render.tech = t;
+    state.dirtyScene = true;
+    resetAccum();
+    if (gl) {
+      uploadSceneUniforms();
+      stepPathTrace(1, Math.min(4, state.render.maxBounces));
+      renderDisplay();
+    }
+    SFX.select();
+    const tNames = [
+      `🔷 Analítico exacto (${Math.min(state.render.effectiveParts, MAX_PRIMS)}/${state.render.effectiveParts} pzs)`,
+      `🫧 Volumen SDF 64³ horneado en ${state.render.lastBakeMs} ms (${state.render.effectiveParts} pzs · 1 MB)`,
+      `🧱 Vóxeles DDA 64³ horneados en ${state.render.lastBakeMs} ms (${state.render.effectiveParts} pzs · O(1))`,
+      `✨ Surfels / Splats 64³ orientados (${state.render.lastBakeMs} ms · ${state.render.effectiveParts} pzs)`
+    ];
+    showToast(tNames[t] || tNames[0]);
+  });
   document.querySelectorAll('.add-prim-btn').forEach(btn => btn.addEventListener('click', () => addPrimitive(parseInt(btn.dataset.add, 10))));
   document.getElementById('btnResetCam').addEventListener('click', resetCameraToPreset);
   document.getElementById('btnCinema').addEventListener('click', toggleCinemaMode);
@@ -5392,6 +5964,9 @@ void main() {
       const mag = Math.max(Math.abs(o.blend || 0), carve ? 0.14 : 0);
       o.blend = carve ? -mag : mag;
     }, false);
+  });
+  document.getElementById('editMirrorX')?.addEventListener('change', (e) => {
+    mutateSelected(o => { o.mirrorX = !!e.target.checked; }, false);
   });
   document.getElementById('editAlbedo').addEventListener('input', (e) => mutateSelected(o => { o.albedo = hexToRgb(e.target.value); }));
   document.getElementById('editMetal').addEventListener('input', (e) => mutateSelected(o => { o.metallic = parseFloat(e.target.value); }));
@@ -5663,12 +6238,15 @@ SISTEMA DE COORDENADAS (Y hacia arriba, suelo estricto en y = 0):
 - type 3 = Cono (base -h, punta +h): size = [radioBase, semiAltura, radioBase]. Apoyado => pos[1] = semiAltura.
 - type 4 = Toroide: size = [radioMayorR, radioTubo, radioTubo]. Horizontal pos[1] = radioTubo; vertical rot=[90,0,0] pos[1] = radioMayorR + radioTubo.
 - type 5 = Cápsula (eje Y): size = [radio, semiCuerpo, radio]. Apoyada => pos[1] = radio + semiCuerpo.
+- type 6 = Elipsoide 3D (esfera estirable en 3 ejes, ideal para carrocerías, cabezas, músculos, alas, fuselajes): size = [radioX, radioY, radioZ].
+- type 7 = Revolución / Torno (perfil curvo simétrico: jarrones, copas, toberas, llantas, cúpulas): size = [radioBase, semiAltura, radioSuperior].
 
 REGLAS DE ORO:
-1. Máximo ${MAX_PRIMS} piezas. Colores RGB en [0,1]. Usa iridescence (0..1) para gemas/ópalo, bevel (0.04..0.12) en cubos, emitStrength (8..18) para neón con bloom, y blend (0.15..0.45 para fusión orgánica líquida smin entre piezas cercanas, o -0.10..-0.30 para tallar huecos booleanos SDF).
-2. sceneMode: 0=Estudio Apple, 1=Galería Cornell GI, 2=Atardecer Solar, 3=Tokio Neón.
-3. MODO PARCHE QUIRÚRGICO: Si el usuario quiere modificar o añadir algo específico sobre la escena actual (o dice "esto", "esta pieza", "más brillante", "cambia el color"), usa responseType="patch" y devuelve SOLO el array "patches" (action: "update" | "add" | "delete", index, object) + opcionalmente camera/environment/sceneMode. ¡Así NO alteras las demás piezas!
-4. MODO NUEVA ESCENA: Usa responseType="replace" y devuelve "objects" completo (8–22 piezas bien apoyadas sin flotar ni enterrarse bajo y=0).`;
+1. Máximo ${MAX_SCENE_OBJS} piezas. Usa mirrorX=true en piezas laterales (ruedas, faros, alas, espejos, ojos, columnas laterales con pos[0]>0.05) para duplicar el detalle automáticamente con simetría perfecta.
+2. Usa type 6 (Elipsoide) y type 7 (Torno) junto con blend (0.12..0.38 para fusión orgánica suave, -0.08..-0.25 para tallados booleanos), bevel (0.04..0.12) en cubos, iridescence (0..1) y emitStrength (8..18) para neón.
+3. sceneMode: 0=Estudio Apple, 1=Galería Cornell GI, 2=Atardecer Solar, 3=Tokio Neón.
+4. MODO PARCHE QUIRÚRGICO: Si el usuario quiere modificar o añadir algo específico sobre la escena actual (o dice "esto", "esta pieza", "más brillante", "cambia el color"), usa responseType="patch" y devuelve SOLO el array "patches" (action: "update" | "add" | "delete", index, object) + opcionalmente camera/environment/sceneMode.
+5. MODO NUEVA ESCENA: Usa responseType="replace" y devuelve "objects" detallado (12–28 piezas combinando elipsoides, torno, mirrorX y detalles finos bien apoyados en y>=0).`;
 
     if (aiState.dna.useMemory) {
       const dnaDesc = describeStyleDNA();
@@ -5693,7 +6271,7 @@ REGLAS DE ORO:
       metallic: { type: 'NUMBER' }, roughness: { type: 'NUMBER' },
       transmission: { type: 'NUMBER' }, ior: { type: 'NUMBER' },
       clearcoat: { type: 'NUMBER' }, iridescence: { type: 'NUMBER' }, bevel: { type: 'NUMBER' },
-      blend: { type: 'NUMBER' },
+      blend: { type: 'NUMBER' }, mirrorX: { type: 'BOOLEAN' },
       emitColor: { type: 'ARRAY', items: { type: 'NUMBER' } }, emitStrength: { type: 'NUMBER' }
     }
   };
@@ -5728,7 +6306,7 @@ REGLAS DE ORO:
       sceneMode: { type: 'INTEGER' },
       environment: ENV_SCHEMA,
       camera: CAM_SCHEMA,
-      objects: { type: 'ARRAY', description: 'Lista obligatoria de 6 a 22 piezas 3D que forman el objeto/escena', items: OBJECT_SCHEMA_STRICT }
+      objects: { type: 'ARRAY', description: 'Lista obligatoria de 10 a 32 piezas 3D detalladas (usa elipsoides type 6, torno type 7 y mirrorX para máximo realismo)', items: OBJECT_SCHEMA_STRICT }
     }
   };
 
@@ -5790,14 +6368,16 @@ REGLAS DE ORO:
     let rawType = raw.type;
     if (typeof rawType === 'string') {
       const s = rawType.toLowerCase();
-      if (s.includes('sph') || s.includes('esf')) rawType = 0;
+      if (s.includes('elip') || s.includes('ellip')) rawType = 6;
+      else if (s.includes('lathe') || s.includes('torno') || s.includes('rev')) rawType = 7;
+      else if (s.includes('sph') || s.includes('esf')) rawType = 0;
       else if (s.includes('box') || s.includes('cub')) rawType = 1;
       else if (s.includes('cyl') || s.includes('cil')) rawType = 2;
       else if (s.includes('con')) rawType = 3;
       else if (s.includes('tor') || s.includes('ring') || s.includes('aro')) rawType = 4;
       else if (s.includes('cap')) rawType = 5;
     }
-    const type = rawType !== undefined ? Math.round(clampNum(rawType, 0, 5, b.type)) : b.type;
+    const type = rawType !== undefined ? Math.round(clampNum(rawType, 0, 7, b.type)) : b.type;
     const size = raw.size ? sanitizeVec3(raw.size, 0.03, 3.5, b.size) : [...b.size];
     if (type === 4 && size[1] >= size[0] * 0.85) size[1] = Math.max(0.04, size[0] * 0.35);
     return makeObj({
@@ -5815,6 +6395,7 @@ REGLAS DE ORO:
       iridescence: raw.iridescence !== undefined ? clampNum(raw.iridescence, 0.0, 1.0, b.iridescence || 0) : (b.iridescence || 0),
       bevel: type === 1 ? (raw.bevel !== undefined ? clampNum(raw.bevel, 0.0, 0.25, b.bevel || 0.05) : (b.bevel || 0.05)) : 0.0,
       blend: raw.blend !== undefined ? clampNum(raw.blend, -0.60, 0.60, b.blend || 0) : (b.blend || 0),
+      mirrorX: raw.mirrorX !== undefined ? !!raw.mirrorX : !!b.mirrorX,
       emitColor: raw.emitColor ? sanitizeVec3(raw.emitColor, 0.0, 1.0, b.emitColor) : [...b.emitColor],
       emitStrength: raw.emitStrength !== undefined ? clampNum(raw.emitStrength, 0.0, 25.0, b.emitStrength) : b.emitStrength
     });
@@ -5822,9 +6403,10 @@ REGLAS DE ORO:
 
   function frameSceneInView(objs, keepUserAngle = true) {
     if (!objs || objs.length === 0) return;
+    const expanded = expandSceneWithSymmetry(objs);
     let minX = 1e9, minY = 1e9, minZ = 1e9, maxX = -1e9, maxY = -1e9, maxZ = -1e9;
     let count = 0;
-    for (const o of objs) {
+    for (const o of expanded) {
       if ((o.blend || 0) < -0.005) continue;
       const r = computeBoundingRadius(o);
       minX = Math.min(minX, o.pos[0] - r); maxX = Math.max(maxX, o.pos[0] + r);
@@ -5847,6 +6429,17 @@ REGLAS DE ORO:
       state.cam.dist = Math.min(13.5, +reqDist.toFixed(2));
       state.cam.focusDist = state.cam.dist;
     }
+  }
+
+  function autoSelectTechForParts(objs) {
+    const effCount = expandSceneWithSymmetry(objs).length;
+    if (effCount > MAX_PRIMS && state.render.tech === 0) {
+      state.render.tech = 1;
+      const ts = document.getElementById('techSelect');
+      if (ts) ts.value = '1';
+      return effCount;
+    }
+    return 0;
   }
 
   function applyGeneratedScene(data, sourceLabel, recordUndo = true) {
@@ -5872,7 +6465,7 @@ REGLAS DE ORO:
             state.selectedIdx = idx;
             appliedChanges++;
           }
-        } else if ((act === 'add' || act === 'create') && nextObjs.length < MAX_PRIMS) {
+        } else if ((act === 'add' || act === 'create') && nextObjs.length < MAX_SCENE_OBJS) {
           nextObjs.push(sanitizeObject(payload, nextObjs.length));
           state.selectedIdx = nextObjs.length - 1;
           appliedChanges++;
@@ -5883,12 +6476,12 @@ REGLAS DE ORO:
       }
       toDelete.sort((a, b) => b - a).forEach(i => nextObjs.splice(i, 1));
       if (nextObjs.length > 0 || data.allowEmpty) {
-        state.objects = nextObjs.slice(0, MAX_PRIMS);
+        state.objects = nextObjs.slice(0, MAX_SCENE_OBJS);
         state.selectedIdx = Math.max(0, Math.min(state.selectedIdx, state.objects.length - 1));
       }
     } else if (hasObjects) {
       const prevLen = state.objects.length;
-      state.objects = data.objects.slice(0, MAX_PRIMS).map((raw, idx) => sanitizeObject(raw, idx));
+      state.objects = data.objects.slice(0, MAX_SCENE_OBJS).map((raw, idx) => sanitizeObject(raw, idx));
       state.selectedIdx = state.objects.length > prevLen ? (state.objects.length - 1) : Math.min(state.selectedIdx, Math.max(0, state.objects.length - 1));
       appliedChanges = state.objects.length;
     }
@@ -5923,6 +6516,7 @@ REGLAS DE ORO:
     if (appliedChanges > 0) {
       frameSceneInView(state.objects, !data.camera);
     }
+    const autoSwitched = autoSelectTechForParts(state.objects);
 
     if (state.paused) {
       state.paused = false;
@@ -5940,7 +6534,9 @@ REGLAS DE ORO:
       renderDisplay();
     }
     syncUI(); SFX.sparkle();
-    const msg = `${data.summary || 'Diorama actualizado'} (${state.objects.length} piezas)`;
+    const effParts = expandSceneWithSymmetry(state.objects).length;
+    const partsLabel = effParts > state.objects.length ? `${state.objects.length} base → ${effParts} sim.` : `${state.objects.length} piezas`;
+    const msg = `${data.summary || 'Diorama actualizado'} (${partsLabel})${autoSwitched ? ' · 🫧 Auto Volumen SDF' : ''}`;
     showAiStatus(`${sourceLabel}: ${msg}`, 'ok');
     showToast(`✦ ${msg}`);
     return appliedChanges;
@@ -5989,7 +6585,7 @@ REGLAS DE ORO:
             patchSteps.push({ kind: 'update', idx, obj: sanitizeObject(payload, idx, baseObjs[idx]) });
             appliedChanges++;
           }
-        } else if ((act === 'add' || act === 'create') && (baseObjs.length + stagedPieces.length) < MAX_PRIMS) {
+        } else if ((act === 'add' || act === 'create') && (baseObjs.length + stagedPieces.length) < MAX_SCENE_OBJS) {
           stagedPieces.push(sanitizeObject(payload, baseObjs.length + stagedPieces.length));
           appliedChanges++;
         } else if (act === 'delete' || act === 'remove') {
@@ -6002,7 +6598,7 @@ REGLAS DE ORO:
       }
       stagedPieces = sortBuildOrder(stagedPieces);
     } else if (hasObjects) {
-      const sanitizedAll = data.objects.slice(0, MAX_PRIMS).map((raw, idx) => sanitizeObject(raw, idx));
+      const sanitizedAll = data.objects.slice(0, MAX_SCENE_OBJS).map((raw, idx) => sanitizeObject(raw, idx));
       // Detect if this is an append-style edit (existing prefix matches) vs full replace
       let sharedPrefix = 0;
       if (prevObjs.length > 0 && sanitizedAll.length > prevObjs.length) {
@@ -6049,6 +6645,7 @@ REGLAS DE ORO:
     // Preview final list to pre-frame camera cleanly before piece #1 appears
     const previewFinal = [...baseObjs, ...stagedPieces];
     if (previewFinal.length > 0) frameSceneInView(previewFinal, !data.camera);
+    const autoSwitched = autoSelectTechForParts(previewFinal);
 
     if (state.paused) {
       state.paused = false;
@@ -6119,7 +6716,7 @@ REGLAS DE ORO:
         }
 
         const pct = pctStart + (pctEnd - pctStart) * (stepIdx / Math.max(1, totalSteps));
-        const icon = (finalPiece.emitStrength || 0) > 1.0 ? '💡' : ((finalPiece.blend || 0) < -0.005 ? '✂️' : '🧱');
+        const icon = (finalPiece.emitStrength || 0) > 1.0 ? '💡' : ((finalPiece.blend || 0) < -0.005 ? '✂️' : (finalPiece.mirrorX ? '🪞' : '🧱'));
         setAiProgress(pct, `${icon} Colocando ${finalPiece.name} (${stepIdx}/${totalSteps})…`);
 
         if (usePopPulse) {
@@ -6158,7 +6755,9 @@ REGLAS DE ORO:
       renderDisplay();
     }
     syncUI(); SFX.sparkle();
-    const msg = `${data.summary || 'Diorama construido'} (${state.objects.length} piezas)`;
+    const effParts = expandSceneWithSymmetry(state.objects).length;
+    const partsLabel = effParts > state.objects.length ? `${state.objects.length} base → ${effParts} sim.` : `${state.objects.length} piezas`;
+    const msg = `${data.summary || 'Diorama construido'} (${partsLabel})${autoSwitched ? ' · 🫧 Auto Volumen SDF' : ''}`;
     showAiStatus(`${sourceLabel}: ${msg}`, 'ok');
     showToast(`✦ ${msg}`);
     return appliedChanges;
@@ -6188,7 +6787,8 @@ REGLAS DE ORO:
         albedo: o.albedo.map(n => +n.toFixed(2)), metallic: +o.metallic.toFixed(2), roughness: +o.roughness.toFixed(2),
         transmission: +o.transmission.toFixed(2), ior: +o.ior.toFixed(2), clearcoat: +o.clearcoat.toFixed(2),
         iridescence: +(o.iridescence || 0).toFixed(2), bevel: +(o.bevel || 0).toFixed(2),
-        emitColor: o.emitColor.map(n => +n.toFixed(2)), emitStrength: +o.emitStrength.toFixed(1)
+        emitColor: o.emitColor.map(n => +n.toFixed(2)), emitStrength: +o.emitStrength.toFixed(1),
+        blend: +(o.blend || 0).toFixed(2), mirrorX: Boolean(o.mirrorX)
       }))
     };
   }
@@ -6456,7 +7056,7 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
       state.cam.pitch = Math.min(state.cam.pitch, 0.19);
       state.render.exposure = 1.22;
       state.render.bloomInt = Math.max(state.render.bloomInt, 0.58);
-      if (state.objects.length < MAX_PRIMS && !state.objects.some(o => o.emitStrength > 2)) {
+      if (state.objects.length < MAX_SCENE_OBJS && !state.objects.some(o => o.emitStrength > 2)) {
         state.objects.push(makeObj({ name: 'Luz Recorte Ámbar', type: 0, pos: [1.35, 0.32, 1.15], size: [0.22, 0.22, 0.22], emitColor: [1.0, 0.72, 0.28], emitStrength: 15.0 }));
       }
       showAiStatus('Director Cine: lente 34mm, enfoque DoF cinematográfico y luz de recorte aplicados.', 'ok');
@@ -6469,17 +7069,17 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
         else if (i % 3 === 1) Object.assign(o, MATERIAL_PRESETS.opal);
         else if (i % 3 === 2) Object.assign(o, MATERIAL_PRESETS.gold);
       });
-      if (state.objects.length < MAX_PRIMS) {
+      if (state.objects.length < MAX_SCENE_OBJS) {
         state.objects.push(makeObj({ name: 'Halo Ópalo', type: 4, pos: [0, 1.25, 0], size: [1.15, 0.055, 0.055], rot: [66, 22, 12], ...MATERIAL_PRESETS.opal }));
       }
       showAiStatus('Maestro Joyero: materiales transformados a diamante prismático, ópalo y oro 24K.', 'ok');
     } else if (kind === '__local_neon__') {
       state.sceneMode = 3; state.sceneKey = 'neon'; document.getElementById('sceneSelect').value = 'neon';
       state.render.floorRough = 0.07; state.render.bloomInt = 0.84; state.render.exposure = 1.18;
-      if (state.objects.length < MAX_PRIMS) {
+      if (state.objects.length < MAX_SCENE_OBJS) {
         state.objects.push(makeObj({ name: 'Portal Neón Cian', type: 4, pos: [0, 1.22, -1.15], size: [1.05, 0.07, 0.07], rot: [90, 0, 0], emitColor: [0.16, 0.92, 1.0], emitStrength: 15.5 }));
       }
-      if (state.objects.length < MAX_PRIMS) {
+      if (state.objects.length < MAX_SCENE_OBJS) {
         state.objects.push(makeObj({ name: 'Orbe Neón Coral', type: 0, pos: [-1.25, 0.42, 0.95], size: [0.22, 0.22, 0.22], emitColor: [1.0, 0.26, 0.50], emitStrength: 14.0 }));
       }
       showAiStatus('Director Cyberpunk: atmósfera Tokio Neón con suelo húmedo reflectante y halo HDR.', 'ok');
@@ -6492,6 +7092,77 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
     const has = (...words) => words.some(w => p.includes(w));
 
     const matchPreset = () => {
+      if (has('superdeportivo', 'gt', 'aerodinamic', 'hypercar', 'ferrari', 'lamborghini')) {
+        const paint = { albedo: [0.88, 0.10, 0.14], metallic: 0.42, roughness: 0.12, clearcoat: 1.0 };
+        const carbon = { albedo: [0.09, 0.10, 0.12], metallic: 0.35, roughness: 0.22, clearcoat: 0.85 };
+        const alloy = { albedo: [0.95, 0.96, 0.99], metallic: 1.0, roughness: 0.07 };
+        const glass = { albedo: [0.14, 0.22, 0.32], metallic: 0.15, roughness: 0.03, transmission: 0.72, ior: 1.52, clearcoat: 1.0 };
+        const rubber = { albedo: [0.07, 0.07, 0.08], metallic: 0.0, roughness: 0.78 };
+        return {
+          summary: 'Superdeportivo GT Pro esculpido con elipsoides, torneado, simetría espejo y aerodinámica SDF',
+          sceneMode: 0,
+          environment: { sunAz: 38, sunEl: 34, envInt: 1.25, floorMode: 0, floorRough: 0.11, exposure: 1.18, bloomInt: 0.58 },
+          camera: { target: [0, 0.58, 0], yaw: 0.68, pitch: 0.22, dist: 5.8, fov: 36 },
+          objects: [
+            makeObj({ name: 'Chasis Carbono', type: 1, pos: [0, 0.28, 0], size: [0.88, 0.09, 2.08], bevel: 0.06, ...carbon }),
+            makeObj({ name: 'Splitter Frontal', type: 1, pos: [0, 0.21, 2.02], size: [0.94, 0.04, 0.24], bevel: 0.02, ...carbon }),
+            makeObj({ name: 'Difusor Trasero', type: 1, pos: [0, 0.24, -2.04], size: [0.84, 0.10, 0.18], bevel: 0.03, ...carbon }),
+            makeObj({ name: 'Fuselaje Central', type: 6, pos: [0, 0.50, -0.05], size: [0.92, 0.29, 2.10], blend: 0.14, ...paint }),
+            makeObj({ name: 'Morro Aero', type: 6, pos: [0, 0.44, 1.38], size: [0.80, 0.21, 0.92], rot: [7, 0, 0], blend: 0.16, ...paint }),
+            makeObj({ name: 'Cola Kamm', type: 6, pos: [0, 0.56, -1.35], size: [0.88, 0.26, 0.85], rot: [-4, 0, 0], blend: 0.14, ...paint }),
+            makeObj({ name: 'Aleta Guardabarros Del', type: 6, pos: [0.76, 0.52, 1.18], size: [0.30, 0.24, 0.66], blend: 0.14, mirrorX: true, ...paint }),
+            makeObj({ name: 'Aleta Guardabarros Tras', type: 6, pos: [0.82, 0.58, -1.16], size: [0.34, 0.28, 0.78], blend: 0.14, mirrorX: true, ...paint }),
+            makeObj({ name: 'Toma Aire Lateral', type: 6, pos: [0.84, 0.44, -0.20], size: [0.16, 0.14, 0.54], rot: [0, 8, 0], mirrorX: true, ...carbon }),
+            makeObj({ name: 'Estribo Carbono', type: 1, pos: [0.92, 0.23, 0.0], size: [0.09, 0.05, 1.02], bevel: 0.02, mirrorX: true, ...carbon }),
+            makeObj({ name: 'Cúpula Cabina', type: 6, pos: [0, 0.76, -0.10], size: [0.64, 0.27, 1.12], rot: [-3, 0, 0], ...glass }),
+            makeObj({ name: 'Arco Techo GT', type: 6, pos: [0, 0.85, -0.45], size: [0.54, 0.16, 0.74], rot: [-10, 0, 0], blend: 0.08, ...paint }),
+            makeObj({ name: 'Retrovisor Aero', type: 6, pos: [0.82, 0.72, 0.42], size: [0.14, 0.07, 0.11], rot: [0, -18, 8], mirrorX: true, ...carbon }),
+            makeObj({ name: 'Pilar Alerón', type: 1, pos: [0.46, 0.88, -1.86], size: [0.04, 0.18, 0.16], rot: [-18, 0, 0], mirrorX: true, ...carbon }),
+            makeObj({ name: 'Alerón GT Carbono', type: 6, pos: [0, 1.04, -1.94], size: [0.94, 0.04, 0.22], rot: [8, 0, 0], ...carbon }),
+            makeObj({ name: 'Neumático Delantero', type: 2, pos: [0.84, 0.34, 1.24], size: [0.34, 0.15, 0.34], rot: [0, 0, 90], mirrorX: true, ...rubber }),
+            makeObj({ name: 'Llanta Torno Del', type: 7, pos: [0.89, 0.34, 1.24], size: [0.24, 0.12, 0.19], rot: [0, 0, 90], mirrorX: true, ...alloy }),
+            makeObj({ name: 'Neumático Trasero', type: 2, pos: [0.88, 0.37, -1.24], size: [0.37, 0.18, 0.37], rot: [0, 0, 90], mirrorX: true, ...rubber }),
+            makeObj({ name: 'Llanta Torno Tras', type: 7, pos: [0.94, 0.37, -1.24], size: [0.27, 0.14, 0.21], rot: [0, 0, 90], mirrorX: true, ...alloy }),
+            makeObj({ name: 'Faro Láser Del', type: 6, pos: [0.64, 0.50, 1.94], size: [0.18, 0.045, 0.12], rot: [12, 22, -8], mirrorX: true, emitColor: [0.84, 0.96, 1.0], emitStrength: 16.0 }),
+            makeObj({ name: 'Piloto LED Tras', type: 1, pos: [0.54, 0.58, -2.06], size: [0.28, 0.035, 0.04], mirrorX: true, emitColor: [1.0, 0.12, 0.16], emitStrength: 14.5 }),
+            makeObj({ name: 'Escape Torno Titanio', type: 7, pos: [0.28, 0.24, -2.14], size: [0.065, 0.10, 0.08], rot: [90, 0, 0], mirrorX: true, albedo: [0.86, 0.88, 0.95], metallic: 1.0, roughness: 0.12, iridescence: 0.75 })
+          ]
+        };
+      }
+      if (has('dragon', 'bestia', 'criatura', 'alas')) {
+        const scaleDark = { albedo: [0.11, 0.12, 0.16], metallic: 0.55, roughness: 0.18, clearcoat: 0.9, iridescence: 0.35 };
+        const gold = { albedo: [1.0, 0.78, 0.30], metallic: 1.0, roughness: 0.12 };
+        const wingMem = { albedo: [0.56, 0.12, 0.16], metallic: 0.18, roughness: 0.28, clearcoat: 0.65, iridescence: 0.45 };
+        return {
+          summary: 'Dragón orgánico SDF de obsidiana, oro 24K y núcleo de fuego con alas simétricas y cuernos torneados',
+          sceneMode: 3,
+          environment: { sunAz: 48, sunEl: 32, envInt: 0.95, floorMode: 0, floorRough: 0.09, exposure: 1.18, bloomInt: 0.78 },
+          camera: { target: [0, 1.48, 0.1], yaw: 0.56, pitch: 0.20, dist: 6.2, fov: 38 },
+          objects: [
+            makeObj({ name: 'Altar Torno Obsidiana', type: 7, pos: [0, 0.16, 0], size: [1.55, 0.16, 1.28], albedo: [0.09, 0.10, 0.14], metallic: 0.32, roughness: 0.12, clearcoat: 1.0 }),
+            makeObj({ name: 'Aro Rúnico Magma', type: 4, pos: [0, 0.33, 0], size: [1.18, 0.032, 0.032], emitColor: [1.0, 0.44, 0.12], emitStrength: 11.5 }),
+            makeObj({ name: 'Torso Dragón', type: 6, pos: [0, 1.18, -0.05], size: [0.52, 0.48, 0.86], rot: [-18, 0, 0], blend: 0.24, ...scaleDark }),
+            makeObj({ name: 'Pecho Coraza Oro', type: 6, pos: [0, 1.16, 0.38], size: [0.38, 0.34, 0.42], rot: [-24, 0, 0], blend: 0.18, ...gold }),
+            makeObj({ name: 'Cuello Inferior', type: 6, pos: [0, 1.66, 0.48], size: [0.30, 0.42, 0.32], rot: [22, 0, 0], blend: 0.22, ...scaleDark }),
+            makeObj({ name: 'Cuello Superior', type: 6, pos: [0, 2.08, 0.66], size: [0.24, 0.34, 0.26], rot: [36, 0, 0], blend: 0.20, ...scaleDark }),
+            makeObj({ name: 'Cráneo Dragón', type: 6, pos: [0, 2.34, 0.92], size: [0.28, 0.24, 0.38], rot: [12, 0, 0], blend: 0.16, ...scaleDark }),
+            makeObj({ name: 'Hocico Esculpido', type: 6, pos: [0, 2.26, 1.32], size: [0.18, 0.15, 0.32], rot: [16, 0, 0], blend: 0.14, ...scaleDark }),
+            makeObj({ name: 'Cuerno Torneado', type: 7, pos: [0.22, 2.66, 0.68], size: [0.09, 0.34, 0.025], rot: [-42, 14, -22], mirrorX: true, ...gold }),
+            makeObj({ name: 'Ojo Magma', type: 0, pos: [0.20, 2.38, 1.08], size: [0.065, 0.065, 0.065], mirrorX: true, emitColor: [1.0, 0.62, 0.12], emitStrength: 18.0 }),
+            makeObj({ name: 'Núcleo Fuego Interior', type: 0, pos: [0, 1.26, 0.34], size: [0.22, 0.22, 0.22], emitColor: [1.0, 0.42, 0.08], emitStrength: 16.0 }),
+            makeObj({ name: 'Brazo Ala Hueso', type: 5, pos: [0.84, 1.72, -0.04], size: [0.09, 0.56, 0.09], rot: [12, -16, -64], blend: 0.14, mirrorX: true, ...scaleDark }),
+            makeObj({ name: 'Membrana Ala Int', type: 6, pos: [0.96, 1.54, -0.22], size: [0.68, 0.38, 0.06], rot: [-10, 18, 22], blend: 0.10, mirrorX: true, ...wingMem }),
+            makeObj({ name: 'Membrana Ala Ext', type: 6, pos: [1.62, 1.82, -0.36], size: [0.64, 0.34, 0.05], rot: [-8, 24, 14], blend: 0.10, mirrorX: true, ...wingMem }),
+            makeObj({ name: 'Espolón Ala Oro', type: 3, pos: [1.36, 2.16, -0.14], size: [0.07, 0.22, 0.07], rot: [0, 0, -28], mirrorX: true, ...gold }),
+            makeObj({ name: 'Muslo Trasero', type: 6, pos: [0.46, 0.72, -0.46], size: [0.24, 0.34, 0.28], rot: [16, 0, -10], blend: 0.16, mirrorX: true, ...scaleDark }),
+            makeObj({ name: 'Garra Oro', type: 6, pos: [0.52, 0.38, -0.34], size: [0.16, 0.09, 0.24], mirrorX: true, ...gold }),
+            makeObj({ name: 'Pata Delantera', type: 5, pos: [0.42, 0.66, 0.42], size: [0.11, 0.28, 0.11], rot: [-14, 0, -8], blend: 0.14, mirrorX: true, ...scaleDark }),
+            makeObj({ name: 'Cola Base', type: 6, pos: [0, 0.86, -0.96], size: [0.26, 0.22, 0.56], rot: [-22, 0, 0], blend: 0.20, ...scaleDark }),
+            makeObj({ name: 'Cola Punta', type: 7, pos: [0, 0.62, -1.64], size: [0.16, 0.44, 0.04], rot: [-76, 0, 0], blend: 0.14, ...scaleDark }),
+            makeObj({ name: 'Cresta Dorsal Oro', type: 3, pos: [0, 1.66, -0.26], size: [0.08, 0.22, 0.08], rot: [-34, 0, 0], ...gold })
+          ]
+        };
+      }
       if (has('mercurio', 'organica', 'sdf', 'liquido', 'tallado', 'metaball')) {
         return {
           summary: 'Escultura orgánica de mercurio líquido y ópalo con fusión SDF y portal booleano tallado',
@@ -6792,7 +7463,7 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
       if (mode === 'replace') return matched;
       // Append multi-part sculpture neatly beside existing objects without replacing the scene!
       const baseList = JSON.parse(JSON.stringify(state.objects));
-      const room = Math.max(0, MAX_PRIMS - baseList.length);
+      const room = Math.max(0, MAX_SCENE_OBJS - baseList.length);
       if (room > 0) {
         const offX = baseList.length > 0 ? 1.65 : 0;
         const offZ = baseList.length > 0 ? 0.35 : 0;
@@ -6815,13 +7486,15 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
     for (let i = 0; i < p.length; i++) pHash = ((pHash << 5) - pHash + p.charCodeAt(i)) | 0;
     pHash = Math.abs(pHash);
 
-    let type = (pHash % 5) + 1; // Default to non-sphere (Box/Cyl/Cone/Torus/Capsule) so change is unmistakable!
+    let type = (pHash % 7) + 1; // Default to non-sphere (Box/Cyl/Cone/Torus/Capsule/Ellipsoid/Lathe)
     if (has('esfera', 'bola', 'orbe', 'pelota', 'planeta', 'luna')) type = 0;
     else if (has('cubo', 'caja', 'bloque', 'mesa', 'pedestal')) type = 1;
     else if (has('cilindro', 'columna', 'pilar', 'vaso', 'tubo')) type = 2;
     else if (has('cono', 'piramide', 'punta', 'montana')) type = 3;
     else if (has('toroide', 'aro', 'anillo', 'dona', 'portal')) type = 4;
     else if (has('capsula', 'pildora', 'cohete')) type = 5;
+    else if (has('elipsoide', 'huevo', 'gota', 'piedra', 'guijarro')) type = 6;
+    else if (has('torno', 'revolucion', 'copa', 'jarron', 'vasija', 'anfora', 'caliz')) type = 7;
 
     const hashPalettes = [
       [0.92, 0.24, 0.28], [0.20, 0.56, 0.96], [0.18, 0.84, 0.56],
@@ -6856,10 +7529,10 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
     const count = countMatch ? parseInt(countMatch[1], 10) : (mode === 'replace' ? 3 : 1);
     const newObjs = [];
     const baseList = mode === 'edit' ? JSON.parse(JSON.stringify(state.objects)) : [];
-    const sizes = [[0.56,0.56,0.56],[0.52,0.52,0.52],[0.38,0.68,0.38],[0.52,0.66,0.52],[0.58,0.17,0.17],[0.30,0.46,0.30]];
+    const sizes = [[0.56,0.56,0.56],[0.52,0.52,0.52],[0.38,0.68,0.38],[0.52,0.66,0.52],[0.58,0.17,0.17],[0.30,0.46,0.30],[0.68,0.38,0.46],[0.48,0.64,0.22]];
 
     if (mode === 'replace' && !countMatch) {
-      const secType = (type + 2) % 6;
+      const secType = (type + 2) % 8;
       const heroY = 0.32 + sizes[type][1] + (type === 4 || type === 5 ? sizes[type][0] : 0);
       newObjs.push(
         makeObj({ name: 'Pedestal Escultura', type: 2, pos: [0, 0.16, 0], size: [1.40, 0.16, 1.40], albedo: [0.16, 0.17, 0.20], metallic: 0.30, roughness: 0.16, clearcoat: 0.75 }),
@@ -6885,7 +7558,7 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
     }
 
     const sceneMode = has('noche', 'neon', 'oscuro') ? 3 : has('sol', 'exterior', 'atardecer', 'cielo') ? 2 : has('cornell') ? 1 : state.sceneMode;
-    const allObjs = [...baseList, ...newObjs].slice(0, MAX_PRIMS);
+    const allObjs = [...baseList, ...newObjs].slice(0, MAX_SCENE_OBJS);
     return {
       responseType: 'replace',
       summary: `${mode === 'edit' ? 'Añadido' : 'Esculpido'} ${PRIM_NAMES[type]} (${newObjs.length} pieza${newObjs.length > 1 ? 's' : ''}) · Configura API Key para IA libre`,
