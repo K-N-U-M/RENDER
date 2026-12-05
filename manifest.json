@@ -1,0 +1,19 @@
+{
+  "name": "LUMINA Studio — Dioramas 3D · Path Tracing PBR + IA",
+  "short_name": "LUMINA 3D",
+  "description": "Esculpe dioramas 3D fotorrealistas con Path Tracing PBR en tiempo real, Bloom HDR, Fusión Orgánica SDF, Físicas 3D y Copiloto IA Multimodal.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#080a0f",
+  "theme_color": "#080a0f",
+  "orientation": "any",
+  "categories": ["graphics", "design", "entertainment", "games"],
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

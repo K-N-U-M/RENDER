@@ -4,6 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>LUMINA Studio — Dioramas 3D · Path Tracing PBR + IA</title>
+  <meta name="description" content="Esculpe dioramas 3D fotorrealistas en tu navegador con Path Tracing PBR HDR, Fusión Orgánica SDF, Físicas 3D y Copiloto IA Multimodal." />
+  <meta name="theme-color" content="#080a0f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LUMINA 3D" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="✦ LUMINA Studio — Dioramas 3D en Path Tracing PBR" />
+  <meta property="og:description" content="Crea, lanza con físicas 3D y graba Reels fotorrealistas con luz real, fusión orgánica SDF e IA multimodal." />
+  <meta property="og:url" content="https://k-n-u-m.github.io/RENDER/" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="manifest" href="manifest.json" />
   <style>
     :root {
       --bg: #080a0f;
@@ -559,7 +572,7 @@
       <button id="btnOpenReel" title="Grabar video cinematográfico 9:16 o 16:9" class="btn-gold">
         <span>🎬</span><span>Reel</span>
       </button>
-      <button id="btnTogglePanel" title="Abrir/cerrar Estudio Pro" class="btn btn-active">
+      <button id="btnTogglePanel" title="Abrir/cerrar Estudio Pro" class="btn">
         <span>⚙</span><span class="hide-md">Pro</span>
       </button>
     </div>
@@ -594,6 +607,10 @@
         <button id="btnCinema" title="Modo Cine (tecla H)" class="btn glass">👁 <span class="hide-sm">Cine</span></button>
         <button id="btnResetCam" title="Centrar cámara (tecla R)" class="btn glass">⌖ <span class="hide-sm">Centrar</span></button>
         <button id="btnPause" title="Pausar/Reanudar acumulación" class="btn glass">⏸</button>
+        <div id="physicsPill" class="row hidden" style="gap:5px">
+          <button id="btnZeroG" title="Gravedad Cero (0G — las piezas flotan)" class="btn glass">🪐 0G</button>
+          <button id="btnChaos" title="Impulso explosivo de caos sobre todas las piezas" class="btn glass" style="border-color:rgba(242,169,75,0.55);color:var(--gold-hi)">💥 Caos</button>
+        </div>
         <div id="telemetryHud" class="telemetry glass mono">
           <span class="row" style="gap:5px">
             <span id="statusDot" class="dot dot-ok"></span>
@@ -642,11 +659,11 @@
         </div>
 
         <div class="chips-row">
+          <button type="button" data-chip="Escultura orgánica de mercurio líquido y ópalo con fusión SDF y cristal tallado" class="chip" style="border-color:rgba(56,189,248,0.45);color:#bae6fd">🫧 Mercurio SDF</button>
           <button type="button" data-chip="Construye una poción mágica de cristal esmeralda brillante con tapón de oro y burbujas neón" class="chip">🧪 Poción</button>
           <button type="button" data-chip="Construye un robot futurista metálico con ojos neón cian y pecho luminoso" class="chip">🤖 Robot</button>
           <button type="button" data-chip="Un faro nocturno de mármol y oro con haz de luz brillante sobre rocas oscuras" class="chip">🗼 Faro</button>
           <button type="button" data-chip="Un joyero de diamante prismático y ópalo flotando sobre un pedestal de obsidiana" class="chip">💎 Ópalo</button>
-          <button type="button" data-chip="Un templo griego de mármol blanco con columnas y un orbe dorado al atardecer" class="chip">🏛 Templo</button>
           <button type="button" data-chip="Una ciudad nocturna futurista con rascacielos de vidrio, cromo y torres neón" class="chip">🌆 Neón</button>
           <button type="button" id="btnSurprise" class="chip chip-gold">✦ Sorpréndeme</button>
         </div>
@@ -728,8 +745,8 @@
       <div id="toast" class="toast glass hidden"></div>
     </main>
 
-    <!-- Collapsible Right Studio Pro Sidebar -->
-    <aside id="inspectorPanel" class="inspector">
+    <!-- Collapsible Right Studio Pro Sidebar (starts collapsed for clean FTUE) -->
+    <aside id="inspectorPanel" class="inspector hidden">
       <div class="tabs">
         <button data-tab="scene" class="tab-btn active">Escena y Materiales</button>
         <button data-tab="render" class="tab-btn">Cámara y Óptica</button>
@@ -771,6 +788,19 @@
               <option value="4">Toroide</option>
               <option value="5">Cápsula</option>
             </select>
+          </div>
+
+          <!-- Organic Smooth-Blend SDF & Boolean Carve -->
+          <div class="slider-row">
+            <div class="slider-meta">
+              <span class="slider-label" style="color:#7dd3fc">🫧 Fusión Orgánica (SDF)</span>
+              <span id="valBlend" class="mono">0.00</span>
+            </div>
+            <input id="editBlend" type="range" min="0" max="0.60" step="0.02" value="0" />
+          </div>
+          <div class="row-between">
+            <label for="editCarve" style="color:var(--muted);font-size:11px">Tallar hueco (Sustracción SDF)</label>
+            <input id="editCarve" type="checkbox" style="accent-color:var(--cyan);width:14px;height:14px;cursor:pointer" />
           </div>
 
           <div class="section" style="gap:6px">
@@ -1069,6 +1099,7 @@
         <label style="color:var(--muted);font-weight:500">Movimiento</label>
         <select id="reelMotion" class="field-select">
           <option value="orbit">Órbita 360° de lujo</option>
+          <option value="physics">⚡ Explosión Física (Slow-Mo)</option>
           <option value="sunrise">Amanecer + Órbita</option>
           <option value="rack">Rack Focus (DoF)</option>
         </select>
@@ -1298,7 +1329,9 @@ uniform vec4 u_quat[MAX_PRIMS];
 uniform vec4 u_albedoMetal[MAX_PRIMS];
 uniform vec4 u_roughTransIorCoat[MAX_PRIMS];
 uniform vec4 u_emission[MAX_PRIMS];
-uniform vec4 u_extraMat[MAX_PRIMS]; // x: iridescence, y: bevel, z: isEmissiveNEE
+uniform vec4 u_extraMat[MAX_PRIMS]; // x: iridescence, y: bevel, z: isEmissiveNEE, w: blend (>0 smooth union, <0 boolean carve)
+uniform int u_hasOrganic;
+uniform vec4 u_organicBound; // xyz: center, w: bounding radius
 
 uint g_seed;
 uint pcgHash(uint v) {
@@ -1754,9 +1787,10 @@ bool intersectScene(vec3 ro, vec3 rd, float tMin, float tMax, out HitInfo hit) {
 
   for (int i = 0; i < MAX_PRIMS; i++) {
     if (i >= u_primCount) break;
+    vec4 ex = u_extraMat[i];
+    if (abs(ex.w) > 0.005) continue; // handled by Organic Smooth-Blend SDF pass
     vec4 pt = u_posType[i];
     vec4 sb = u_sizeBound[i];
-    vec4 ex = u_extraMat[i];
     int pType = int(pt.w + 0.5);
 
     float tCand = hit.t;
@@ -1797,6 +1831,149 @@ bool intersectScene(vec3 ro, vec3 rd, float tMin, float tMax, out HitInfo hit) {
     }
   }
 
+  // Organic Smooth-Blend SDF (smin liquid mercury/clay + smooth boolean carve!)
+  if (u_hasOrganic == 1) {
+    float tEnO, tExO;
+    if (hitBoundingSphere(ro, rd, u_organicBound.xyz, u_organicBound.w, hit.t, tEnO, tExO)) {
+      float t = max(tMin, tEnO);
+      float tLim = min(hit.t, tExO);
+      if (t < tLim) {
+        // Compute initial sign for dielectric interior rays
+        float dInit = 1e6;
+        bool hasPosInit = false;
+        vec3 p0 = ro + rd * t;
+        for (int j = 0; j < MAX_PRIMS; j++) {
+          if (j >= u_primCount) break;
+          float bl = u_extraMat[j].w;
+          if (abs(bl) <= 0.005) continue;
+          vec3 lp = qinvrot(u_quat[j], p0 - u_posType[j].xyz);
+          vec3 sz = u_sizeBound[j].xyz;
+          int tp = int(u_posType[j].w + 0.5);
+          float dj;
+          if (tp == 0) dj = length(lp) - sz.x;
+          else if (tp == 1) { float r = min(u_extraMat[j].y, min(sz.x, min(sz.y, sz.z)) * 0.45); vec3 qv = abs(lp) - max(sz - vec3(r), vec3(0.002)); dj = length(max(qv, 0.0)) + min(max(qv.x, max(qv.y, qv.z)), 0.0) - r; }
+          else if (tp == 2) { vec2 wv = vec2(length(lp.xz) - sz.x, abs(lp.y) - sz.y); dj = min(max(wv.x, wv.y), 0.0) + length(max(wv, 0.0)); }
+          else if (tp == 4) dj = sdTorus(lp, sz.x, sz.y);
+          else { vec3 pa = lp; pa.y -= clamp(pa.y, -sz.y, sz.y); dj = length(pa) - sz.x; }
+          if (bl > 0.0) {
+            if (!hasPosInit) { dInit = dj; hasPosInit = true; }
+            else { float hk = clamp(0.5 + 0.5 * (dj - dInit) / bl, 0.0, 1.0); dInit = mix(dj, dInit, hk) - bl * hk * (1.0 - hk); }
+          } else if (hasPosInit) {
+            float k = -bl;
+            float hk = clamp(0.5 - 0.5 * (dInit + dj) / k, 0.0, 1.0);
+            dInit = mix(dInit, -dj, hk) + k * hk * (1.0 - hk);
+          }
+        }
+        float sgn = (hasPosInit && dInit < 0.0) ? -1.0 : 1.0;
+
+        for (int step = 0; step < 44; step++) {
+          vec3 p = ro + rd * t;
+          float d = 1e6;
+          bool hasPos = false;
+          for (int j = 0; j < MAX_PRIMS; j++) {
+            if (j >= u_primCount) break;
+            float bl = u_extraMat[j].w;
+            if (abs(bl) <= 0.005) continue;
+            vec3 lp = qinvrot(u_quat[j], p - u_posType[j].xyz);
+            vec3 sz = u_sizeBound[j].xyz;
+            int tp = int(u_posType[j].w + 0.5);
+            float dj;
+            if (tp == 0) dj = length(lp) - sz.x;
+            else if (tp == 1) { float r = min(u_extraMat[j].y, min(sz.x, min(sz.y, sz.z)) * 0.45); vec3 qv = abs(lp) - max(sz - vec3(r), vec3(0.002)); dj = length(max(qv, 0.0)) + min(max(qv.x, max(qv.y, qv.z)), 0.0) - r; }
+            else if (tp == 2) { vec2 wv = vec2(length(lp.xz) - sz.x, abs(lp.y) - sz.y); dj = min(max(wv.x, wv.y), 0.0) + length(max(wv, 0.0)); }
+            else if (tp == 4) dj = sdTorus(lp, sz.x, sz.y);
+            else { vec3 pa = lp; pa.y -= clamp(pa.y, -sz.y, sz.y); dj = length(pa) - sz.x; }
+            if (bl > 0.0) {
+              if (!hasPos) { d = dj; hasPos = true; }
+              else { float hk = clamp(0.5 + 0.5 * (dj - d) / bl, 0.0, 1.0); d = mix(dj, d, hk) - bl * hk * (1.0 - hk); }
+            } else if (hasPos) {
+              float k = -bl;
+              float hk = clamp(0.5 - 0.5 * (d + dj) / k, 0.0, 1.0);
+              d = mix(d, -dj, hk) + k * hk * (1.0 - hk);
+            }
+          }
+
+          if (hasPos && d * sgn < 0.0005) {
+            hit.t = t;
+            hit.pos = p;
+            // Smoothly blend PBR materials & compute tetrahedron normal
+            vec3 grad = vec3(0.0);
+            vec2 e = vec2(0.0012, -0.0012);
+            for (int k = 0; k < 4; k++) {
+              vec3 off = (k == 0) ? e.xyy : (k == 1) ? e.yyx : (k == 2) ? e.yxy : e.xxx;
+              vec3 q = p + off;
+              float dq = 1e6; bool hpq = false;
+              for (int j = 0; j < MAX_PRIMS; j++) {
+                if (j >= u_primCount) break;
+                float bl = u_extraMat[j].w;
+                if (abs(bl) <= 0.005) continue;
+                vec3 lp = qinvrot(u_quat[j], q - u_posType[j].xyz);
+                vec3 sz = u_sizeBound[j].xyz;
+                int tp = int(u_posType[j].w + 0.5);
+                float dj;
+                if (tp == 0) dj = length(lp) - sz.x;
+                else if (tp == 1) { float r = min(u_extraMat[j].y, min(sz.x, min(sz.y, sz.z)) * 0.45); vec3 qv = abs(lp) - max(sz - vec3(r), vec3(0.002)); dj = length(max(qv, 0.0)) + min(max(qv.x, max(qv.y, qv.z)), 0.0) - r; }
+                else if (tp == 2) { vec2 wv = vec2(length(lp.xz) - sz.x, abs(lp.y) - sz.y); dj = min(max(wv.x, wv.y), 0.0) + length(max(wv, 0.0)); }
+                else if (tp == 4) dj = sdTorus(lp, sz.x, sz.y);
+                else { vec3 pa = lp; pa.y -= clamp(pa.y, -sz.y, sz.y); dj = length(pa) - sz.x; }
+                if (bl > 0.0) {
+                  if (!hpq) { dq = dj; hpq = true; }
+                  else { float hk = clamp(0.5 + 0.5 * (dj - dq) / bl, 0.0, 1.0); dq = mix(dj, dq, hk) - bl * hk * (1.0 - hk); }
+                } else if (hpq) {
+                  float kk = -bl;
+                  float hk = clamp(0.5 - 0.5 * (dq + dj) / kk, 0.0, 1.0);
+                  dq = mix(dq, -dj, hk) + kk * hk * (1.0 - hk);
+                }
+              }
+              grad += off * dq;
+            }
+            hit.normal = normalize(grad);
+
+            // Smooth material blending across organic seam
+            vec3 mAlb = vec3(0.0), mEmit = vec3(0.0);
+            float mMet = 0.0, mRgh = 0.0, mTr = 0.0, mIor = 0.0, mCoat = 0.0, mIrid = 0.0, wTot = 0.0;
+            for (int j = 0; j < MAX_PRIMS; j++) {
+              if (j >= u_primCount) break;
+              float bl = u_extraMat[j].w;
+              if (bl <= 0.005) continue;
+              vec3 lp = qinvrot(u_quat[j], p - u_posType[j].xyz);
+              vec3 sz = u_sizeBound[j].xyz;
+              int tp = int(u_posType[j].w + 0.5);
+              float dj;
+              if (tp == 0) dj = length(lp) - sz.x;
+              else if (tp == 1) { float r = min(u_extraMat[j].y, min(sz.x, min(sz.y, sz.z)) * 0.45); vec3 qv = abs(lp) - max(sz - vec3(r), vec3(0.002)); dj = length(max(qv, 0.0)) + min(max(qv.x, max(qv.y, qv.z)), 0.0) - r; }
+              else if (tp == 2) { vec2 wv = vec2(length(lp.xz) - sz.x, abs(lp.y) - sz.y); dj = min(max(wv.x, wv.y), 0.0) + length(max(wv, 0.0)); }
+              else if (tp == 4) dj = sdTorus(lp, sz.x, sz.y);
+              else { vec3 pa = lp; pa.y -= clamp(pa.y, -sz.y, sz.y); dj = length(pa) - sz.x; }
+              float w = exp(-max(dj, 0.0) * 14.0);
+              vec4 am = u_albedoMetal[j];
+              vec4 rt = u_roughTransIorCoat[j];
+              vec4 em = u_emission[j];
+              mAlb += am.rgb * w; mMet += am.w * w;
+              mRgh += rt.x * w; mTr += rt.y * w; mIor += rt.z * w; mCoat += rt.w * w;
+              mIrid += u_extraMat[j].x * w; mEmit += em.rgb * em.w * w;
+              wTot += w;
+            }
+            float invW = 1.0 / max(wTot, 1e-5);
+            hit.mat.albedo = mAlb * invW;
+            hit.mat.metallic = mMet * invW;
+            hit.mat.roughness = max(mRgh * invW, 0.01);
+            hit.mat.transmission = mTr * invW;
+            hit.mat.ior = max(mIor * invW, 1.01);
+            hit.mat.clearcoat = mCoat * invW;
+            hit.mat.iridescence = mIrid * invW;
+            hit.mat.emission = mEmit * invW;
+            hit.lightTag = 0;
+            found = true;
+            break;
+          }
+          t += max(d * sgn, 0.002);
+          if (t > tLim) break;
+        }
+      }
+    }
+  }
+
   if (found) hit.frontFace = dot(rd, hit.normal) < 0.0;
   return found;
 }
@@ -1808,6 +1985,7 @@ bool isOccludedFast(vec3 ro, vec3 rd, float maxDist) {
 
   for (int i = 0; i < MAX_PRIMS; i++) {
     if (i >= u_primCount) break;
+    if (abs(u_extraMat[i].w) > 0.005) continue;
     vec4 pt = u_posType[i];
     vec4 sb = u_sizeBound[i];
     float tEn, tEx;
@@ -1829,6 +2007,38 @@ bool isOccludedFast(vec3 ro, vec3 rd, float maxDist) {
       float trans = u_roughTransIorCoat[i].y;
       if (trans > 0.65 && rand() < trans * 0.58) continue;
       return true;
+    }
+  }
+
+  if (u_hasOrganic == 1) {
+    float tEnO, tExO;
+    if (hitBoundingSphere(ro, rd, u_organicBound.xyz, u_organicBound.w, tLim, tEnO, tExO)) {
+      float t = max(0.004, tEnO);
+      float limO = min(tLim, tExO);
+      for (int s = 0; s < 20; s++) {
+        if (t > limO) break;
+        vec3 p = ro + rd * t;
+        float d = 1e6; bool hp = false;
+        for (int j = 0; j < MAX_PRIMS; j++) {
+          if (j >= u_primCount) break;
+          float bl = u_extraMat[j].w;
+          if (abs(bl) <= 0.005) continue;
+          vec3 lp = qinvrot(u_quat[j], p - u_posType[j].xyz);
+          vec3 sz = u_sizeBound[j].xyz;
+          int tp = int(u_posType[j].w + 0.5);
+          float dj = (tp == 0) ? (length(lp) - sz.x) : (tp == 4) ? sdTorus(lp, sz.x, sz.y) : (length(lp) - u_sizeBound[j].w * 0.72);
+          if (bl > 0.0) {
+            if (!hp) { d = dj; hp = true; }
+            else { float hk = clamp(0.5 + 0.5 * (dj - d) / bl, 0.0, 1.0); d = mix(dj, d, hk) - bl * hk * (1.0 - hk); }
+          } else if (hp) {
+            float kk = -bl;
+            float hk = clamp(0.5 - 0.5 * (d + dj) / kk, 0.0, 1.0);
+            d = mix(d, -dj, hk) + kk * hk * (1.0 - hk);
+          }
+        }
+        if (hp && d < 0.003) return true;
+        t += max(d, 0.015);
+      }
     }
   }
   return false;
@@ -2360,6 +2570,7 @@ void main() {
       clearcoat: 0.0,
       iridescence: 0.0,
       bevel: partial.type === 1 ? 0.05 : 0.0,
+      blend: 0.0,
       emitColor: [1.0, 0.85, 0.6],
       emitStrength: 0.0
     }, partial);
@@ -2664,7 +2875,9 @@ void main() {
       albedoMetal: gl.getUniformLocation(ptProg, 'u_albedoMetal'),
       roughTransIorCoat: gl.getUniformLocation(ptProg, 'u_roughTransIorCoat'),
       emission: gl.getUniformLocation(ptProg, 'u_emission'),
-      extraMat: gl.getUniformLocation(ptProg, 'u_extraMat')
+      extraMat: gl.getUniformLocation(ptProg, 'u_extraMat'),
+      hasOrganic: gl.getUniformLocation(ptProg, 'u_hasOrganic'),
+      organicBound: gl.getUniformLocation(ptProg, 'u_organicBound')
     };
     bloomExtLoc = {
       tex: gl.getUniformLocation(bloomExtProg, 'u_tex'),
@@ -3000,10 +3213,32 @@ void main() {
         emissiveIndices.push(i);
         isNEE = 1.0;
       }
+      const bl = o.blend || 0.0;
       bufExtraMat[o4] = o.iridescence || 0.0;
       bufExtraMat[o4 + 1] = o.type === 1 ? (o.bevel || 0.0) : 0.0;
       bufExtraMat[o4 + 2] = isNEE;
-      bufExtraMat[o4 + 3] = 0.0;
+      bufExtraMat[o4 + 3] = bl;
+    }
+
+    // Compute overall bounding sphere for Organic SDF pieces (zero cost when none!)
+    let orgCount = 0, ox = 0, oy = 0, oz = 0;
+    for (let i = 0; i < n; i++) {
+      if (Math.abs(state.objects[i].blend || 0) > 0.005) {
+        ox += state.objects[i].pos[0]; oy += state.objects[i].pos[1]; oz += state.objects[i].pos[2];
+        orgCount++;
+      }
+    }
+    let orgR = 0.0;
+    if (orgCount > 0) {
+      ox /= orgCount; oy /= orgCount; oz /= orgCount;
+      for (let i = 0; i < n; i++) {
+        const bl = Math.abs(state.objects[i].blend || 0);
+        if (bl > 0.005) {
+          const p = state.objects[i].pos;
+          const dist = Math.hypot(p[0] - ox, p[1] - oy, p[2] - oz) + computeBoundingRadius(state.objects[i]) + bl * 0.65;
+          if (dist > orgR) orgR = dist;
+        }
+      }
     }
 
     const pad = (idx) => (idx < emissiveIndices.length ? emissiveIndices[idx] : -1);
@@ -3019,6 +3254,8 @@ void main() {
     gl.uniform4fv(ptLoc.roughTransIorCoat, bufRoughTrans);
     gl.uniform4fv(ptLoc.emission, bufEmission);
     gl.uniform4fv(ptLoc.extraMat, bufExtraMat);
+    gl.uniform1i(ptLoc.hasOrganic, orgCount > 0 ? 1 : 0);
+    gl.uniform4f(ptLoc.organicBound, ox, oy, oz, orgR + 0.1);
     state.dirtyScene = false;
   }
 
@@ -3147,6 +3384,7 @@ void main() {
     if (impactSpeed > 1.2 && now - lastBounceSfxTime > 45) {
       lastBounceSfxTime = now;
       SFX.bounce(impactSpeed);
+      if (impactSpeed > 2.5) navigator.vibrate?.(10);
     }
   }
 
@@ -3559,6 +3797,8 @@ void main() {
       toggleCinemaMode();
     } else if (e.key.toLowerCase() === 'r') {
       resetCameraToPreset();
+    } else if (e.key.toLowerCase() === 'f') {
+      togglePhysics();
     }
   });
 
@@ -3581,7 +3821,7 @@ void main() {
         o.rot.map(n => Math.round(n)), o.albedo.map(n => +n.toFixed(2)), +o.metallic.toFixed(2),
         +o.roughness.toFixed(2), +o.transmission.toFixed(2), +o.ior.toFixed(2), +o.clearcoat.toFixed(2),
         +(o.iridescence || 0).toFixed(2), +(o.bevel || 0).toFixed(2),
-        o.emitColor.map(n => +n.toFixed(2)), +o.emitStrength.toFixed(1)
+        o.emitColor.map(n => +n.toFixed(2)), +o.emitStrength.toFixed(1), +(o.blend || 0).toFixed(2)
       ])
     };
     const bytes = new TextEncoder().encode(JSON.stringify(payload));
@@ -3618,7 +3858,8 @@ void main() {
       state.objects = p.o.slice(0, MAX_PRIMS).map(a => makeObj({
         name: a[0], type: a[1], pos: a[2], size: a[3], rot: a[4], albedo: a[5],
         metallic: a[6], roughness: a[7], transmission: a[8], ior: a[9], clearcoat: a[10],
-        iridescence: a[11] || 0, bevel: a[12] || 0, emitColor: a[13] || [1, 0.85, 0.6], emitStrength: a[14] || 0
+        iridescence: a[11] || 0, bevel: a[12] || 0, emitColor: a[13] || [1, 0.85, 0.6], emitStrength: a[14] || 0,
+        blend: a[15] || 0
       }));
       state.selectedIdx = 0; state.dirtyScene = true;
       resetAccum(); syncUI();
@@ -3659,13 +3900,23 @@ void main() {
 
     const savedCam = JSON.parse(JSON.stringify(state.cam));
     const savedRender = JSON.parse(JSON.stringify(state.render));
+    const savedObjs = JSON.parse(JSON.stringify(state.objects));
+    const savedPhysEnabled = state.physics.enabled;
 
     const compCanvas = document.createElement('canvas');
     compCanvas.width = vidW; compCanvas.height = vidH;
     const compCtx = compCanvas.getContext('2d');
 
-    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9'
-      : MediaRecorder.isTypeSupported('video/webm;codecs=vp8') ? 'video/webm;codecs=vp8' : 'video/webm';
+    // Prioritize native MP4 (H.264) for iOS/Instagram/WhatsApp compatibility, fallback to WebM
+    const mimeCandidates = [
+      'video/mp4;codecs=avc1.42E01E',
+      'video/mp4',
+      'video/webm;codecs=vp9',
+      'video/webm;codecs=vp8',
+      'video/webm'
+    ];
+    const mime = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+    const fileExt = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
 
     const stream = compCanvas.captureStream(fps);
     const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6_500_000 });
@@ -3677,14 +3928,28 @@ void main() {
     createRenderBuffers(vidW, vidH);
     state.dirtyScene = true;
 
+    if (motion === 'physics') {
+      state.physics.enabled = true;
+      for (const o of state.objects) {
+        ensurePhysicsProps(o);
+        const angle = Math.atan2(o.pos[2], o.pos[0]) + (Math.random() - 0.5) * 0.6;
+        o.vel = [Math.cos(angle) * (2.6 + Math.random() * 2.4), 5.2 + Math.random() * 4.0, Math.sin(angle) * (2.6 + Math.random() * 2.4)];
+        o.angVel = [(Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5];
+      }
+    }
+
     for (let f = 0; f < totalFrames; f++) {
       if (reelCancelled) break;
       const t = f / totalFrames;
       const ease = 0.5 - 0.5 * Math.cos(t * Math.PI * 2);
 
-      state.cam.yaw = savedCam.yaw + t * Math.PI * 2;
+      state.cam.yaw = savedCam.yaw + t * (motion === 'physics' ? Math.PI * 1.15 : Math.PI * 2);
       state.cam.pitch = savedCam.pitch + Math.sin(t * Math.PI * 2) * 0.08;
-      if (motion === 'sunrise') {
+      if (motion === 'physics') {
+        // Dramatic slow-motion physics simulation (0.45x speed)
+        stepPhysics(0.019);
+        state.dirtyScene = true;
+      } else if (motion === 'sunrise') {
         state.render.sunAz = (savedRender.sunAz + t * 140) % 360;
         state.render.sunEl = 8 + Math.sin(t * Math.PI) * 44;
       } else if (motion === 'rack') {
@@ -3721,6 +3986,10 @@ void main() {
 
     Object.assign(state.cam, savedCam);
     Object.assign(state.render, savedRender);
+    if (motion === 'physics') {
+      state.objects = savedObjs;
+      state.physics.enabled = savedPhysEnabled;
+    }
     state.recordingReel = false;
     state.dirtyScene = true;
     updateViewportSize(); resetAccum(); syncUI();
@@ -3732,11 +4001,11 @@ void main() {
       const blob = new Blob(chunks, { type: mime });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.download = `lumina_reel_${aspectVal.replace(':', 'x')}.webm`;
+      a.download = `lumina_reel_${aspectVal.replace(':', 'x')}.${fileExt}`;
       a.href = url; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
       SFX.sparkle();
-      showToast('🎬 ¡Reel guardado! Listo para TikTok / Reels');
+      showToast(`🎬 ¡Reel .${fileExt.toUpperCase()} guardado! Listo para TikTok / Reels`);
       document.getElementById('reelModal').classList.add('hidden');
     }
   }
@@ -3911,6 +4180,10 @@ void main() {
     document.getElementById('editBevel').value = obj.bevel || 0;
     document.getElementById('valBevel').textContent = (obj.bevel || 0).toFixed(2);
     document.getElementById('rowBevel').classList.toggle('hidden', obj.type !== 1);
+    const bVal = obj.blend || 0;
+    document.getElementById('editBlend').value = Math.abs(bVal);
+    document.getElementById('valBlend').textContent = (bVal < -0.005 ? '-' : '') + Math.abs(bVal).toFixed(2);
+    document.getElementById('editCarve').checked = bVal < -0.005;
     document.getElementById('editEmitColor').value = rgbToHex(obj.emitColor);
     document.getElementById('editEmit').value = obj.emitStrength;
     document.getElementById('valEmit').textContent = obj.emitStrength.toFixed(1);
@@ -3992,6 +4265,8 @@ void main() {
     state.physics.enabled = !state.physics.enabled;
     state.physics.grabbedIdx = -1;
     document.getElementById('btnPhysics').classList.toggle('btn-active', state.physics.enabled);
+    document.getElementById('physicsPill').classList.toggle('hidden', !state.physics.enabled);
+    navigator.vibrate?.(15);
     if (state.physics.enabled) {
       pushHistory();
       for (const o of state.objects) ensurePhysicsProps(o);
@@ -4002,7 +4277,58 @@ void main() {
       showToast('Físicas pausadas');
     }
   }
+  function toggleZeroG() {
+    const isZeroG = Math.abs(state.physics.gravity) < 0.1;
+    state.physics.gravity = isZeroG ? -14.0 : 0.0;
+    document.getElementById('btnZeroG').classList.toggle('btn-active', !isZeroG);
+    navigator.vibrate?.(15);
+    if (!isZeroG) {
+      if (!state.physics.enabled) togglePhysics();
+      for (const o of state.objects) {
+        ensurePhysicsProps(o);
+        o.vel[0] += (Math.random() - 0.5) * 1.4;
+        o.vel[1] += 0.6 + Math.random() * 1.2;
+        o.vel[2] += (Math.random() - 0.5) * 1.4;
+        o.angVel[0] += (Math.random() - 0.5) * 35;
+        o.angVel[1] += (Math.random() - 0.5) * 45;
+      }
+      SFX.sparkle();
+      showToast('🪐 Gravedad Cero (0G) activada · ¡Las piezas flotan!');
+    } else {
+      SFX.select();
+      showToast('🌍 Gravedad terrestre restaurada');
+    }
+  }
+  function triggerPhysicsChaos() {
+    if (!state.physics.enabled) togglePhysics();
+    else pushHistory();
+    let cx = 0, cz = 0;
+    for (const o of state.objects) { cx += o.pos[0]; cz += o.pos[2]; }
+    if (state.objects.length > 0) { cx /= state.objects.length; cz /= state.objects.length; }
+    for (const o of state.objects) {
+      ensurePhysicsProps(o);
+      let dx = o.pos[0] - cx, dz = o.pos[2] - cz;
+      const len = Math.hypot(dx, dz);
+      if (len < 0.08) {
+        const ang = Math.random() * Math.PI * 2;
+        dx = Math.cos(ang); dz = Math.sin(ang);
+      } else { dx /= len; dz /= len; }
+      const pwr = 4.2 + Math.random() * 4.5;
+      o.vel[0] = dx * pwr + (Math.random() - 0.5) * 2.0;
+      o.vel[1] = 4.8 + Math.random() * 5.2;
+      o.vel[2] = dz * pwr + (Math.random() - 0.5) * 2.0;
+      o.angVel[0] = (Math.random() - 0.5) * 280;
+      o.angVel[1] = (Math.random() - 0.5) * 280;
+      o.angVel[2] = (Math.random() - 0.5) * 280;
+    }
+    SFX.bounce(6.0);
+    navigator.vibrate?.([20, 30, 20]);
+    markInteracting();
+    showToast('💥 ¡CAOS! Explosión física activada');
+  }
   document.getElementById('btnPhysics').addEventListener('click', togglePhysics);
+  document.getElementById('btnZeroG').addEventListener('click', toggleZeroG);
+  document.getElementById('btnChaos').addEventListener('click', triggerPhysicsChaos);
   document.getElementById('btnShare').addEventListener('click', async () => {
     const hash = encodeSceneToHash();
     const shareUrl = location.origin + location.pathname + hash;
@@ -4057,6 +4383,18 @@ void main() {
       o.type = t;
       if (t === 4 && o.size[1] > o.size[0] * 0.5) o.size[1] = Math.max(0.12, o.size[0] * 0.35);
       if (t === 1 && !o.bevel) o.bevel = 0.05;
+    }, false);
+  });
+  document.getElementById('editBlend').addEventListener('input', (e) => {
+    const mag = parseFloat(e.target.value);
+    const carve = document.getElementById('editCarve').checked;
+    mutateSelected(o => { o.blend = carve ? -mag : mag; });
+  });
+  document.getElementById('editCarve').addEventListener('change', (e) => {
+    const carve = e.target.checked;
+    mutateSelected(o => {
+      const mag = Math.max(Math.abs(o.blend || 0), carve ? 0.14 : 0);
+      o.blend = carve ? -mag : mag;
     }, false);
   });
   document.getElementById('editAlbedo').addEventListener('input', (e) => mutateSelected(o => { o.albedo = hexToRgb(e.target.value); }));
@@ -4331,7 +4669,7 @@ SISTEMA DE COORDENADAS (Y hacia arriba, suelo estricto en y = 0):
 - type 5 = Cápsula (eje Y): size = [radio, semiCuerpo, radio]. Apoyada => pos[1] = radio + semiCuerpo.
 
 REGLAS DE ORO:
-1. Máximo ${MAX_PRIMS} piezas. Colores RGB en [0,1]. Usa iridescence (0..1) para gemas/ópalo, bevel (0.04..0.12) en cubos, emitStrength (8..18) para neón con bloom.
+1. Máximo ${MAX_PRIMS} piezas. Colores RGB en [0,1]. Usa iridescence (0..1) para gemas/ópalo, bevel (0.04..0.12) en cubos, emitStrength (8..18) para neón con bloom, y blend (0.15..0.45 para fusión orgánica líquida smin entre piezas cercanas, o -0.10..-0.30 para tallar huecos booleanos SDF).
 2. sceneMode: 0=Estudio Apple, 1=Galería Cornell GI, 2=Atardecer Solar, 3=Tokio Neón.
 3. MODO PARCHE QUIRÚRGICO: Si el usuario quiere modificar o añadir algo específico sobre la escena actual (o dice "esto", "esta pieza", "más brillante", "cambia el color"), usa responseType="patch" y devuelve SOLO el array "patches" (action: "update" | "add" | "delete", index, object) + opcionalmente camera/environment/sceneMode. ¡Así NO alteras las demás piezas!
 4. MODO NUEVA ESCENA: Usa responseType="replace" y devuelve "objects" completo (8–22 piezas bien apoyadas sin flotar ni enterrarse bajo y=0).`;
@@ -4359,6 +4697,7 @@ REGLAS DE ORO:
       metallic: { type: 'NUMBER' }, roughness: { type: 'NUMBER' },
       transmission: { type: 'NUMBER' }, ior: { type: 'NUMBER' },
       clearcoat: { type: 'NUMBER' }, iridescence: { type: 'NUMBER' }, bevel: { type: 'NUMBER' },
+      blend: { type: 'NUMBER' },
       emitColor: { type: 'ARRAY', items: { type: 'NUMBER' } }, emitStrength: { type: 'NUMBER' }
     }
   };
@@ -4433,6 +4772,7 @@ REGLAS DE ORO:
       clearcoat: raw.clearcoat !== undefined ? clampNum(raw.clearcoat, 0.0, 1.0, b.clearcoat) : b.clearcoat,
       iridescence: raw.iridescence !== undefined ? clampNum(raw.iridescence, 0.0, 1.0, b.iridescence || 0) : (b.iridescence || 0),
       bevel: type === 1 ? (raw.bevel !== undefined ? clampNum(raw.bevel, 0.0, 0.25, b.bevel || 0.05) : (b.bevel || 0.05)) : 0.0,
+      blend: raw.blend !== undefined ? clampNum(raw.blend, -0.60, 0.60, b.blend || 0) : (b.blend || 0),
       emitColor: raw.emitColor ? sanitizeVec3(raw.emitColor, 0.0, 1.0, b.emitColor) : [...b.emitColor],
       emitStrength: raw.emitStrength !== undefined ? clampNum(raw.emitStrength, 0.0, 25.0, b.emitStrength) : b.emitStrength
     });
@@ -4792,6 +5132,26 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
     const has = (...words) => words.some(w => p.includes(w));
 
     if (mode === 'replace') {
+      if (has('mercurio', 'organica', 'sdf', 'liquido', 'tallado', 'metaball')) {
+        return {
+          summary: 'Escultura orgánica de mercurio líquido y ópalo con fusión SDF y portal booleano tallado',
+          sceneMode: 3,
+          environment: { envInt: 0.95, floorMode: 0, floorRough: 0.08, exposure: 1.18, bloomInt: 0.72 },
+          camera: { target: [0, 1.32, 0], yaw: 0.42, pitch: 0.22, dist: 5.1, fov: 38 },
+          objects: [
+            makeObj({ name: 'Pedestal Obsidiana', type: 2, pos: [0, 0.14, 0], size: [1.35, 0.14, 1.35], albedo: [0.09, 0.10, 0.14], metallic: 0.35, roughness: 0.09, clearcoat: 1.0 }),
+            makeObj({ name: 'Aro Neón Base', type: 4, pos: [0, 0.30, 0], size: [1.12, 0.03, 0.03], emitColor: [0.20, 0.88, 1.0], emitStrength: 10.5 }),
+            makeObj({ name: 'Cuerpo Mercurio', type: 0, pos: [0, 1.26, 0], size: [0.76, 0.76, 0.76], albedo: [0.94, 0.96, 1.0], metallic: 1.0, roughness: 0.035, iridescence: 0.45, blend: 0.36 }),
+            makeObj({ name: 'Gota Ópalo Izq', type: 0, pos: [-0.66, 1.62, 0.18], size: [0.46, 0.46, 0.46], albedo: [0.95, 0.92, 1.0], metallic: 0.92, roughness: 0.05, iridescence: 1.0, blend: 0.38 }),
+            makeObj({ name: 'Gota Oro Der', type: 0, pos: [0.68, 1.02, -0.14], size: [0.48, 0.48, 0.48], albedo: [1.0, 0.78, 0.34], metallic: 1.0, roughness: 0.06, blend: 0.38 }),
+            makeObj({ name: 'Cresta Líquida', type: 5, pos: [0.16, 1.98, -0.06], size: [0.24, 0.30, 0.24], rot: [12, 0, -24], albedo: [0.92, 0.97, 1.0], metallic: 1.0, roughness: 0.04, iridescence: 0.85, blend: 0.34 }),
+            makeObj({ name: 'Raíz Mercurio', type: 2, pos: [0, 0.56, 0], size: [0.36, 0.28, 0.36], albedo: [0.90, 0.94, 1.0], metallic: 1.0, roughness: 0.05, blend: 0.32 }),
+            makeObj({ name: 'Tallado Portal SDF', type: 2, pos: [0, 1.28, 0], size: [0.38, 1.15, 0.38], rot: [90, 22, 0], albedo: [0.2, 0.8, 1.0], metallic: 0.8, roughness: 0.1, blend: -0.14 }),
+            makeObj({ name: 'Núcleo Cristal', type: 0, pos: [0, 1.28, 0], size: [0.20, 0.20, 0.20], emitColor: [0.25, 0.92, 1.0], emitStrength: 15.0 }),
+            makeObj({ name: 'Satélite Ámbar', type: 0, pos: [-0.95, 0.82, 0.62], size: [0.14, 0.14, 0.14], emitColor: [1.0, 0.74, 0.32], emitStrength: 12.0 })
+          ]
+        };
+      }
       if (has('pocion', 'botella', 'elixir', 'alquimia', 'frasco', 'magia')) {
         return {
           summary: 'Poción mágica de cristal esmeralda con núcleo luminoso y burbujas neón',
