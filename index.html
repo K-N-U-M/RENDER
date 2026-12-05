@@ -5689,6 +5689,53 @@ REGLAS DE ORO:
     }
   };
 
+  const OBJECT_SCHEMA_STRICT = {
+    type: 'OBJECT',
+    required: ['name', 'type', 'pos', 'size', 'albedo'],
+    properties: OBJECT_SCHEMA.properties
+  };
+
+  const ENV_SCHEMA = { type: 'OBJECT', properties: { sunAz: { type: 'NUMBER' }, sunEl: { type: 'NUMBER' }, envInt: { type: 'NUMBER' }, floorMode: { type: 'INTEGER' }, floorRough: { type: 'NUMBER' }, exposure: { type: 'NUMBER' }, bloomInt: { type: 'NUMBER' } } };
+  const CAM_SCHEMA = { type: 'OBJECT', properties: { target: { type: 'ARRAY', items: { type: 'NUMBER' } }, yaw: { type: 'NUMBER' }, pitch: { type: 'NUMBER' }, dist: { type: 'NUMBER' }, fov: { type: 'NUMBER' }, aperture: { type: 'NUMBER' }, focusDist: { type: 'NUMBER' } } };
+  const PATCHES_SCHEMA = {
+    type: 'ARRAY',
+    items: {
+      type: 'OBJECT',
+      required: ['action'],
+      properties: {
+        action: { type: 'STRING', description: '"update", "add", or "delete"' },
+        index: { type: 'INTEGER' },
+        object: OBJECT_SCHEMA
+      }
+    }
+  };
+
+  const GEMINI_REPLACE_SCHEMA = {
+    type: 'OBJECT',
+    required: ['responseType', 'summary', 'objects'],
+    properties: {
+      responseType: { type: 'STRING', description: 'Siempre "replace"' },
+      summary: { type: 'STRING' },
+      sceneMode: { type: 'INTEGER' },
+      environment: ENV_SCHEMA,
+      camera: CAM_SCHEMA,
+      objects: { type: 'ARRAY', description: 'Lista obligatoria de 6 a 22 piezas 3D que forman el objeto/escena', items: OBJECT_SCHEMA_STRICT }
+    }
+  };
+
+  const GEMINI_PATCH_SCHEMA = {
+    type: 'OBJECT',
+    required: ['responseType', 'summary', 'patches'],
+    properties: {
+      responseType: { type: 'STRING', description: 'Siempre "patch"' },
+      summary: { type: 'STRING' },
+      sceneMode: { type: 'INTEGER' },
+      environment: ENV_SCHEMA,
+      camera: CAM_SCHEMA,
+      patches: PATCHES_SCHEMA
+    }
+  };
+
   const GEMINI_RESPONSE_SCHEMA = {
     type: 'OBJECT',
     required: ['responseType', 'summary'],
@@ -5696,21 +5743,10 @@ REGLAS DE ORO:
       responseType: { type: 'STRING', description: '"replace" para escena completa o "patch" para editar piezas específicas' },
       summary: { type: 'STRING' },
       sceneMode: { type: 'INTEGER' },
-      environment: { type: 'OBJECT', properties: { sunAz: { type: 'NUMBER' }, sunEl: { type: 'NUMBER' }, envInt: { type: 'NUMBER' }, floorMode: { type: 'INTEGER' }, floorRough: { type: 'NUMBER' }, exposure: { type: 'NUMBER' }, bloomInt: { type: 'NUMBER' } } },
-      camera: { type: 'OBJECT', properties: { target: { type: 'ARRAY', items: { type: 'NUMBER' } }, yaw: { type: 'NUMBER' }, pitch: { type: 'NUMBER' }, dist: { type: 'NUMBER' }, fov: { type: 'NUMBER' }, aperture: { type: 'NUMBER' }, focusDist: { type: 'NUMBER' } } },
+      environment: ENV_SCHEMA,
+      camera: CAM_SCHEMA,
       objects: { type: 'ARRAY', items: OBJECT_SCHEMA },
-      patches: {
-        type: 'ARRAY',
-        items: {
-          type: 'OBJECT',
-          required: ['action'],
-          properties: {
-            action: { type: 'STRING', description: '"update", "add", or "delete"' },
-            index: { type: 'INTEGER' },
-            object: OBJECT_SCHEMA
-          }
-        }
-      }
+      patches: PATCHES_SCHEMA
     }
   };
 
@@ -5837,8 +5873,10 @@ REGLAS DE ORO:
         }
       }
       toDelete.sort((a, b) => b - a).forEach(i => nextObjs.splice(i, 1));
-      state.objects = nextObjs.slice(0, MAX_PRIMS);
-      state.selectedIdx = Math.max(0, Math.min(state.selectedIdx, state.objects.length - 1));
+      if (nextObjs.length > 0 || data.allowEmpty) {
+        state.objects = nextObjs.slice(0, MAX_PRIMS);
+        state.selectedIdx = Math.max(0, Math.min(state.selectedIdx, state.objects.length - 1));
+      }
     } else if (hasObjects) {
       const prevLen = state.objects.length;
       state.objects = data.objects.slice(0, MAX_PRIMS).map((raw, idx) => sanitizeObject(raw, idx));
@@ -5893,9 +5931,10 @@ REGLAS DE ORO:
       renderDisplay();
     }
     syncUI(); SFX.sparkle();
-    const msg = data.summary || `Diorama actualizado (${state.objects.length} piezas)`;
+    const msg = `${data.summary || 'Diorama actualizado'} (${state.objects.length} piezas)`;
     showAiStatus(`${sourceLabel}: ${msg}`, 'ok');
     showToast(`✦ ${msg}`);
+    return appliedChanges;
   }
 
   function extractJsonPayload(text) {
@@ -5938,18 +5977,37 @@ REGLAS DE ORO:
     }
     contents.push({ role: 'user', parts });
 
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiState.apiKey.trim() },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: buildSystemInstruction() }] },
-        contents,
-        generationConfig: { temperature: temp, responseMimeType: 'application/json', responseSchema: schema }
-      })
-    });
-    const rawJson = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(`Gemini API (${res.status}): ${rawJson?.error?.message || `HTTP ${res.status}`}`);
-    const text = rawJson?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+    const sendReq = async (useThinkingCap) => {
+      const genCfg = {
+        temperature: temp,
+        maxOutputTokens: 8192,
+        responseMimeType: 'application/json',
+        responseSchema: schema
+      };
+      if (useThinkingCap && /2\.5/i.test(model)) {
+        genCfg.thinkingConfig = { thinkingBudget: 1024 };
+      }
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiState.apiKey.trim() },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: buildSystemInstruction() }] },
+          contents,
+          generationConfig: genCfg
+        })
+      });
+      const rawJson = await res.json().catch(() => ({}));
+      return { ok: res.ok, status: res.status, rawJson };
+    };
+
+    let resp = await sendReq(true);
+    if (!resp.ok && resp.status === 400 && /thinking/i.test(resp.rawJson?.error?.message || '')) {
+      resp = await sendReq(false);
+    }
+    if (!resp.ok) throw new Error(`Gemini API (${resp.status}): ${resp.rawJson?.error?.message || `HTTP ${resp.status}`}`);
+    const candParts = resp.rawJson?.candidates?.[0]?.content?.parts || [];
+    const text = candParts.filter(p => !p.thought && typeof p.text === 'string').map(p => p.text).join('')
+      || candParts.map(p => p.text || '').join('');
     if (!text) throw new Error('Gemini devolvió una respuesta vacía.');
     return extractJsonPayload(text);
   }
@@ -5957,7 +6015,12 @@ REGLAS DE ORO:
   async function callGeminiSceneBuilder(prompt, mode) {
     const snapshot = serializeSceneContext();
     const memories = retrieveRelevantMemories(prompt, 2);
-    let userText = `Modo solicitado: ${mode === 'edit' ? 'EDITAR / PARCHE QUIRÚRGICO sobre la escena actual' : mode === 'replace' ? 'CONSTRUIR UN NUEVO DIORAMA DESDE CERO' : 'AUTO (decide si parchear la escena/pieza actual o crear una nueva)'}.\nPetición del usuario: "${prompt}"`;
+    const effMode = (mode === 'edit' && state.objects.length > 0) ? 'edit' : 'replace';
+    const targetSchema = effMode === 'edit' ? GEMINI_PATCH_SCHEMA : GEMINI_REPLACE_SCHEMA;
+
+    let userText = effMode === 'edit'
+      ? `Modo obligatorio: "patch" (devuelve "patches" con al menos 1 acción "add", "update" o "delete" con geometría completa).\nPetición del usuario: "${prompt}"`
+      : `Modo obligatorio: "replace" (devuelve "objects" con 8 a 20 piezas 3D reales y bien apoyadas en y>=0; NUNCA devuelvas objects vacío).\nPetición del usuario: "${prompt}"`;
 
     if (snapshot.selectedIndex >= 0) {
       userText += `\nPieza actualmente seleccionada por el usuario: índice ${snapshot.selectedIndex} ("${snapshot.selectedName}"). Si dice "esto", "esta pieza", "cámbialo", "súbelo", se refiere a esta pieza.`;
@@ -5972,11 +6035,13 @@ REGLAS DE ORO:
       }));
       userText += `\n\nObras previas favoritas del usuario (RAG Memoria para mantener su estilo):\n${JSON.stringify(memBrief)}`;
     }
-    userText += `\n\nEstado actual de la escena (JSON):\n${JSON.stringify(snapshot)}`;
+    if (effMode === 'edit' || state.objects.length > 0) {
+      userText += `\n\nEstado actual de la escena (JSON):\n${JSON.stringify(snapshot)}`;
+    }
 
     const parts = [{ text: userText }];
-    // Attach live viewport vision so Gemini SEES the current 3D render!
-    if (aiState.visionPolish || mode !== 'replace') {
+    // Attach live viewport vision when editing or reference-assisted
+    if ((aiState.visionPolish || effMode === 'edit') && state.objects.length > 0) {
       const shot = captureViewportJpeg(480, 0.78);
       if (shot) parts.push({ inlineData: { mimeType: 'image/jpeg', data: shot.base64 } });
     }
@@ -5985,11 +6050,23 @@ REGLAS DE ORO:
       parts.push({ inlineData: { mimeType: 'image/jpeg', data: aiState.refImage.base64 } });
     }
 
-    const result = await callGeminiRaw(parts, GEMINI_RESPONSE_SCHEMA, 0.74, true);
+    let result = await callGeminiRaw(parts, targetSchema, 0.72, effMode === 'edit');
+    const hasGeo = (r) => r && ((Array.isArray(r.objects) && r.objects.length > 0) || (Array.isArray(r.patches) && r.patches.length > 0));
+
+    // Automatic strict retry if Gemini omitted geometry
+    if (!hasGeo(result)) {
+      const retryParts = [{
+        text: `IMPORTANTE: Tu respuesta anterior no incluía ninguna pieza en "objects". Construye ahora "${prompt}" devolviendo responseType="replace" y un array "objects" con entre 8 y 16 primitivas 3D reales (cada una con name, type 0..5, pos [x,y,z], size [sx,sy,sz], albedo [r,g,b]).`
+      }];
+      result = await callGeminiRaw(retryParts, GEMINI_REPLACE_SCHEMA, 0.65, false);
+    }
+    if (!hasGeo(result)) {
+      throw new Error('Gemini devolvió 0 piezas geométricas.');
+    }
 
     // Record conversational memory
     aiState.chatHistory.push({ role: 'user', text: prompt });
-    aiState.chatHistory.push({ role: 'model', text: `Aplicado (${result.responseType || mode}): ${result.summary || 'escena actualizada'}` });
+    aiState.chatHistory.push({ role: 'model', text: `Aplicado (${result.responseType || effMode}): ${result.summary || 'escena actualizada'}` });
     if (aiState.chatHistory.length > 12) aiState.chatHistory.splice(0, 2);
     syncChatBadge();
     return result;
@@ -7029,7 +7106,10 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
       const result = await callGeminiSceneBuilder(prompt, mode);
       clearInterval(aiProgressTimer);
       setAiProgress(85, '✦ Montando piezas en el visor 3D…');
-      applyGeneratedScene(result, aiState.model);
+      const applied = applyGeneratedScene(result, aiState.model);
+      if (applied === 0) {
+        applyGeneratedScene(buildLocalFallbackScene(prompt, mode), `${aiState.model} · Respaldo 3D`, false);
+      }
 
       // Optional Pass 2: Gemini inspects its own freshly rendered image & self-polishes!
       if (aiState.visionPolish && mode === 'replace') {
