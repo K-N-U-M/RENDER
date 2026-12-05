@@ -510,6 +510,29 @@
       padding: 6px 6px 2px; border-top: 1px solid rgba(255, 255, 255, 0.07);
       font-size: 12px;
     }
+    .ai-progress-wrap {
+      display: flex; flex-direction: column; gap: 5px;
+      padding: 6px 4px 2px; border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .ai-progress-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11.5px; font-weight: 600; color: var(--fg);
+    }
+    .ai-progress-track {
+      width: 100%; height: 9px; border-radius: 999px; overflow: hidden;
+      background: var(--surface-lo);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .ai-progress-fill {
+      height: 100%; width: 0%; border-radius: 999px;
+      background: linear-gradient(90deg, #9ca3af 0%, var(--gold) 55%, var(--gold-hi) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: width 0.22s ease;
+    }
+    .ai-progress-fill.err {
+      background: linear-gradient(90deg, #dc2626 0%, var(--err) 100%);
+    }
 
     /* Creative Memory Grimorio Modal */
     .memory-grid {
@@ -974,6 +997,16 @@
                 <span id="aiBuildLabel">Esculpir</span>
               </button>
             </form>
+
+            <div id="aiProgressWrap" class="ai-progress-wrap hidden">
+              <div class="ai-progress-head">
+                <span id="aiProgressStage" class="truncate">Esculpiendo escena 3D…</span>
+                <span id="aiProgressPct" class="mono" style="color:var(--gold-hi)">0%</span>
+              </div>
+              <div class="ai-progress-track">
+                <div id="aiProgressFill" class="ai-progress-fill"></div>
+              </div>
+            </div>
 
             <div id="aiStatusRow" class="ai-status hidden">
               <div id="aiStatusText" class="truncate" style="color:var(--muted)"></div>
@@ -4390,7 +4423,7 @@ void main() {
     lastTime = now;
     fpsSmooth = fpsSmooth * 0.88 + (1000 / dt) * 0.12;
 
-    if (state.recordingReel || !gl) return;
+    if (state.recordingReel || !gl || aiState.busy) return;
     if (state.physics.enabled && !state.paused) {
       stepPhysics(dt * 0.001);
     }
@@ -5791,9 +5824,25 @@ REGLAS DE ORO:
       if (c.focusDist !== undefined) state.cam.focusDist = clampNum(c.focusDist, 1.0, 15.0, state.cam.focusDist);
     }
 
+    if (state.paused) {
+      state.paused = false;
+      const bp = document.getElementById('btnPause');
+      if (bp) bp.textContent = '⏸';
+    }
+    if (state.physics.enabled) {
+      state.physics.accum = 0;
+      for (const o of state.objects) { ensurePhysicsProps(o, true); wakePhysicsBody(o); }
+    }
     state.dirtyScene = true;
-    resetAccum(); syncUI(); SFX.sparkle();
-    showAiStatus(`${sourceLabel}: ${data.summary || `Diorama actualizado (${state.objects.length} piezas)`}`, 'ok');
+    resetAccum();
+    if (gl) {
+      stepPathTrace(1, Math.min(4, state.render.maxBounces));
+      renderDisplay();
+    }
+    syncUI(); SFX.sparkle();
+    const msg = data.summary || `Diorama actualizado (${state.objects.length} piezas)`;
+    showAiStatus(`${sourceLabel}: ${msg}`, 'ok');
+    showToast(`✦ ${msg}`);
   }
 
   function extractJsonPayload(text) {
@@ -6309,16 +6358,95 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
           ]
         };
       }
+      if (has('arbol', 'bosque', 'pino', 'planta', 'naturaleza')) {
+        return {
+          summary: 'Árbol estilizado con tronco de madera y copas esmeralda luminosas',
+          sceneMode: 2,
+          environment: { sunAz: 52, sunEl: 26, envInt: 1.05, floorMode: 2, floorRough: 0.65, exposure: 1.12, bloomInt: 0.45 },
+          camera: { target: [0, 1.35, 0], yaw: 0.50, pitch: 0.22, dist: 5.8, fov: 40 },
+          objects: [
+            makeObj({ name: 'Loma Base', type: 2, pos: [0, 0.14, 0], size: [1.55, 0.14, 1.55], albedo: [0.22, 0.42, 0.22], roughness: 0.78 }),
+            makeObj({ name: 'Tronco', type: 2, pos: [0, 0.78, 0], size: [0.22, 0.56, 0.22], albedo: [0.40, 0.24, 0.14], roughness: 0.80 }),
+            makeObj({ name: 'Copa Baja', type: 3, pos: [0, 1.52, 0], size: [0.95, 0.58, 0.95], albedo: [0.16, 0.58, 0.28], roughness: 0.55 }),
+            makeObj({ name: 'Copa Media', type: 3, pos: [0, 2.08, 0], size: [0.74, 0.50, 0.74], albedo: [0.20, 0.68, 0.34], roughness: 0.50 }),
+            makeObj({ name: 'Copa Alta', type: 3, pos: [0, 2.55, 0], size: [0.46, 0.38, 0.46], albedo: [0.28, 0.78, 0.40], roughness: 0.45 }),
+            makeObj({ name: 'Fruto Luz 1', type: 0, pos: [0.68, 1.38, 0.44], size: [0.10, 0.10, 0.10], emitColor: [1.0, 0.82, 0.38], emitStrength: 11.0 }),
+            makeObj({ name: 'Fruto Luz 2', type: 0, pos: [-0.55, 1.92, 0.36], size: [0.09, 0.09, 0.09], emitColor: [0.35, 0.96, 0.65], emitStrength: 11.0 }),
+            makeObj({ name: 'Roca Jardín', type: 0, pos: [0.92, 0.34, 0.62], size: [0.24, 0.24, 0.24], albedo: [0.46, 0.48, 0.50], roughness: 0.82 })
+          ]
+        };
+      }
+      if (has('casa', 'cabana', 'castillo', 'hogar', 'edificio')) {
+        return {
+          summary: 'Casa arquitectónica moderna con techo piramidal y ventanas cálidas',
+          sceneMode: 2,
+          environment: { sunAz: 44, sunEl: 22, envInt: 1.0, floorMode: 2, floorRough: 0.55, exposure: 1.12, bloomInt: 0.55 },
+          camera: { target: [0, 1.05, 0], yaw: 0.62, pitch: 0.24, dist: 6.2, fov: 40 },
+          objects: [
+            makeObj({ name: 'Cimiento', type: 1, pos: [0, 0.12, 0], size: [1.65, 0.12, 1.45], albedo: [0.24, 0.25, 0.28], roughness: 0.65, bevel: 0.04 }),
+            makeObj({ name: 'Muro Principal', type: 1, pos: [0, 0.82, 0], size: [1.15, 0.58, 0.95], albedo: [0.92, 0.90, 0.86], roughness: 0.52, bevel: 0.04 }),
+            makeObj({ name: 'Tejado', type: 3, pos: [0, 1.88, 0], size: [1.55, 0.48, 1.55], rot: [0, 45, 0], albedo: [0.76, 0.28, 0.20], roughness: 0.48 }),
+            makeObj({ name: 'Puerta Madera', type: 1, pos: [0, 0.58, 0.96], size: [0.24, 0.34, 0.04], albedo: [0.42, 0.24, 0.14], roughness: 0.58, bevel: 0.01 }),
+            makeObj({ name: 'Ventana Luz Izq', type: 1, pos: [-0.62, 0.86, 0.96], size: [0.24, 0.22, 0.03], emitColor: [1.0, 0.80, 0.42], emitStrength: 9.5 }),
+            makeObj({ name: 'Ventana Luz Der', type: 1, pos: [0.62, 0.86, 0.96], size: [0.24, 0.22, 0.03], emitColor: [1.0, 0.80, 0.42], emitStrength: 9.5 }),
+            makeObj({ name: 'Chimenea', type: 1, pos: [0.58, 1.86, -0.35], size: [0.16, 0.42, 0.16], albedo: [0.32, 0.33, 0.36], roughness: 0.72, bevel: 0.02 })
+          ]
+        };
+      }
+      if (has('coche', 'auto', 'carro', 'vehiculo', 'ferrari', 'deportivo')) {
+        return {
+          summary: 'Vehículo deportivo futurista con carrocería lacada, cabina de cristal y faros neón',
+          sceneMode: 0,
+          environment: { envInt: 1.05, floorMode: 0, floorRough: 0.14, exposure: 1.15, bloomInt: 0.62 },
+          camera: { target: [0, 0.65, 0], yaw: 0.68, pitch: 0.22, dist: 5.8, fov: 38 },
+          objects: [
+            makeObj({ name: 'Chasis Deportivo', type: 1, pos: [0, 0.50, 0], size: [1.45, 0.24, 0.72], albedo: [0.90, 0.16, 0.18], metallic: 0.35, roughness: 0.12, clearcoat: 1.0, bevel: 0.10 }),
+            makeObj({ name: 'Cabina Cristal', type: 1, pos: [-0.10, 0.88, 0], size: [0.72, 0.22, 0.56], albedo: [0.85, 0.95, 1.0], roughness: 0.02, transmission: 0.90, ior: 1.52, bevel: 0.09 }),
+            makeObj({ name: 'Rueda DI', type: 2, pos: [0.88, 0.30, 0.74], size: [0.30, 0.12, 0.30], rot: [90, 0, 0], albedo: [0.10, 0.11, 0.13], roughness: 0.72 }),
+            makeObj({ name: 'Rueda DD', type: 2, pos: [0.88, 0.30, -0.74], size: [0.30, 0.12, 0.30], rot: [90, 0, 0], albedo: [0.10, 0.11, 0.13], roughness: 0.72 }),
+            makeObj({ name: 'Rueda TI', type: 2, pos: [-0.88, 0.32, 0.74], size: [0.32, 0.13, 0.32], rot: [90, 0, 0], albedo: [0.10, 0.11, 0.13], roughness: 0.72 }),
+            makeObj({ name: 'Rueda TD', type: 2, pos: [-0.88, 0.32, -0.74], size: [0.32, 0.13, 0.32], rot: [90, 0, 0], albedo: [0.10, 0.11, 0.13], roughness: 0.72 }),
+            makeObj({ name: 'Faro Izq', type: 0, pos: [1.44, 0.54, 0.44], size: [0.10, 0.10, 0.10], emitColor: [0.85, 0.96, 1.0], emitStrength: 14.0 }),
+            makeObj({ name: 'Faro Der', type: 0, pos: [1.44, 0.54, -0.44], size: [0.10, 0.10, 0.10], emitColor: [0.85, 0.96, 1.0], emitStrength: 14.0 }),
+            makeObj({ name: 'Alerón', type: 1, pos: [-1.32, 0.84, 0], size: [0.18, 0.04, 0.72], albedo: [0.12, 0.13, 0.16], metallic: 0.6, roughness: 0.20, bevel: 0.01 })
+          ]
+        };
+      }
+      if (has('lampara', 'mesa', 'silla', 'mueble', 'taza', 'copa', 'trofeo')) {
+        return {
+          summary: 'Lámpara escultórica de diseño con pantalla translúcida y pie de latón',
+          sceneMode: 0,
+          environment: { envInt: 0.85, floorMode: 0, floorRough: 0.18, exposure: 1.12, bloomInt: 0.65 },
+          camera: { target: [0, 1.25, 0], yaw: 0.45, pitch: 0.22, dist: 5.2, fov: 38 },
+          objects: [
+            makeObj({ name: 'Base Mármol', type: 2, pos: [0, 0.14, 0], size: [0.68, 0.14, 0.68], albedo: [0.92, 0.91, 0.88], roughness: 0.16, clearcoat: 0.8 }),
+            makeObj({ name: 'Fuste Latón', type: 2, pos: [0, 0.92, 0], size: [0.09, 0.64, 0.09], albedo: [1.0, 0.80, 0.36], metallic: 1.0, roughness: 0.14 }),
+            makeObj({ name: 'Bombilla Cálida', type: 0, pos: [0, 1.66, 0], size: [0.22, 0.22, 0.22], emitColor: [1.0, 0.80, 0.42], emitStrength: 15.0 }),
+            makeObj({ name: 'Pantalla Cónica', type: 3, pos: [0, 1.78, 0], size: [0.76, 0.42, 0.76], albedo: [0.98, 0.94, 0.86], roughness: 0.24, transmission: 0.45 }),
+            makeObj({ name: 'Aro Dorado', type: 4, pos: [0, 1.38, 0], size: [0.74, 0.035, 0.035], albedo: [1.0, 0.80, 0.36], metallic: 1.0, roughness: 0.12 })
+          ]
+        };
+      }
     }
 
-    let type = 0;
-    if (has('cubo', 'caja', 'bloque', 'mesa', 'pedestal')) type = 1;
-    else if (has('cilindro', 'columna', 'pilar', 'vaso')) type = 2;
-    else if (has('cono', 'piramide', 'punta')) type = 3;
-    else if (has('toroide', 'aro', 'anillo', 'dona', 'portal')) type = 4;
-    else if (has('capsula', 'pildora')) type = 5;
+    // Deterministic prompt hash so arbitrary custom prompts ALWAYS produce distinct shapes & colors
+    let pHash = 0;
+    for (let i = 0; i < p.length; i++) pHash = ((pHash << 5) - pHash + p.charCodeAt(i)) | 0;
+    pHash = Math.abs(pHash);
 
-    let albedo = [0.90, 0.52, 0.32];
+    let type = (pHash % 5) + 1; // Default to non-sphere (Box/Cyl/Cone/Torus/Capsule) so change is unmistakable!
+    if (has('esfera', 'bola', 'orbe', 'pelota', 'planeta', 'luna')) type = 0;
+    else if (has('cubo', 'caja', 'bloque', 'mesa', 'pedestal')) type = 1;
+    else if (has('cilindro', 'columna', 'pilar', 'vaso', 'tubo')) type = 2;
+    else if (has('cono', 'piramide', 'punta', 'montana')) type = 3;
+    else if (has('toroide', 'aro', 'anillo', 'dona', 'portal')) type = 4;
+    else if (has('capsula', 'pildora', 'cohete')) type = 5;
+
+    const hashPalettes = [
+      [0.92, 0.24, 0.28], [0.20, 0.56, 0.96], [0.18, 0.84, 0.56],
+      [0.96, 0.70, 0.22], [0.74, 0.34, 0.96], [0.16, 0.86, 0.92], [0.96, 0.36, 0.62]
+    ];
+    let albedo = [...hashPalettes[pHash % hashPalettes.length]];
     if (has('rojo', 'roja', 'carmesi', 'rubi')) albedo = [0.92, 0.18, 0.22];
     else if (has('azul', 'zafiro', 'marino')) albedo = [0.18, 0.48, 0.96];
     else if (has('verde', 'esmeralda')) albedo = [0.20, 0.90, 0.54];
@@ -6329,7 +6457,7 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
     else if (has('negro', 'negra', 'obsidiana')) albedo = [0.10, 0.11, 0.15];
     else if (has('rosa', 'magenta', 'fucsia')) albedo = [0.98, 0.32, 0.66];
 
-    const mat = { albedo, metallic: 0.0, roughness: 0.22, transmission: 0.0, ior: 1.52, clearcoat: 0.0, iridescence: 0.0, emitColor: [...albedo], emitStrength: 0.0 };
+    const mat = { albedo, metallic: 0.15, roughness: 0.20, transmission: 0.0, ior: 1.52, clearcoat: 0.6, iridescence: 0.0, emitColor: [...albedo], emitStrength: 0.0 };
     if (has('diamante')) Object.assign(mat, MATERIAL_PRESETS.diamond);
     else if (has('opalo', 'dicroico', 'arcoiris', 'iridiscent', 'holograma')) Object.assign(mat, MATERIAL_PRESETS.opal);
     else if (has('hielo')) Object.assign(mat, MATERIAL_PRESETS.ice);
@@ -6347,25 +6475,28 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
     const count = countMatch ? parseInt(countMatch[1], 10) : (mode === 'replace' ? 3 : 1);
     const newObjs = [];
     const baseList = mode === 'edit' ? JSON.parse(JSON.stringify(state.objects)) : [];
-    const sizes = [[0.56,0.56,0.56],[0.48,0.48,0.48],[0.36,0.68,0.36],[0.48,0.62,0.48],[0.54,0.16,0.16],[0.28,0.44,0.28]];
+    const sizes = [[0.56,0.56,0.56],[0.52,0.52,0.52],[0.38,0.68,0.38],[0.52,0.66,0.52],[0.58,0.17,0.17],[0.30,0.46,0.30]];
 
     if (mode === 'replace' && !countMatch) {
+      const secType = (type + 2) % 6;
+      const heroY = 0.32 + sizes[type][1] + (type === 4 || type === 5 ? sizes[type][0] : 0);
       newObjs.push(
-        makeObj({ name: 'Pedestal Galería', type: 1, pos: [0, 0.16, 0], size: [1.35, 0.16, 1.35], rot: [0, 22, 0], albedo: [0.14, 0.16, 0.22], metallic: 0.25, roughness: 0.14, clearcoat: 0.85, bevel: 0.06 }),
-        makeObj({ name: `${PRIM_NAMES[type]} Hero`, type, pos: [0, 0.32 + sizes[type][1] + (type === 4 || type === 5 ? sizes[type][0] : 0), 0], size: [...sizes[type]], rot: type === 4 ? [78, 25, 0] : [0, 25, 0], bevel: type === 1 ? 0.08 : 0, ...mat }),
-        makeObj({ name: 'Halo Orbital', type: 4, pos: [0, 1.15, 0], size: [1.02, 0.045, 0.045], rot: [68, -20, 15], albedo: [1.0, 0.80, 0.36], metallic: 1.0, roughness: 0.10 }),
-        makeObj({ name: 'Acento Luz', type: 0, pos: [0.95, 0.52, 0.82], size: [0.18, 0.18, 0.18], emitColor: mat.emitStrength > 0 ? mat.emitColor : [1.0, 0.74, 0.35], emitStrength: 13.0 })
+        makeObj({ name: 'Pedestal Escultura', type: 2, pos: [0, 0.16, 0], size: [1.40, 0.16, 1.40], albedo: [0.16, 0.17, 0.20], metallic: 0.30, roughness: 0.16, clearcoat: 0.75 }),
+        makeObj({ name: `${PRIM_NAMES[type]} Principal`, type, pos: [0, heroY, 0], size: [...sizes[type]], rot: type === 4 ? [78, 25, 0] : [0, (pHash % 60) + 15, 0], bevel: type === 1 ? 0.08 : 0, ...mat }),
+        makeObj({ name: `${PRIM_NAMES[secType]} Satélite`, type: secType, pos: [-1.15, sizes[secType][1] + (secType === 4 || secType === 5 ? sizes[secType][0] : 0), 0.75], size: sizes[secType].map(v => +(v * 0.65).toFixed(2)), rot: [0, 32, 0], albedo: [0.96, 0.97, 0.99], metallic: 0.95, roughness: 0.08, bevel: secType === 1 ? 0.05 : 0 }),
+        makeObj({ name: 'Acento Luz', type: 0, pos: [1.05, 0.56, 0.85], size: [0.20, 0.20, 0.20], emitColor: mat.emitStrength > 0 ? mat.emitColor : albedo, emitStrength: 13.5 })
       );
     } else {
+      const tx = state.cam.target[0] || 0, tz = state.cam.target[2] || 0;
       for (let i = 0; i < count; i++) {
         const idx = baseList.length + i;
-        const ang = idx * 1.3;
-        const dist = count === 1 && mode === 'replace' ? 0 : (0.95 + (idx % 3) * 0.45);
+        const ang = (idx * 1.15) + 0.5;
+        const dist = count === 1 && mode === 'replace' ? 0 : (0.85 + (i % 3) * 0.45);
         const sz = [...sizes[type]];
         const y = has('flotando', 'arriba', 'encima', 'volando') ? 1.55 : ((type === 4 || type === 5) ? sz[0] + sz[1] : sz[1]);
         newObjs.push(makeObj({
           name: `${PRIM_NAMES[type]} ${idx + 1}`, type,
-          pos: [+(Math.cos(ang) * dist).toFixed(2), +y.toFixed(2), +(Math.sin(ang) * dist).toFixed(2)],
+          pos: [+(tx + Math.cos(ang) * dist).toFixed(2), +y.toFixed(2), +(tz + Math.sin(ang) * dist).toFixed(2)],
           size: sz, rot: type === 4 ? [82, i * 35, 0] : [0, i * 28, 0],
           bevel: type === 1 ? 0.06 : 0, ...mat
         }));
@@ -6373,7 +6504,13 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
     }
 
     const sceneMode = has('noche', 'neon', 'oscuro') ? 3 : has('sol', 'exterior', 'atardecer', 'cielo') ? 2 : has('cornell') ? 1 : state.sceneMode;
-    return { responseType: 'replace', summary: `${mode === 'edit' ? 'Añadido' : 'Esculpido'} ${PRIM_NAMES[type]} (${newObjs.length} piezas)`, sceneMode, objects: [...baseList, ...newObjs].slice(0, MAX_PRIMS) };
+    const allObjs = [...baseList, ...newObjs].slice(0, MAX_PRIMS);
+    return {
+      responseType: 'replace',
+      summary: `${mode === 'edit' ? 'Añadido' : 'Esculpido'} ${PRIM_NAMES[type]} (${newObjs.length} pieza${newObjs.length > 1 ? 's' : ''}) · Configura API Key para IA libre`,
+      sceneMode,
+      objects: allObjs
+    };
   }
 
   // Smart "Señala y Habla" local surgical editor (modifies selected piece, lighting or camera without replacing the scene!)
@@ -6733,50 +6870,109 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
     if (aiState.visionPolish) runLocalAutoPolish();
   });
 
+  const elAiProgressWrap = document.getElementById('aiProgressWrap');
+  const elAiProgressStage = document.getElementById('aiProgressStage');
+  const elAiProgressPct = document.getElementById('aiProgressPct');
+  const elAiProgressFill = document.getElementById('aiProgressFill');
+  let aiProgressTimer = 0;
+  let aiProgressHideTimer = 0;
+
+  function setAiProgress(pct, stageText, isError = false) {
+    clearTimeout(aiProgressHideTimer);
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    if (elAiProgressWrap) elAiProgressWrap.classList.remove('hidden');
+    if (elAiProgressStage && stageText) elAiProgressStage.textContent = stageText;
+    if (elAiProgressPct) elAiProgressPct.textContent = `${clamped}%`;
+    if (elAiProgressFill) {
+      elAiProgressFill.style.width = `${clamped}%`;
+      elAiProgressFill.classList.toggle('err', !!isError);
+    }
+  }
+  function finishAiProgress(stageText, isError = false) {
+    clearInterval(aiProgressTimer);
+    setAiProgress(100, stageText, isError);
+    aiProgressHideTimer = setTimeout(() => {
+      if (elAiProgressWrap && !aiState.busy) elAiProgressWrap.classList.add('hidden');
+    }, isError ? 2600 : 1200);
+  }
+
   async function runPromptSculpt(prompt, requestedMode = 'auto') {
     if (aiState.busy) return;
+    elAiPrompt.blur();
     const mode = resolveAutoMode(prompt, requestedMode);
     aiState.lastPrompt = prompt; aiState.lastMode = mode;
     document.getElementById('critiqueCard').classList.add('hidden');
 
-    if (!aiState.apiKey) {
-      if (mode === 'edit' && tryLocalPointAndSpeakEdit(prompt)) {
-        aiState.chatHistory.push({ role: 'user', text: prompt }, { role: 'model', text: 'Edición directa aplicada' });
-        syncChatBadge();
-        return;
-      }
-      applyGeneratedScene(buildLocalFallbackScene(prompt, mode), 'LUMINA IA');
-      if (aiState.visionPolish) {
-        const polishNote = runLocalAutoPolish();
-        if (polishNote) showAiStatus(`LUMINA IA · ${polishNote}`, 'ok');
-      }
-      aiState.chatHistory.push({ role: 'user', text: prompt }, { role: 'model', text: 'Diorama esculpido' });
-      syncChatBadge();
-      return;
-    }
-
     aiState.busy = true;
     elBtnAiBuild.disabled = true;
     elAiBuildLabel.textContent = 'Esculpiendo…';
+
+    if (!aiState.apiKey) {
+      try {
+        setAiProgress(22, '✦ Analizando instrucción…');
+        await new Promise(r => setTimeout(r, 70));
+        setAiProgress(64, '✦ Construyendo piezas 3D y materiales…');
+        await new Promise(r => setTimeout(r, 85));
+
+        if (mode === 'edit' && tryLocalPointAndSpeakEdit(prompt)) {
+          aiState.chatHistory.push({ role: 'user', text: prompt }, { role: 'model', text: 'Edición directa aplicada' });
+          syncChatBadge();
+          finishAiProgress('✓ Pieza actualizada en escena');
+          return;
+        }
+        applyGeneratedScene(buildLocalFallbackScene(prompt, mode), 'LUMINA IA');
+        if (aiState.visionPolish) {
+          const polishNote = runLocalAutoPolish();
+          if (polishNote) showAiStatus(`LUMINA IA · ${polishNote}`, 'ok');
+        }
+        aiState.chatHistory.push({ role: 'user', text: prompt }, { role: 'model', text: 'Diorama esculpido' });
+        syncChatBadge();
+        finishAiProgress(`✓ Esculpido (${state.objects.length} piezas en escena)`);
+      } catch (err) {
+        showAiStatus(err?.message || 'Error al construir escena', 'error');
+        finishAiProgress('✕ Error al esculpir', true);
+      } finally {
+        aiState.busy = false;
+        elBtnAiBuild.disabled = false;
+        elAiBuildLabel.textContent = 'Esculpir';
+      }
+      return;
+    }
+
+    let pct = 12;
+    setAiProgress(pct, `👁 ${DIRECTOR_PERSONAS[aiState.persona].label} observando escena…`);
     showAiStatus(`👁 ${DIRECTOR_PERSONAS[aiState.persona].label} observando escena (${aiState.model})…`, 'info');
+    clearInterval(aiProgressTimer);
+    aiProgressTimer = setInterval(() => {
+      pct = pct + (82 - pct) * 0.14;
+      setAiProgress(pct, pct < 45 ? '🧠 Diseñando composición 3D…' : '✦ Generando geometría y materiales PBR…');
+    }, 240);
+
     try {
       const result = await callGeminiSceneBuilder(prompt, mode);
+      clearInterval(aiProgressTimer);
+      setAiProgress(85, '✦ Montando piezas en el visor 3D…');
       applyGeneratedScene(result, aiState.model);
 
       // Optional Pass 2: Gemini inspects its own freshly rendered image & self-polishes!
       if (aiState.visionPolish && mode === 'replace') {
         elAiBuildLabel.textContent = 'Puliendo…';
+        setAiProgress(92, '👁 Pasada 2: auto-puliendo luz y encuadre…');
         showAiStatus('👁 Pasada 2: mirando el render real para auto-pulir luz y encuadre…', 'info');
         const polish = await runGeminiVisualAutoPolish(prompt).catch(() => null);
         if (polish && ((polish.patches && polish.patches.length > 0) || polish.camera || polish.environment)) {
           applyGeneratedScene(polish, `${aiState.model} · Auto-Pulido`, false);
         }
       }
+      finishAiProgress(`✓ Listo (${state.objects.length} piezas en escena)`);
     } catch (err) {
+      clearInterval(aiProgressTimer);
       const msg = err?.message || String(err);
       const isNet = err instanceof TypeError || /failed to fetch|network|cors|csp/i.test(msg);
       showAiStatus(isNet ? 'Conexión bloqueada por red/CSP. Abre index.html directo en tu navegador o usa el motor instantáneo.' : msg, 'error', true);
+      finishAiProgress('✕ Error de conexión con IA', true);
     } finally {
+      clearInterval(aiProgressTimer);
       aiState.busy = false;
       elBtnAiBuild.disabled = false;
       elAiBuildLabel.textContent = 'Esculpir';
@@ -6828,18 +7024,6 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
       }
     } else if (loader) {
       loader.remove();
-    }
-  });
-})();
-</script>
-</body>
-</html>
-wportSize()).observe(viewportWrap);
-
-  requestAnimationFrame(() => {
-    if (initWebGL()) {
-      updateViewportSize();
-      requestAnimationFrame(tick);
     }
   });
 })();
