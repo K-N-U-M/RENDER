@@ -762,6 +762,138 @@
       animation: luminaSpin 0.85s linear infinite;
     }
     @keyframes luminaSpin { to { transform: rotate(360deg); } }
+
+    /* LUMINA Atelier Floating Artist Diary */
+    .atelier-diary {
+      position: absolute; top: 58px; left: 10px;
+      width: 332px; max-width: calc(100% - 20px);
+      max-height: calc(100% - 332px);
+      z-index: 23;
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(44, 47, 51, 0.94) 0%, rgba(33, 35, 38, 0.96) 100%);
+      border: 1px solid var(--border);
+      box-shadow: var(--panel-emboss);
+      display: flex; flex-direction: column; overflow: hidden;
+      transition: width 0.18s ease, opacity 0.2s ease;
+    }
+    .atelier-diary.diary-min {
+      width: auto; max-height: none; border-radius: 14px; background: transparent; border: none; box-shadow: none;
+    }
+    .atelier-diary.diary-min .diary-expanded { display: none !important; }
+    .atelier-diary:not(.diary-min) .diary-mini-bar { display: none !important; }
+    .diary-mini-bar {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px;
+      border-radius: 14px; background: rgba(40, 42, 45, 0.94);
+      border: 1px solid var(--border); box-shadow: var(--panel-emboss);
+    }
+    .diary-expanded {
+      display: flex; flex-direction: column; min-height: 0; flex: 1 1 0%;
+    }
+    .diary-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 8px 10px; background: rgba(29, 31, 34, 0.72);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .diary-title-wrap { min-width: 0; display: flex; align-items: center; gap: 6px; flex: 1 1 0%; }
+    .diary-versions {
+      display: flex; align-items: center; gap: 5px; padding: 6px 10px;
+      overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(25, 27, 29, 0.5);
+    }
+    .diary-versions::-webkit-scrollbar { display: none; }
+    .ver-pill {
+      min-height: 28px; padding: 3px 9px; border-radius: 999px; flex-shrink: 0;
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      background: linear-gradient(180deg, #3a3d42 0%, #2b2e32 100%);
+      border: 1px solid var(--border); box-shadow: var(--emboss);
+    }
+    .ver-pill.active {
+      color: var(--gold-hi);
+      background: linear-gradient(180deg, #24262a 0%, #303338 100%);
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(232, 165, 71, 0.55);
+    }
+    .diary-zones {
+      display: flex; flex-wrap: wrap; gap: 5px; padding: 7px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(30, 32, 35, 0.55);
+      max-height: 82px; overflow-y: auto;
+    }
+    .zone-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 7px; border-radius: 9px; font-size: 11px; font-weight: 600;
+      background: linear-gradient(180deg, #3b3e43 0%, #2d3034 100%);
+      border: 1px solid var(--border); color: var(--fg);
+      box-shadow: var(--emboss); max-width: 100%;
+    }
+    .zone-chip.locked { border-color: rgba(232, 165, 71, 0.55); color: var(--gold-hi); }
+    .zone-chip.hidden-zone { opacity: 0.48; }
+    .zone-act {
+      min-width: 24px; min-height: 24px;
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 2px 5px; border-radius: 6px; font-size: 11.5px; color: var(--muted); cursor: pointer;
+    }
+    .zone-act:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+    .diary-stream {
+      flex: 1 1 0%; min-height: 0; overflow-y: auto;
+      padding: 9px 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .diary-entry {
+      border-radius: 12px; padding: 8px 10px;
+      background: var(--surface-lo);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+      display: flex; flex-direction: column; gap: 6px;
+      font-size: 11.5px; line-height: 1.45; color: var(--fg);
+    }
+    .diary-entry.kind-user {
+      border-color: rgba(125, 211, 252, 0.35);
+      background: rgba(34, 42, 50, 0.85);
+    }
+    .diary-entry.kind-vision {
+      border-color: rgba(196, 181, 253, 0.38);
+    }
+    .diary-entry.kind-critique {
+      border-color: rgba(232, 165, 71, 0.42);
+    }
+    .diary-entry.kind-signed {
+      border-color: rgba(110, 231, 183, 0.55);
+      background: linear-gradient(180deg, rgba(36, 48, 43, 0.9) 0%, rgba(28, 36, 33, 0.95) 100%);
+    }
+    .diary-entry-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-weight: 700; font-size: 11.5px; color: #fff;
+    }
+    .diary-thumb {
+      width: 100%; max-height: 138px; object-fit: cover;
+      border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .palette-row { display: flex; align-items: center; gap: 5px; }
+    .pal-dot, .palette-dot {
+      width: 14px; height: 14px; border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      display: inline-block; flex-shrink: 0;
+    }
+    .diary-dirs { display: flex; flex-direction: column; gap: 5px; margin-top: 2px; }
+    .diary-dir-btn {
+      text-align: left; padding: 6px 9px; border-radius: 9px;
+      font-size: 11px; font-weight: 600; color: var(--gold-hi);
+      background: linear-gradient(180deg, #3c3f44 0%, #2e3135 100%);
+      border: 1px solid var(--border); box-shadow: var(--emboss);
+      transition: transform 0.1s;
+    }
+    .diary-dir-btn:hover { color: #fff; background: linear-gradient(180deg, #474b52 0%, #373a40 100%); }
+    .diary-dir-btn:active { transform: translateY(1px); box-shadow: var(--emboss-pressed); }
+
+    body.cinema-mode .atelier-diary { opacity: 0; pointer-events: none; }
+
+    @media (max-width: 768px) {
+      .atelier-diary {
+        top: 56px; left: 8px; right: 8px; width: auto;
+        max-height: 41vh;
+      }
+      .atelier-diary.diary-min { right: auto; }
+    }
   </style>
 </head>
 <body>
@@ -788,7 +920,8 @@
         <option value="cornell">Galería GI</option>
       </select>
 
-      <select id="techSelect" title="Comparar motor 3D en vivo (Impresora Capas, Analítico, Volumen SDF, Vóxeles DDA, Surfels)" class="field-select" style="color:var(--gold-hi)">
+      <select id="techSelect" title="Comparar motor 3D en vivo (Atelier Orquesta, Impresora Capas, Analítico, Volumen SDF, Vóxeles DDA, Surfels)" class="field-select" style="color:var(--gold-hi)">
+        <option value="5">🎨 Atelier Orquesta</option>
         <option value="4">🖨️ Impresora 3D</option>
         <option value="0">🔷 Analítico</option>
         <option value="1">🫧 Volumen SDF</option>
@@ -908,6 +1041,35 @@
         <button id="btnQuickDel" title="Eliminar (Supr)" class="quick-icon err">✕</button>
       </div>
 
+      <!-- Floating Live Artist Diary Panel (Orquesta Mixta + Zonas + Versiones) -->
+      <div id="atelierDiaryPanel" class="atelier-diary hidden">
+        <div id="diaryMiniBar" class="diary-mini-bar">
+          <button type="button" id="btnExpandDiary" class="cp-btn on-gold">📓 <span id="diaryMiniLabel">Diario</span> ▲</button>
+          <button type="button" id="btnMiniSign" class="cp-btn on" title="Firmar obra terminada">✒️</button>
+        </div>
+
+        <div class="diary-expanded">
+          <div class="diary-head">
+            <div class="diary-title-wrap">
+              <span style="font-size:14px">📓</span>
+              <span id="atelierTitle" class="truncate" style="font-size:12px;font-weight:700;color:#fff">Atelier Libre</span>
+              <span id="atelierIterBadge" class="challenge-badge mono" style="font-size:10px;color:var(--gold-hi)">v0</span>
+            </div>
+            <div class="row" style="gap:4px;flex-shrink:0">
+              <button type="button" id="btnAtelierInterrupt" title="Interrumpir y dirigir ahora mismo" class="cp-btn hidden" style="min-height:28px;padding:3px 8px;font-size:11px;color:var(--warn)">⏸ Guiar</button>
+              <button type="button" id="btnAtelierNew" title="Empezar obra nueva desde cero" class="cp-btn" style="min-height:28px;padding:3px 7px;font-size:11px">+ Nueva</button>
+              <button type="button" id="btnAtelierSign" title="Firmar y sellar obra terminada" class="cp-btn on-gold" style="min-height:28px;padding:3px 8px;font-size:11px">✒️ Firmar</button>
+              <button type="button" id="btnMinDiary" title="Minimizar diario" class="cp-btn" style="min-height:28px;padding:3px 7px;font-size:11px">▼</button>
+              <button type="button" id="btnCloseDiary" title="Cerrar diario" class="cp-btn" style="min-height:28px;padding:3px 7px;font-size:11px">✕</button>
+            </div>
+          </div>
+
+          <div id="atelierVersionBar" class="diary-versions"></div>
+          <div id="atelierZonesBar" class="diary-zones"></div>
+          <div id="atelierStream" class="diary-stream thin-scroll"></div>
+        </div>
+      </div>
+
       <!-- Collapsible Bottom Magic Prompt Dock (Copiloto Creativo v2) -->
       <div id="magicDock" class="magic-dock">
         <!-- Minimized Compact Launcher Bar (Maximizes Mobile Canvas) -->
@@ -936,13 +1098,12 @@
           </div>
 
           <div class="chips-row">
-            <button type="button" data-chip="Imprime por capas un busto clásico de mármol blanco y corona de oro esculpido con hombros, cuello, nariz y cabello ondulado" class="chip chip-gold">🗿 Busto Clásico</button>
-            <button type="button" data-chip="Imprime por capas una taza artesanal de cerámica cobalto hueca con asa curvada, borde de oro y café luminoso" class="chip" style="color:var(--cyan)">☕ Taza Hueca</button>
-            <button type="button" data-chip="Imprime por capas un superdeportivo GT aerodinámico rojo con cabina acristalada, pasos de rueda y alerón trasero" class="chip chip-gold">🏎️ GT Capas</button>
-            <button type="button" data-chip="Imprime por capas un dragón de obsidiana y oro con alas extendidas, cola enrollada, cuernos y corazón de magma" class="chip">🐉 Dragón Capas</button>
-            <button type="button" data-chip="Imprime por capas un caza estelar futurista de titanio con alas en flecha, cabina de cristal y propulsores neón" class="chip">🚀 Caza Estelar</button>
-            <button type="button" data-chip="Imprime por capas una copa ceremonial de cristal y oro con cáliz hueco y base tallada" class="chip">🏆 Copa Hueca</button>
-            <button type="button" data-chip="Un faro nocturno de mármol y oro con haz de luz brillante sobre rocas oscuras" class="chip">🗼 Faro</button>
+            <button type="button" data-chip="Una catedral gótica sumergida de obsidiana erosionada y coral bioluminiscente donde un monolito de mercurio levita hacia un eclipse dorado" class="chip chip-gold">🎨 Catedral Abismal</button>
+            <button type="button" data-chip="Un santuario surrealista en un desierto crepuscular con escalinatas flotantes, anillos de oro derretido y lágrimas de cristal iridiscente" class="chip" style="color:var(--cyan)">⏳ Relicario Surreal</button>
+            <button type="button" data-chip="Un jardín alienígena nocturno con árboles fractales entrelazados, loto de diamante luminoso y estanque de espejo oscuro" class="chip chip-gold">🌸 Bosque Fractal</button>
+            <button type="button" data-chip="Un coloso mitológico emergiendo de acantilados de basalto fracturado con vetas de oro fundido kintsugi y halos astrales" class="chip">🗿 Coloso Kintsugi</button>
+            <button type="button" data-chip="Una metrópolis ciberpunk monolítica bajo lluvia ácida con puentes suspendidos, hologramas de neón y monolito cristalino" class="chip">🌃 Ciudad Monolito</button>
+            <button type="button" data-chip="Imprime por capas una taza artesanal de cerámica cobalto hueca con asa curvada, borde de oro y café luminoso" class="chip">☕ Taza Hueca</button>
             <button type="button" id="btnSurprise" class="chip chip-gold">✦ Sorpréndeme</button>
           </div>
 
@@ -950,11 +1111,19 @@
             <!-- Copiloto v2 Mini-Toolbar -->
             <div class="copilot-bar">
               <div class="copilot-group">
-                <button type="button" id="btnAiSliceMode" title="Modo principal: la IA imagina el objeto seccionado por capas reales (sin primitivas). Pulsa para alternar con Primitivas." class="cp-btn on-gold">
-                  🖨️ <span id="aiSliceModeLabel">Capas IA</span>
+                <button type="button" id="btnAiSliceMode" title="Alternar motor creativo: Atelier Orquesta Libre (sin límites) → Capas IA (Impresora 3D) → Primitivas" class="cp-btn on-gold">
+                  🎨 <span id="aiSliceModeLabel">Atelier IA</span>
                 </button>
 
-                <button type="button" id="btnPrintStyle" title="Alternar acabado de impresión 3D: Filamento FDM (estrías + brillo térmico) vs Resina SLA (ultrasuave + láser UV)" class="cp-btn on">
+                <button type="button" id="btnAtelierDiary" title="Abrir/ocultar el Diario del Artista en vivo" class="cp-btn on">
+                  📓 <span id="diaryCountBadge">0</span>
+                </button>
+
+                <button type="button" id="btnQuickSign" title="Firmar y sellar la obra actual cuando alcances tu objetivo" class="cp-btn on-gold hidden">
+                  ✒️ <span>Firmar</span>
+                </button>
+
+                <button type="button" id="btnPrintStyle" title="Alternar acabado de impresión 3D: Filamento FDM vs Resina SLA" class="cp-btn on hidden">
                   <span id="printStyleLabel">🔥 Filamento</span>
                 </button>
 
@@ -970,7 +1139,7 @@
                   <option value="surreal">🌀 Surrealista</option>
                 </select>
 
-                <button type="button" id="btnAiVision" title="Visión multimodal + Auto-Pulido en 2 pasadas (mira el render real antes y después)" class="cp-btn on">
+                <button type="button" id="btnAiVision" title="Visión multimodal + Autocrítica en caballete (observa el render real y se autocorrige)" class="cp-btn on">
                   👁 <span>Visión</span>
                 </button>
 
@@ -1003,7 +1172,7 @@
                 id="aiPrompt"
                 type="text"
                 autocomplete="off"
-                placeholder="Esculpe o señala una pieza (ej: 'diamante', 'espada neón')…"
+                placeholder="Propón un mundo u obra sin límites (ej: 'catedral sumergida con eclipse dorado')…"
                 class="magic-input select-text"
               />
 
@@ -1511,7 +1680,7 @@
   const MAX_SCENE_OBJS = 64;
   const VOL_RES = 64;
   const PRIM_NAMES = ['Esfera', 'Cubo', 'Cilindro', 'Cono', 'Toroide', 'Cápsula', 'Elipsoide', 'Torno'];
-  const TECH_LABELS = ['🔷 Analítico', '🫧 Volumen SDF', '🧱 Vóxeles DDA', '✨ Surfels', '🖨️ Impresora 3D'];
+  const TECH_LABELS = ['🔷 Analítico', '🫧 Volumen SDF', '🧱 Vóxeles DDA', '✨ Surfels', '🖨️ Impresora 3D', '🎨 Atelier Orquesta'];
 
   // =========================================================================
   // PROCEDURAL WEB AUDIO ENGINE (Zero-Asset Tactile Foley)
@@ -1595,7 +1764,7 @@
   })();
 
   // =========================================================================
-  // SHADERS (Lean, Fast-Compiling GLSL ES 3.00 — Exact Torus + Analytical Bevel + Fast Shadow Ray)
+  // SHADERS (Dynamic Orquesta Mixta Fine-Art GLSL Builder + PBR Path Tracer)
   // =========================================================================
   const QUAD_VS = `#version 300 es
 precision highp float;
@@ -1607,7 +1776,21 @@ void main() {
   gl_Position = vec4(p, 0.0, 1.0);
 }`;
 
-  const PATHTRACE_FS = `#version 300 es
+  function buildPathTraceFragmentShader(atelierSpec = null, fastMode = false) {
+    const activeZones = (atelierSpec && Array.isArray(atelierSpec.zones))
+      ? atelierSpec.zones.filter(z => z && z.visible !== false && typeof z.glsl === 'string' && z.glsl.trim().length > 0)
+      : [];
+    const hasAtelierZones = activeZones.length > 0;
+
+    let zoneFuncsCode = '';
+    let zoneCallsCode = '';
+    activeZones.forEach((z, idx) => {
+      const fnName = `atZone_${idx}`;
+      zoneFuncsCode += `\nvoid ${fnName}(vec3 p, inout float bestD, inout Material bestM) {\n${z.glsl}\n}\n`;
+      zoneCallsCode += `  ${fnName}(p, bestD, bestM);\n`;
+    });
+
+    return `#version 300 es
 precision highp float;
 precision highp int;
 
@@ -1655,7 +1838,7 @@ uniform vec4 u_emission[MAX_PRIMS];
 uniform vec4 u_extraMat[MAX_PRIMS]; // x: iridescence, y: bevel, z: isEmissiveNEE, w: blend (>0 smooth union, <0 boolean carve)
 uniform int u_hasOrganic;
 uniform vec4 u_organicBound; // xyz: center, w: bounding radius
-uniform int u_renderTech; // 0: Analytic, 1: Volumetric SDF, 2: Voxels DDA, 3: Surfels/Splats, 4: 3D Printer Layers
+uniform int u_renderTech; // 0: Analytic, 1: Volumetric SDF, 2: Voxels DDA, 3: Surfels/Splats, 4: 3D Printer Layers, 5: Atelier Orquesta
 uniform highp sampler3D u_volTex; // 64^3 RGBA8: R=normSDF, G=matIdx/255, B=detail, A=occupied
 uniform vec3 u_volMin;
 uniform vec3 u_volInvSize;
@@ -1663,7 +1846,10 @@ uniform vec3 u_volCellSize;
 uniform float u_volDistRange;
 uniform float u_printCutY;
 uniform float u_printBeamPhase;
-uniform int u_printStyle; // 0: FDM Filament (warm molten + layer ridges), 1: SLA Resin (fine UV laser)
+uniform int u_printStyle; // 0: FDM Filament, 1: SLA Resin
+uniform sampler2D u_visionTex; // 256^2 Vision Painting Texture for Atelier Sky & 2.5D Relief
+uniform float u_visionMix;
+uniform vec4 u_atelierParams; // x: seedPhase, y: mistDensity, z: detailScale, w: floorOverride (>0.5 hides studio plane)
 
 uint g_seed;
 uint pcgHash(uint v) {
@@ -2282,6 +2468,210 @@ Material makeFloorMaterial(vec3 p) {
   return m;
 }
 
+// =========================================================================
+// LUMINA ATELIER BUILT-IN FINE-ART MATH & PROCEDURAL SCULPTURE LIBRARY
+// =========================================================================
+float atHash13(vec3 p3) {
+  p3 = fract(p3 * 0.1031);
+  p3 += dot(p3, p3.zyx + 31.32);
+  return fract((p3.x + p3.y) * p3.z);
+}
+float atNoise3(vec3 x) {
+  vec3 i = floor(x);
+  vec3 f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(atHash13(i + vec3(0.0, 0.0, 0.0)), atHash13(i + vec3(1.0, 0.0, 0.0)), f.x),
+        mix(atHash13(i + vec3(0.0, 1.0, 0.0)), atHash13(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+    mix(mix(atHash13(i + vec3(0.0, 0.0, 1.0)), atHash13(i + vec3(1.0, 0.0, 1.0)), f.x),
+        mix(atHash13(i + vec3(0.0, 1.0, 1.0)), atHash13(i + vec3(1.0, 1.0, 1.0)), f.x), f.y),
+    f.z
+  );
+}
+float atFbm(vec3 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < ${fastMode ? 2 : 3}; i++) {
+    v += a * atNoise3(p);
+    p = p * 2.03 + vec3(17.1, 31.7, 11.3);
+    a *= 0.5;
+  }
+  return v;
+}
+float atRidge(vec3 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < ${fastMode ? 2 : 3}; i++) {
+    float n = 1.0 - abs(atNoise3(p) * 2.0 - 1.0);
+    v += a * n * n;
+    p = p * 2.11 + vec3(9.4, 23.1, 15.7);
+    a *= 0.5;
+  }
+  return v;
+}
+mat2 atRot(float a) {
+  float c = cos(a); float s = sin(a);
+  return mat2(c, -s, s, c);
+}
+float atSmin(float a, float b, float k) {
+  float kk = max(k, 0.004);
+  float h = clamp(0.5 + 0.5 * (b - a) / kk, 0.0, 1.0);
+  return mix(b, a, h) - kk * h * (1.0 - h);
+}
+float atSmax(float a, float b, float k) {
+  return -atSmin(-a, -b, k);
+}
+vec3 atRepLim(vec3 p, float s, vec3 lim) {
+  return p - s * clamp(floor(p / s + 0.5), -lim, lim);
+}
+vec2 atPolarRep(vec2 p, float sectors) {
+  float a = atan(p.y, p.x);
+  float an = TWO_PI / max(sectors, 1.0);
+  a = mod(a + an * 0.5, an) - an * 0.5;
+  return vec2(cos(a), sin(a)) * length(p);
+}
+float atSdBox(vec3 p, vec3 b, float r) {
+  vec3 q = abs(p) - max(b - vec3(r), vec3(0.001));
+  return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
+}
+float atSdEllipsoid(vec3 p, vec3 r) {
+  vec3 rr = max(r, vec3(0.005));
+  float k0 = length(p / rr);
+  float k1 = length(p / (rr * rr));
+  return k0 * (k0 - 1.0) / max(k1, 1e-5);
+}
+float atSdCapsule(vec3 p, vec3 a, vec3 b, float r) {
+  vec3 pa = p - a; vec3 ba = b - a;
+  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
+  return length(pa - ba * h) - r;
+}
+float atSdTorus(vec3 p, float R, float r) {
+  return length(vec2(length(p.xz) - R, p.y)) - r;
+}
+float atSdCappedCyl(vec3 p, float r, float h) {
+  vec2 d = abs(vec2(length(p.xz), p.y)) - vec2(r, h);
+  return min(max(d.x, d.y), 0.0) + length(max(d, 0.0));
+}
+float atSdCone(vec3 p, float r, float h) {
+  vec2 q = vec2(max(r, 0.01), -2.0 * max(h, 0.01));
+  vec2 w = vec2(length(p.xz), p.y - h);
+  vec2 a = w - q * clamp(dot(w, q) / dot(q, q), 0.0, 1.0);
+  vec2 b = w - q * vec2(clamp(w.x / q.x, 0.0, 1.0), 1.0);
+  float k = sign(q.y);
+  float d = min(dot(a, a), dot(b, b));
+  float s = max(k * (w.x * q.y - w.y * q.x), k * (w.y - q.y));
+  return sqrt(d) * sign(s);
+}
+float atSdOcta(vec3 p, float s) {
+  p = abs(p);
+  return (p.x + p.y + p.z - s) * 0.57735027;
+}
+Material atMakeMat(vec3 alb, float met, float rgh, float tr, float ior, float coat, float irid, vec3 em) {
+  return Material(
+    clamp(alb, vec3(0.01), vec3(1.0)),
+    clamp(met, 0.0, 1.0),
+    clamp(rgh, 0.015, 1.0),
+    clamp(tr, 0.0, 1.0),
+    clamp(ior, 1.02, 2.5),
+    clamp(coat, 0.0, 1.0),
+    clamp(irid, 0.0, 1.0),
+    max(em, vec3(0.0))
+  );
+}
+void atAdd(inout float bestD, inout Material bestM, float d, Material m) {
+  if (d < bestD) { bestD = d; bestM = m; }
+}
+void atBlend(inout float bestD, inout Material bestM, float d, Material m, float k) {
+  float kk = max(k, 0.005);
+  float h = clamp(0.5 + 0.5 * (d - bestD) / kk, 0.0, 1.0);
+  bestD = mix(d, bestD, h) - kk * h * (1.0 - h);
+  float mw = 1.0 - h;
+  bestM.albedo = mix(bestM.albedo, m.albedo, mw);
+  bestM.metallic = mix(bestM.metallic, m.metallic, mw);
+  bestM.roughness = mix(bestM.roughness, m.roughness, mw);
+  bestM.transmission = mix(bestM.transmission, m.transmission, mw);
+  bestM.ior = mix(bestM.ior, m.ior, mw);
+  bestM.clearcoat = mix(bestM.clearcoat, m.clearcoat, mw);
+  bestM.iridescence = mix(bestM.iridescence, m.iridescence, mw);
+  bestM.emission = mix(bestM.emission, m.emission, mw);
+}
+void atCarve(inout float bestD, float d, float k) {
+  float kk = max(k, 0.005);
+  float h = clamp(0.5 - 0.5 * (bestD + d) / kk, 0.0, 1.0);
+  bestD = mix(bestD, -d, h) + kk * h * (1.0 - h);
+}
+vec3 atSampleVision(vec2 uv) {
+  vec3 c = textureLod(u_visionTex, clamp(uv, vec2(0.004), vec2(0.996)), 0.0).rgb;
+  return pow(max(c, vec3(0.0001)), vec3(2.2));
+}
+float atVisionRelief(vec2 xz, float span) {
+  vec2 uv = xz / max(span, 0.5) * 0.5 + 0.5;
+  vec3 vc = textureLod(u_visionTex, clamp(uv, vec2(0.01), vec2(0.99)), 0.0).rgb;
+  return dot(vc, vec3(0.299, 0.587, 0.114));
+}
+bool hitAtelierBox(vec3 ro, vec3 rd, vec3 bMin, vec3 bMax, float tMax, out float tEn, out float tEx) {
+  vec3 safeRd = vec3(
+    abs(rd.x) < 1e-7 ? (rd.x >= 0.0 ? 1e-7 : -1e-7) : rd.x,
+    abs(rd.y) < 1e-7 ? (rd.y >= 0.0 ? 1e-7 : -1e-7) : rd.y,
+    abs(rd.z) < 1e-7 ? (rd.z >= 0.0 ? 1e-7 : -1e-7) : rd.z
+  );
+  vec3 invD = 1.0 / safeRd;
+  vec3 t0 = (bMin - ro) * invD;
+  vec3 t1 = (bMax - ro) * invD;
+  vec3 tminV = min(t0, t1);
+  vec3 tmaxV = max(t0, t1);
+  tEn = max(max(tminV.x, tminV.y), tminV.z);
+  tEx = min(min(tmaxV.x, tmaxV.y), tmaxV.z);
+  return tEx >= max(tEn, 0.0) && tEn <= tMax;
+}
+
+${zoneFuncsCode}
+
+${hasAtelierZones ? `float evalAtelierSDF(vec3 p, out Material outMat) {
+  float bestD = 1e5;
+  Material bestM = atMakeMat(vec3(0.5), 0.0, 0.5, 0.0, 1.5, 0.0, 0.0, vec3(0.0));
+${zoneCallsCode}
+  outMat = bestM;
+  return bestD;
+}
+
+bool hitAtelierArtwork(vec3 ro, vec3 rd, float tMin, float tMax, out float tOut, out vec3 nOut, out Material mOut) {
+  float tEn, tEx;
+  if (!hitAtelierBox(ro, rd, vec3(-12.2, -0.35, -12.2), vec3(12.2, 4.35, 12.2), tMax, tEn, tEx)) return false;
+  float t = max(tMin, tEn);
+  float tLim = min(tMax, tEx);
+  if (t >= tLim) return false;
+  Material dm;
+  float d0 = evalAtelierSDF(ro + rd * t, dm);
+  float sgn = d0 < 0.0 ? -1.0 : 1.0;
+  for (int i = 0; i < ${fastMode ? 40 : 68}; i++) {
+    vec3 p = ro + rd * t;
+    float d = evalAtelierSDF(p, dm) * sgn;
+    float thr = 0.0014 * max(1.0, t * 0.25);
+    if (d < thr) {
+      tOut = t;
+      mOut = dm;
+      vec2 e = vec2(0.0018, -0.0018);
+      Material mTmp;
+      vec3 g = e.xyy * evalAtelierSDF(p + e.xyy, mTmp)
+             + e.yyx * evalAtelierSDF(p + e.yyx, mTmp)
+             + e.yxy * evalAtelierSDF(p + e.yxy, mTmp)
+             + e.xxx * evalAtelierSDF(p + e.xxx, mTmp);
+      float gl = length(g);
+      nOut = gl > 1e-6 ? (g / gl) : vec3(0.0, 1.0, 0.0);
+      return true;
+    }
+    t += max(d * 0.78, 0.0035);
+    if (t > tLim) break;
+  }
+  return false;
+}` : `bool hitAtelierArtwork(vec3 ro, vec3 rd, float tMin, float tMax, out float tOut, out vec3 nOut, out Material mOut) {
+  tOut = tMax;
+  nOut = vec3(0.0, 1.0, 0.0);
+  mOut = atMakeMat(vec3(0.5), 0.0, 0.5, 0.0, 1.5, 0.0, 0.0, vec3(0.0));
+  return false;
+}`}
+
 bool intersectScene(vec3 ro, vec3 rd, float tMin, float tMax, out HitInfo hit) {
   hit.t = tMax;
   hit.lightTag = 0;
@@ -2349,7 +2739,7 @@ bool intersectScene(vec3 ro, vec3 rd, float tMin, float tMax, out HitInfo hit) {
       }
     }
   } else {
-    if (abs(rd.y) > 1e-7) {
+    if ((u_renderTech != 5 || u_atelierParams.w < 0.5) && abs(rd.y) > 1e-7) {
       float tf = -ro.y / rd.y;
       if (tf > tMin && tf < hit.t && tf < 180.0) {
         vec3 p = ro + rd * tf;
@@ -2370,7 +2760,19 @@ bool intersectScene(vec3 ro, vec3 rd, float tMin, float tMax, out HitInfo hit) {
     }
   }
 
-  if (u_renderTech == 0) {
+  if (u_renderTech == 5) {
+    float tAt = hit.t;
+    vec3 nAt = vec3(0.0, 1.0, 0.0);
+    Material mAt;
+    if (hitAtelierArtwork(ro, rd, tMin, hit.t, tAt, nAt, mAt) && tAt < hit.t) {
+      hit.t = tAt;
+      hit.pos = ro + rd * tAt;
+      hit.normal = nAt;
+      hit.mat = mAt;
+      hit.lightTag = 0;
+      found = true;
+    }
+  } else if (u_renderTech == 0) {
   for (int i = 0; i < MAX_PRIMS; i++) {
     if (i >= u_primCount) break;
     vec4 ex = u_extraMat[i];
@@ -2605,6 +3007,27 @@ bool isOccludedFast(vec3 ro, vec3 rd, float maxDist) {
   float tLim = maxDist - 0.002;
   if (tLim <= 0.002) return false;
 
+${hasAtelierZones ? `  if (u_renderTech == 5) {
+    float tEnA, tExA;
+    if (!hitAtelierBox(ro, rd, vec3(-12.2, -0.35, -12.2), vec3(12.2, 4.35, 12.2), tLim, tEnA, tExA)) return false;
+    float tA = max(0.004, tEnA);
+    float limA = min(tLim, tExA);
+    Material dmA;
+    for (int i = 0; i < ${fastMode ? 16 : 28}; i++) {
+      if (tA > limA) break;
+      float dA = evalAtelierSDF(ro + rd * tA, dmA);
+      if (dA < 0.0025) {
+        if (dmA.transmission > 0.65 && rand() < dmA.transmission * 0.58) {
+          tA += 0.025;
+          continue;
+        }
+        return true;
+      }
+      tA += max(dA * 0.85, 0.012);
+    }
+    return false;
+  }` : ''}
+
   if (u_renderTech != 0) {
     float tV; vec3 nV; int mIdx; int hf;
     bool hv = (u_renderTech == 1 || u_renderTech == 4)
@@ -2677,36 +3100,46 @@ bool isOccludedFast(vec3 ro, vec3 rd, float maxDist) {
 }
 
 vec3 evalEnvironment(vec3 rd, bool includeSunDisc) {
-  if (u_sceneMode == 1) return vec3(0.02, 0.022, 0.028) * u_envIntensity;
-  if (u_sceneMode == 3) {
+  vec3 baseSky = vec3(0.0);
+  if (u_sceneMode == 1) {
+    baseSky = vec3(0.02, 0.022, 0.028) * u_envIntensity;
+  } else if (u_sceneMode == 3) {
     float t = clamp(rd.y * 0.5 + 0.5, 0.0, 1.0);
     vec3 sky = mix(vec3(0.025, 0.035, 0.075), vec3(0.004, 0.006, 0.018), pow(t, 0.65));
     float hBand = exp(-abs(rd.y) * 9.0);
     sky += vec3(0.03, 0.07, 0.14) * hBand * (0.5 + 0.5 * sin(rd.x * 3.0));
-    return sky * u_envIntensity;
-  }
-  if (u_sceneMode == 0) {
+    baseSky = sky * u_envIntensity;
+  } else if (u_sceneMode == 0) {
     float up = clamp(rd.y, 0.0, 1.0);
     vec3 base = mix(vec3(0.10, 0.11, 0.13), vec3(0.04, 0.05, 0.07), pow(up, 0.6));
     float rim = smoothstep(0.72, 0.96, dot(rd, normalize(vec3(-0.85, 0.35, -0.35))));
     base += vec3(0.45, 0.68, 1.0) * rim * 1.65;
     float warm = smoothstep(0.74, 0.96, dot(rd, normalize(vec3(0.85, 0.25, 0.35))));
     base += vec3(1.0, 0.72, 0.44) * warm * 1.25;
-    return base * u_envIntensity;
+    baseSky = base * u_envIntensity;
+  } else {
+    vec3 sunDir = normalize(u_sunDir);
+    float sunEl = clamp(sunDir.y, 0.02, 1.0);
+    float y = clamp(rd.y, 0.0, 1.0);
+    vec3 zenithCol  = mix(vec3(0.08, 0.16, 0.42), vec3(0.08, 0.28, 0.76), smoothstep(0.05, 0.5, sunEl));
+    vec3 horizonCol = mix(vec3(0.95, 0.42, 0.18), vec3(0.58, 0.74, 0.92), smoothstep(0.05, 0.45, sunEl));
+    vec3 sky = mix(horizonCol, zenithCol, pow(y, 0.45));
+    float cosSun = max(dot(rd, sunDir), 0.0);
+    vec3 sunTint = mix(vec3(1.0, 0.48, 0.18), vec3(1.0, 0.94, 0.85), smoothstep(0.05, 0.4, sunEl));
+    sky += sunTint * (pow(cosSun, 12.0) * 0.45 + pow(cosSun, 96.0) * 1.3);
+    if (includeSunDisc && cosSun > 0.9988) sky += sunTint * 38.0;
+    if (rd.y < 0.0) sky = mix(horizonCol * 0.30, vec3(0.05, 0.05, 0.06), clamp(-rd.y * 4.0, 0.0, 1.0));
+    baseSky = sky * u_envIntensity;
   }
 
-  vec3 sunDir = normalize(u_sunDir);
-  float sunEl = clamp(sunDir.y, 0.02, 1.0);
-  float y = clamp(rd.y, 0.0, 1.0);
-  vec3 zenithCol  = mix(vec3(0.08, 0.16, 0.42), vec3(0.08, 0.28, 0.76), smoothstep(0.05, 0.5, sunEl));
-  vec3 horizonCol = mix(vec3(0.95, 0.42, 0.18), vec3(0.58, 0.74, 0.92), smoothstep(0.05, 0.45, sunEl));
-  vec3 sky = mix(horizonCol, zenithCol, pow(y, 0.45));
-  float cosSun = max(dot(rd, sunDir), 0.0);
-  vec3 sunTint = mix(vec3(1.0, 0.48, 0.18), vec3(1.0, 0.94, 0.85), smoothstep(0.05, 0.4, sunEl));
-  sky += sunTint * (pow(cosSun, 12.0) * 0.45 + pow(cosSun, 96.0) * 1.3);
-  if (includeSunDisc && cosSun > 0.9988) sky += sunTint * 38.0;
-  if (rd.y < 0.0) sky = mix(horizonCol * 0.30, vec3(0.05, 0.05, 0.06), clamp(-rd.y * 4.0, 0.0, 1.0));
-  return sky * u_envIntensity;
+  if (u_renderTech == 5 && u_visionMix > 0.005) {
+    vec2 skyUv = vec2(fract(atan(rd.z, rd.x) / TWO_PI + 0.5), clamp(0.5 - rd.y * 0.55, 0.02, 0.98));
+    vec3 vCol = atSampleVision(skyUv) * max(u_envIntensity, 0.35) * 1.65;
+    float vLum = luminance(vCol);
+    if (includeSunDisc && vLum > 0.55) vCol *= 1.0 + smoothstep(0.55, 0.95, vLum) * 2.4;
+    baseSky = mix(baseSky, vCol, clamp(u_visionMix, 0.0, 0.92));
+  }
+  return baseSky;
 }
 
 vec3 fresnelSchlickVec(float cosTheta, vec3 F0) {
@@ -2898,6 +3331,15 @@ vec3 tracePath(vec3 ro, vec3 rd) {
       break;
     }
 
+    if (bounce == 0 && u_renderTech == 5 && u_atelierParams.y > 0.005) {
+      float mistFrac = 1.0 - exp(-max(0.0, hit.t - 1.2) * u_atelierParams.y * 0.085);
+      mistFrac = clamp(mistFrac, 0.0, 0.42);
+      vec2 mUv = vec2(fract(atan(rd.z, rd.x) / TWO_PI + 0.5), 0.56);
+      vec3 mistCol = mix(vec3(0.14, 0.19, 0.28), atSampleVision(mUv) * 1.15, clamp(u_visionMix, 0.0, 0.9)) * max(u_envIntensity, 0.35);
+      radiance += throughput * mistCol * mistFrac;
+      throughput *= (1.0 - mistFrac * 0.65);
+    }
+
     if (any(greaterThan(hit.mat.emission, vec3(0.0)))) {
       if (hit.lightTag == 0 || prevSpecular) radiance += throughput * hit.mat.emission;
       if (hit.lightTag == 1) break;
@@ -3040,6 +3482,8 @@ void main() {
     fragColor = vec4(mix(prev, sampleColor, weight), 1.0);
   }
 }`;
+  }
+  const PATHTRACE_FS = buildPathTraceFragmentShader(null);
 
   const BLOOM_EXTRACT_FS = `#version 300 es
 precision highp float;
@@ -3335,9 +3779,10 @@ void main() {
     sceneMode: 0,
     objects: [],
     sliceModel: null,
+    atelier: null,
     selectedIdx: 0,
     cam: { target: [0, 0.8, 0], yaw: 0.42, pitch: 0.25, dist: 5.5, fov: 38, aperture: 0.0, focusDist: 5.5 },
-    render: { maxBounces: 7, sppPerFrame: 2, resScale: 1.0, exposure: 1.15, bloomInt: 0.42, denoise: true, showGizmo: true, sunAz: 45, sunEl: 40, envInt: 1.05, floorMode: 0, floorRough: 0.18, tech: 0, lastBakeMs: 0, effectiveParts: 0, printCutY: 1e5, printStyle: 0, printBeamPhase: 0, sliceCount: 0 },
+    render: { maxBounces: 7, sppPerFrame: 2, resScale: 1.0, exposure: 1.15, bloomInt: 0.42, denoise: true, showGizmo: true, sunAz: 45, sunEl: 40, envInt: 1.05, floorMode: 0, floorRough: 0.18, tech: 0, lastBakeMs: 0, effectiveParts: 0, printCutY: 1e5, printStyle: 0, printBeamPhase: 0, sliceCount: 0, compileMs: 0 },
     frame: 0,
     totalSpp: 0,
     paused: false,
@@ -3372,6 +3817,7 @@ void main() {
       selectedIdx: state.selectedIdx,
       objects: JSON.parse(JSON.stringify(state.objects)),
       sliceModel: state.sliceModel ? JSON.parse(JSON.stringify(state.sliceModel)) : null,
+      atelier: state.atelier ? JSON.parse(JSON.stringify(state.atelier)) : null,
       cam: JSON.parse(JSON.stringify(state.cam)),
       render: JSON.parse(JSON.stringify(state.render))
     };
@@ -3388,12 +3834,21 @@ void main() {
     state.sceneKey = snap.sceneKey;
     state.objects = snap.objects;
     state.sliceModel = snap.sliceModel ? JSON.parse(JSON.stringify(snap.sliceModel)) : null;
+    state.atelier = snap.atelier ? JSON.parse(JSON.stringify(snap.atelier)) : null;
     state.cam = snap.cam;
     state.render = Object.assign({}, state.render, snap.render, { printCutY: 1e5 });
     state.selectedIdx = Math.min(snap.selectedIdx ?? 0, Math.max(0, state.objects.length - 1));
     document.getElementById('sceneSelect').value = state.sceneKey;
     const br = document.getElementById('btnReprint');
     if (br) br.classList.toggle('hidden', !state.sliceModel);
+    if (state.atelier) {
+      if (state.atelier.visionDataUrl) uploadVisionTextureFromDataUrl(state.atelier.visionDataUrl);
+      compileAtelierToGPU(state.atelier);
+      renderAtelierUI();
+    } else {
+      restoreBaseShaderProgram();
+      renderAtelierUI();
+    }
     state.dirtyScene = true;
     resetAccum();
     syncUI();
@@ -3425,7 +3880,7 @@ void main() {
   }
 
   // =========================================================================
-  // WEBGL 2 RUNTIME (Initialized cleanly on first frame after paint!)
+  // WEBGL 2 RUNTIME (Dynamic Shader Compilation + 3D Volume + Vision Texture)
   // =========================================================================
   const canvas = document.getElementById('glCanvas');
   const overlayCanvas = document.getElementById('overlayCanvas');
@@ -3433,12 +3888,14 @@ void main() {
   const viewportWrap = document.getElementById('viewportWrap');
 
   let gl = null;
+  let isSoftwareGL = false;
+  let basePtProg = null, basePtLoc = {};
   let ptProg = null, bloomExtProg = null, bloomBlurProg = null, dispProg = null, emptyVao = null;
   let ptLoc = {}, bloomExtLoc = {}, bloomBlurLoc = {}, dispLoc = {};
   let extFloat = null, extHalf = null;
   let fboInternal = 0, fboType = 0, isLDR = 1;
   let accumTex = [null, null], accumFbo = [null, null];
-  let volTex = null;
+  let volTex = null, visionTex = null;
   const volSDBuf = new Float32Array(VOL_RES * VOL_RES * VOL_RES);
   const volMatBuf = new Uint8Array(VOL_RES * VOL_RES * VOL_RES);
   const volRGBA = new Uint8Array(VOL_RES * VOL_RES * VOL_RES * 4);
@@ -3454,6 +3911,172 @@ void main() {
   const bufEmission = new Float32Array(MAX_PRIMS * 4);
   const bufExtraMat = new Float32Array(MAX_PRIMS * 4);
 
+  function bindPtUniformLocations(prog) {
+    return {
+      prevTex: gl.getUniformLocation(prog, 'u_prevTex'),
+      res: gl.getUniformLocation(prog, 'u_res'),
+      frame: gl.getUniformLocation(prog, 'u_frame'),
+      sppPerFrame: gl.getUniformLocation(prog, 'u_sppPerFrame'),
+      maxBounces: gl.getUniformLocation(prog, 'u_maxBounces'),
+      isLDR: gl.getUniformLocation(prog, 'u_isLDR'),
+      camPos: gl.getUniformLocation(prog, 'u_camPos'),
+      camRight: gl.getUniformLocation(prog, 'u_camRight'),
+      camUp: gl.getUniformLocation(prog, 'u_camUp'),
+      camFwd: gl.getUniformLocation(prog, 'u_camFwd'),
+      tanHalfFov: gl.getUniformLocation(prog, 'u_tanHalfFov'),
+      aperture: gl.getUniformLocation(prog, 'u_aperture'),
+      focusDist: gl.getUniformLocation(prog, 'u_focusDist'),
+      sceneMode: gl.getUniformLocation(prog, 'u_sceneMode'),
+      sunDir: gl.getUniformLocation(prog, 'u_sunDir'),
+      envIntensity: gl.getUniformLocation(prog, 'u_envIntensity'),
+      floorMode: gl.getUniformLocation(prog, 'u_floorMode'),
+      floorRough: gl.getUniformLocation(prog, 'u_floorRough'),
+      exposure: gl.getUniformLocation(prog, 'u_exposure'),
+      primCount: gl.getUniformLocation(prog, 'u_primCount'),
+      emissiveCount: gl.getUniformLocation(prog, 'u_emissiveCount'),
+      emissiveIdxA: gl.getUniformLocation(prog, 'u_emissiveIdxA'),
+      emissiveIdxB: gl.getUniformLocation(prog, 'u_emissiveIdxB'),
+      posType: gl.getUniformLocation(prog, 'u_posType'),
+      sizeBound: gl.getUniformLocation(prog, 'u_sizeBound'),
+      quat: gl.getUniformLocation(prog, 'u_quat'),
+      albedoMetal: gl.getUniformLocation(prog, 'u_albedoMetal'),
+      roughTransIorCoat: gl.getUniformLocation(prog, 'u_roughTransIorCoat'),
+      emission: gl.getUniformLocation(prog, 'u_emission'),
+      extraMat: gl.getUniformLocation(prog, 'u_extraMat'),
+      hasOrganic: gl.getUniformLocation(prog, 'u_hasOrganic'),
+      organicBound: gl.getUniformLocation(prog, 'u_organicBound'),
+      renderTech: gl.getUniformLocation(prog, 'u_renderTech'),
+      volTex: gl.getUniformLocation(prog, 'u_volTex'),
+      volMin: gl.getUniformLocation(prog, 'u_volMin'),
+      volInvSize: gl.getUniformLocation(prog, 'u_volInvSize'),
+      volCellSize: gl.getUniformLocation(prog, 'u_volCellSize'),
+      volDistRange: gl.getUniformLocation(prog, 'u_volDistRange'),
+      printCutY: gl.getUniformLocation(prog, 'u_printCutY'),
+      printBeamPhase: gl.getUniformLocation(prog, 'u_printBeamPhase'),
+      printStyle: gl.getUniformLocation(prog, 'u_printStyle'),
+      visionTex: gl.getUniformLocation(prog, 'u_visionTex'),
+      visionMix: gl.getUniformLocation(prog, 'u_visionMix'),
+      atelierParams: gl.getUniformLocation(prog, 'u_atelierParams')
+    };
+  }
+
+  function tryCompileProgramSilent(vsSrc, fsSrc) {
+    if (!gl) return { ok: false, prog: null, error: 'WebGL no listo' };
+    const vs = gl.createShader(gl.VERTEX_SHADER);
+    gl.shaderSource(vs, vsSrc);
+    gl.compileShader(vs);
+    if (!gl.getShaderParameter(vs, gl.COMPILE_STATUS)) {
+      const err = gl.getShaderInfoLog(vs) || 'VS error';
+      gl.deleteShader(vs);
+      return { ok: false, prog: null, error: err };
+    }
+    const fs = gl.createShader(gl.FRAGMENT_SHADER);
+    gl.shaderSource(fs, fsSrc);
+    gl.compileShader(fs);
+    if (!gl.getShaderParameter(fs, gl.COMPILE_STATUS)) {
+      const err = gl.getShaderInfoLog(fs) || 'FS error';
+      gl.deleteShader(vs); gl.deleteShader(fs);
+      return { ok: false, prog: null, error: err };
+    }
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      const err = gl.getProgramInfoLog(prog) || 'Link error';
+      gl.deleteProgram(prog);
+      return { ok: false, prog: null, error: err };
+    }
+    return { ok: true, prog, error: '' };
+  }
+
+  function sanitizeZoneGlsl(raw) {
+    let s = String(raw || '').trim();
+    s = s.replace(/```(?:glsl)?/gi, '').replace(/```/g, '');
+    s = s.replace(/^\s*#.*$/gm, '');
+    s = s.replace(/\bwhile\s*\(/gi, 'if (');
+    s = s.replace(/\bdiscard\s*;/gi, 'return;');
+    // Fix common GLSL ES int->float assignment typos like "float x = 0;" or "vec3 a = vec3(1);"
+    s = s.replace(/\b(float\s+[A-Za-z_]\w*\s*=\s*-?\d+)(?![.\d])/g, '$1.0');
+    return s;
+  }
+
+  function restoreBaseShaderProgram() {
+    if (!gl || !basePtProg) return;
+    if (ptProg && ptProg !== basePtProg) {
+      gl.deleteProgram(ptProg);
+    }
+    ptProg = basePtProg;
+    ptLoc = basePtLoc;
+  }
+
+  function uploadVisionTextureSource(srcCanvasOrImg) {
+    if (!gl || !visionTex || !srcCanvasOrImg) return;
+    gl.bindTexture(gl.TEXTURE_2D, visionTex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcCanvasOrImg);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+  }
+
+  function uploadVisionTextureFromDataUrl(dataUrl) {
+    if (!dataUrl || !gl || !visionTex) return;
+    const img = new Image();
+    img.onload = () => {
+      uploadVisionTextureSource(img);
+      if (state.atelier) resetAccum();
+    };
+    img.src = dataUrl;
+  }
+
+  function compileAtelierToGPU(atelierObj, fallbackPrevZones = null) {
+    if (!gl || gl.isContextLost() || !atelierObj) return { ok: false, error: 'WebGL context unavailable' };
+    const t0 = performance.now();
+    (atelierObj.zones || []).forEach(z => { if (z && z.glsl) z.glsl = sanitizeZoneGlsl(z.glsl); });
+
+    let fsSrc = buildPathTraceFragmentShader(atelierObj, isSoftwareGL);
+    let res = tryCompileProgramSilent(QUAD_VS, fsSrc);
+
+    if (!res.ok) {
+      if (gl.isContextLost()) return { ok: false, error: 'WebGL context lost' };
+      const origError = res.error;
+      // Per-zone surgical isolation so broken AI code in one zone never breaks the canvas
+      const zones = atelierObj.zones || [];
+      for (let i = 0; i < zones.length; i++) {
+        if (!zones[i] || zones[i].visible === false) continue;
+        const singleTest = tryCompileProgramSilent(QUAD_VS, buildPathTraceFragmentShader({ zones: [zones[i]] }, isSoftwareGL));
+        if (!singleTest.ok) {
+          if (gl.isContextLost()) return { ok: false, error: origError };
+          const prevZ = fallbackPrevZones?.find(pz => pz.id === zones[i].id);
+          if (prevZ && prevZ.glsl) {
+            zones[i].glsl = prevZ.glsl;
+          } else {
+            zones[i].visible = false;
+          }
+        } else if (singleTest.prog) {
+          gl.deleteProgram(singleTest.prog);
+        }
+      }
+      fsSrc = buildPathTraceFragmentShader(atelierObj, isSoftwareGL);
+      res = tryCompileProgramSilent(QUAD_VS, fsSrc);
+      if (!res.ok) {
+        return { ok: false, error: origError };
+      }
+      if (ptProg && ptProg !== basePtProg) gl.deleteProgram(ptProg);
+      ptProg = res.prog;
+      ptLoc = bindPtUniformLocations(ptProg);
+      state.render.compileMs = Math.max(1, Math.round(performance.now() - t0));
+      return { ok: false, repaired: true, error: origError };
+    }
+
+    if (ptProg && ptProg !== basePtProg) gl.deleteProgram(ptProg);
+    ptProg = res.prog;
+    ptLoc = bindPtUniformLocations(ptProg);
+    state.render.compileMs = Math.max(1, Math.round(performance.now() - t0));
+    return { ok: true, error: '' };
+  }
+
   function initWebGL() {
     gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
     if (!gl) {
@@ -3461,14 +4084,17 @@ void main() {
       document.getElementById('glErrorMsg').textContent = 'Tu navegador o entorno no soporta WebGL 2. Prueba abrirlo en Chrome, Edge, Firefox o Safari actualizado.';
       return false;
     }
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); });
 
-    // Detect software renderer (SwiftShader/llvmpipe) to keep startup ultra-responsive!
+    // Detect software renderer (SwiftShader/llvmpipe) to keep startup & raymarching ultra-responsive!
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
     if (dbg) {
       const ren = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '');
       if (/swiftshader|llvmpipe|software|softpipe/i.test(ren)) {
-        state.adaptiveScale = 0.45;
+        isSoftwareGL = true;
+        state.adaptiveScale = 0.24;
         state.render.sppPerFrame = 1;
+        state.render.maxBounces = Math.min(state.render.maxBounces, 2);
       }
     }
 
@@ -3499,7 +4125,8 @@ void main() {
       return p;
     }
 
-    ptProg = createProgram(QUAD_VS, PATHTRACE_FS);
+    basePtProg = createProgram(QUAD_VS, PATHTRACE_FS);
+    ptProg = basePtProg;
     bloomExtProg = createProgram(QUAD_VS, BLOOM_EXTRACT_FS);
     bloomBlurProg = createProgram(QUAD_VS, BLOOM_BLUR_FS);
     dispProg = createProgram(QUAD_VS, DISPLAY_FS);
@@ -3519,49 +4146,8 @@ void main() {
     }
     document.getElementById('hudPrec').textContent = precLabel;
 
-    ptLoc = {
-      prevTex: gl.getUniformLocation(ptProg, 'u_prevTex'),
-      res: gl.getUniformLocation(ptProg, 'u_res'),
-      frame: gl.getUniformLocation(ptProg, 'u_frame'),
-      sppPerFrame: gl.getUniformLocation(ptProg, 'u_sppPerFrame'),
-      maxBounces: gl.getUniformLocation(ptProg, 'u_maxBounces'),
-      isLDR: gl.getUniformLocation(ptProg, 'u_isLDR'),
-      camPos: gl.getUniformLocation(ptProg, 'u_camPos'),
-      camRight: gl.getUniformLocation(ptProg, 'u_camRight'),
-      camUp: gl.getUniformLocation(ptProg, 'u_camUp'),
-      camFwd: gl.getUniformLocation(ptProg, 'u_camFwd'),
-      tanHalfFov: gl.getUniformLocation(ptProg, 'u_tanHalfFov'),
-      aperture: gl.getUniformLocation(ptProg, 'u_aperture'),
-      focusDist: gl.getUniformLocation(ptProg, 'u_focusDist'),
-      sceneMode: gl.getUniformLocation(ptProg, 'u_sceneMode'),
-      sunDir: gl.getUniformLocation(ptProg, 'u_sunDir'),
-      envIntensity: gl.getUniformLocation(ptProg, 'u_envIntensity'),
-      floorMode: gl.getUniformLocation(ptProg, 'u_floorMode'),
-      floorRough: gl.getUniformLocation(ptProg, 'u_floorRough'),
-      exposure: gl.getUniformLocation(ptProg, 'u_exposure'),
-      primCount: gl.getUniformLocation(ptProg, 'u_primCount'),
-      emissiveCount: gl.getUniformLocation(ptProg, 'u_emissiveCount'),
-      emissiveIdxA: gl.getUniformLocation(ptProg, 'u_emissiveIdxA'),
-      emissiveIdxB: gl.getUniformLocation(ptProg, 'u_emissiveIdxB'),
-      posType: gl.getUniformLocation(ptProg, 'u_posType'),
-      sizeBound: gl.getUniformLocation(ptProg, 'u_sizeBound'),
-      quat: gl.getUniformLocation(ptProg, 'u_quat'),
-      albedoMetal: gl.getUniformLocation(ptProg, 'u_albedoMetal'),
-      roughTransIorCoat: gl.getUniformLocation(ptProg, 'u_roughTransIorCoat'),
-      emission: gl.getUniformLocation(ptProg, 'u_emission'),
-      extraMat: gl.getUniformLocation(ptProg, 'u_extraMat'),
-      hasOrganic: gl.getUniformLocation(ptProg, 'u_hasOrganic'),
-      organicBound: gl.getUniformLocation(ptProg, 'u_organicBound'),
-      renderTech: gl.getUniformLocation(ptProg, 'u_renderTech'),
-      volTex: gl.getUniformLocation(ptProg, 'u_volTex'),
-      volMin: gl.getUniformLocation(ptProg, 'u_volMin'),
-      volInvSize: gl.getUniformLocation(ptProg, 'u_volInvSize'),
-      volCellSize: gl.getUniformLocation(ptProg, 'u_volCellSize'),
-      volDistRange: gl.getUniformLocation(ptProg, 'u_volDistRange'),
-      printCutY: gl.getUniformLocation(ptProg, 'u_printCutY'),
-      printBeamPhase: gl.getUniformLocation(ptProg, 'u_printBeamPhase'),
-      printStyle: gl.getUniformLocation(ptProg, 'u_printStyle')
-    };
+    basePtLoc = bindPtUniformLocations(basePtProg);
+    ptLoc = basePtLoc;
     bloomExtLoc = {
       tex: gl.getUniformLocation(bloomExtProg, 'u_tex'),
       exposure: gl.getUniformLocation(bloomExtProg, 'u_exposure'),
@@ -3594,6 +4180,17 @@ void main() {
     for (let i = 0; i < initVol.length; i += 4) initVol[i] = 255;
     gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, VOL_RES, VOL_RES, VOL_RES, 0, gl.RGBA, gl.UNSIGNED_BYTE, initVol);
     gl.bindTexture(gl.TEXTURE_3D, null);
+
+    // Allocate 256x256 2D Concept Vision Texture (TEXTURE2) for Orquesta Mixta sky & relief
+    visionTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, visionTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 2, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([32,36,44,255, 44,48,58,255, 22,24,30,255, 30,32,38,255]));
+    gl.bindTexture(gl.TEXTURE_2D, null);
     return true;
   }
 
@@ -4359,9 +4956,12 @@ void main() {
   function updateTechTelemetryBadge() {
     const el = document.getElementById('hudTechInfo');
     if (!el) return;
-    const t = state.render.tech || 0;
+    const t = state.atelier ? 5 : (state.render.tech || 0);
     const label = TECH_LABELS[t] || TECH_LABELS[0];
-    if (state.sliceModel) {
+    if (state.atelier) {
+      const visZones = (state.atelier.zones || []).filter(z => z && z.visible !== false).length;
+      el.textContent = `${label} · ${visZones} zonas · v${(state.atelier.currentVer ?? 0) + 1} · ${state.render.compileMs || 1}ms`;
+    } else if (state.sliceModel) {
       const styleTag = t === 4 ? (state.render.printStyle === 0 ? 'FDM' : 'SLA') : '';
       el.textContent = `${label}${styleTag ? ' ' + styleTag : ''} · ${state.render.sliceCount} cortes → 64 capas · ${state.render.lastBakeMs}ms`;
     } else if (t === 0) {
@@ -4374,6 +4974,18 @@ void main() {
   function uploadSceneUniforms() {
     if (!gl) return;
     const emissiveIndices = [];
+
+    if (state.atelier) {
+      gl.useProgram(ptProg);
+      gl.uniform1i(ptLoc.primCount, 0);
+      gl.uniform1i(ptLoc.emissiveCount, 0);
+      gl.uniform4i(ptLoc.emissiveIdxA, -1, -1, -1, -1);
+      gl.uniform4i(ptLoc.emissiveIdxB, -1, -1, -1, -1);
+      gl.uniform1i(ptLoc.hasOrganic, 0);
+      updateTechTelemetryBadge();
+      state.dirtyScene = false;
+      return;
+    }
 
     if (state.sliceModel) {
       // Pure AI-Native Cross-Section Slice Model (ZERO primitives!)
@@ -4426,7 +5038,7 @@ void main() {
     state.render.effectiveParts = expanded.length;
     const tech = state.render.tech || 0;
 
-    if (tech === 0) {
+    if (tech === 0 || tech === 5) {
       const n = Math.min(expanded.length, MAX_PRIMS);
       for (let i = 0; i < n; i++) {
         const o = expanded[i];
@@ -4536,7 +5148,10 @@ void main() {
     gl.useProgram(ptProg);
     if (state.dirtyScene) uploadSceneUniforms();
 
-    const effectiveTech = (state.sliceModel && (state.render.tech || 0) === 0) ? 4 : (state.render.tech || 0);
+    let effectiveTech = state.render.tech || 0;
+    if (state.atelier) effectiveTech = 5;
+    else if (effectiveTech === 5) effectiveTech = 0; // primitive scene without Atelier fallback cleanly
+    else if (state.sliceModel && effectiveTech === 0) effectiveTech = 4;
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, accumFbo[writeIdx]);
     gl.viewport(0, 0, renderW, renderH);
@@ -4546,10 +5161,21 @@ void main() {
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_3D, volTex);
     gl.uniform1i(ptLoc.volTex, 1);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, visionTex);
+    gl.uniform1i(ptLoc.visionTex, 2);
     gl.uniform1i(ptLoc.renderTech, effectiveTech);
     gl.uniform1f(ptLoc.printCutY, state.render.printCutY ?? 1e5);
     gl.uniform1f(ptLoc.printBeamPhase, state.render.printBeamPhase || 0.0);
     gl.uniform1i(ptLoc.printStyle, state.render.printStyle || 0);
+    gl.uniform1f(ptLoc.visionMix, state.atelier ? (state.atelier.visionMix ?? 0.52) : 0.0);
+    gl.uniform4f(
+      ptLoc.atelierParams,
+      state.atelier ? (state.atelier.seedPhase ?? 0.0) : 0.0,
+      state.atelier ? (state.atelier.mistDensity ?? 0.14) : 0.0,
+      state.atelier ? (state.atelier.detailScale ?? 1.0) : 1.0,
+      (state.atelier && state.atelier.hideStudioFloor) ? 1.0 : 0.0
+    );
     gl.uniform2f(ptLoc.res, renderW, renderH);
     gl.uniform1i(ptLoc.frame, state.frame);
     gl.uniform1i(ptLoc.sppPerFrame, spp);
@@ -5414,7 +6040,9 @@ void main() {
   }
 
   function tick(now) {
-    requestAnimationFrame(tick);
+    // Software GL: schedule next frame with a breathing gap so input/compositor never starve.
+    if (isSoftwareGL) setTimeout(() => requestAnimationFrame(tick), 32);
+    else requestAnimationFrame(tick);
     const dt = Math.max(1, now - lastTime);
     lastTime = now;
     fpsSmooth = fpsSmooth * 0.88 + (1000 / dt) * 0.12;
@@ -5435,7 +6063,7 @@ void main() {
       resetAccum();
     }
 
-    if (state.totalSpp >= 4096 && !state.dirtyScene) {
+    if (state.totalSpp >= (isSoftwareGL ? 28 : 4096) && !state.dirtyScene) {
       elStatusDot.className = 'dot dot-gold';
       return;
     }
@@ -5930,14 +6558,24 @@ void main() {
     if (recordUndo) pushHistory();
     state.sceneKey = key;
     state.sceneMode = p.mode;
+    if (state.atelier) {
+      state.atelier = null;
+      restoreBaseShaderProgram();
+      if (typeof renderAtelierUI === 'function') renderAtelierUI();
+    }
     state.sliceModel = null;
     state.render.printCutY = 1e5;
+    if (state.render.tech === 5) state.render.tech = 0;
     const br = document.getElementById('btnReprint');
     if (br) br.classList.add('hidden');
     state.objects = p.objects.map(o => JSON.parse(JSON.stringify(o)));
     state.selectedIdx = 0;
     Object.assign(state.cam, { target: [...p.cam.target], yaw: p.cam.yaw, pitch: p.cam.pitch, dist: p.cam.dist, fov: p.cam.fov, aperture: 0.0, focusDist: p.cam.dist });
     Object.assign(state.render, p.env);
+    if (isSoftwareGL) {
+      state.render.sppPerFrame = 1;
+      state.render.maxBounces = Math.min(state.render.maxBounces, 3);
+    }
     state.dirtyScene = true;
     resetAccum(); syncUI();
   }
@@ -5945,6 +6583,12 @@ void main() {
   function addPrimitive(type) {
     if (state.objects.length >= MAX_SCENE_OBJS) { showToast(`Límite de ${MAX_SCENE_OBJS} piezas alcanzado`); return; }
     pushHistory();
+    if (state.atelier) {
+      state.atelier = null;
+      if (state.render.tech === 5) state.render.tech = 0;
+      restoreBaseShaderProgram();
+      if (typeof renderAtelierUI === 'function') renderAtelierUI();
+    }
     if (state.sliceModel) {
       state.sliceModel = null;
       state.render.printCutY = 1e5;
@@ -6033,16 +6677,48 @@ void main() {
   function syncUI() {
     syncChallengePill();
     syncHistoryButtons();
+    if (typeof syncAtelierButtons === 'function') syncAtelierButtons();
+    if (typeof updateTechTelemetryBadge === 'function') updateTechTelemetryBadge();
 
     const elTechTop = document.getElementById('techSelect');
-    if (elTechTop) elTechTop.value = String(state.render.tech || 0);
+    if (elTechTop) elTechTop.value = String(state.atelier ? 5 : (state.render.tech || 0));
 
-    document.getElementById('primCount').textContent = state.sliceModel
-      ? `${state.sliceModel.slices.length} cortes`
-      : state.objects.length;
+    const visZones = state.atelier ? (state.atelier.zones || []).filter(z => z.visible !== false).length : 0;
+    document.getElementById('primCount').textContent = state.atelier
+      ? `${visZones} zonas`
+      : (state.sliceModel ? `${state.sliceModel.slices.length} cortes` : state.objects.length);
     const listEl = document.getElementById('objectList');
     listEl.innerHTML = '';
-    if (state.sliceModel) {
+    if (state.atelier) {
+      const hdr = document.createElement('div');
+      hdr.className = 'obj-item active';
+      hdr.style.cursor = 'pointer';
+      hdr.innerHTML = `
+        <span class="row" style="min-width:0;gap:7px">
+          <span>🎨</span>
+          <span class="truncate" style="font-weight:700">${state.atelier.title || 'Atelier Libre'}</span>
+        </span>
+        <span style="color:var(--gold-hi);font-size:10px;flex-shrink:0">v${(state.atelier.currentVer ?? 0) + 1}${state.atelier.signed ? ' · ✒️' : ''}</span>
+      `;
+      hdr.onclick = () => {
+        const dp = document.getElementById('atelierDiaryPanel');
+        if (dp) { dp.classList.remove('hidden'); dp.classList.remove('diary-min'); }
+      };
+      listEl.appendChild(hdr);
+      (state.atelier.zones || []).forEach((z, zIdx) => {
+        const btn = document.createElement('button');
+        btn.className = 'obj-item';
+        btn.innerHTML = `
+          <span class="row" style="min-width:0;gap:7px">
+            <span>${z.locked ? '🔒' : (z.visible === false ? '🚫' : '✦')}</span>
+            <span class="truncate">${z.name || `Zona ${zIdx + 1}`}</span>
+          </span>
+          <span style="color:${z.locked ? 'var(--gold-hi)' : 'var(--muted)'};font-size:10px;flex-shrink:0">${z.locked ? 'Fija' : 'GLSL'}</span>
+        `;
+        btn.onclick = () => { if (typeof toggleZoneLock === 'function') toggleZoneLock(zIdx); };
+        listEl.appendChild(btn);
+      });
+    } else if (state.sliceModel) {
       const hdr = document.createElement('div');
       hdr.className = 'obj-item active';
       hdr.style.cursor = 'default';
@@ -6087,6 +6763,22 @@ void main() {
         listEl.appendChild(btn);
       });
     }
+
+    document.getElementById('cfgBloom').value = state.render.bloomInt; document.getElementById('valBloom').textContent = state.render.bloomInt.toFixed(2);
+    document.getElementById('cfgDenoise').checked = state.render.denoise;
+    document.getElementById('cfgGizmo').checked = state.render.showGizmo;
+    document.getElementById('cfgBounces').value = state.render.maxBounces; document.getElementById('valBounces').textContent = state.render.maxBounces;
+    document.getElementById('cfgSppFrame').value = state.render.sppPerFrame; document.getElementById('valSppFrame').textContent = state.render.sppPerFrame;
+    document.getElementById('cfgResScale').value = String(state.render.resScale);
+    document.getElementById('cfgExposure').value = state.render.exposure; document.getElementById('valExposure').textContent = state.render.exposure.toFixed(2);
+    document.getElementById('cfgFov').value = state.cam.fov; document.getElementById('valFov').textContent = `${state.cam.fov}°`;
+    document.getElementById('cfgAperture').value = state.cam.aperture; document.getElementById('valAperture').textContent = state.cam.aperture.toFixed(3);
+    document.getElementById('cfgFocus').value = state.cam.focusDist; document.getElementById('valFocus').textContent = state.cam.focusDist.toFixed(2);
+    document.getElementById('cfgSunAz').value = state.render.sunAz; document.getElementById('valSunAz').textContent = `${state.render.sunAz}°`;
+    document.getElementById('cfgSunEl').value = state.render.sunEl; document.getElementById('valSunEl').textContent = `${state.render.sunEl}°`;
+    document.getElementById('cfgEnvInt').value = state.render.envInt; document.getElementById('valEnvInt').textContent = state.render.envInt.toFixed(2);
+    document.getElementById('cfgFloorMode').value = String(state.render.floorMode);
+    document.getElementById('cfgFloorRough').value = state.render.floorRough; document.getElementById('valFloorRough').textContent = state.render.floorRough.toFixed(2);
 
     const obj = state.objects[state.selectedIdx];
     const editorEl = document.getElementById('objEditor');
@@ -6197,6 +6889,31 @@ void main() {
   document.getElementById('sceneSelect').addEventListener('change', (e) => { loadPreset(e.target.value, true); SFX.sparkle(); });
   document.getElementById('techSelect')?.addEventListener('change', (e) => {
     const t = parseInt(e.target.value, 10) || 0;
+    if (t === 5) {
+      aiState.buildMode = 'atelier';
+      if (typeof syncAtelierButtons === 'function') syncAtelierButtons();
+      if (!state.atelier) {
+        const starterPrompt = 'Una catedral gótica sumergida de obsidiana erosionada y coral bioluminiscente donde un monolito de mercurio levita hacia un eclipse dorado';
+        const elP = document.getElementById('aiPrompt');
+        if (elP) elP.value = starterPrompt;
+        runPromptSculpt(starterPrompt, 'replace');
+        return;
+      }
+      state.render.tech = 5;
+      compileAtelierToGPU(state.atelier);
+      state.dirtyScene = true;
+      resetAccum();
+      if (gl) { uploadSceneUniforms(); stepPathTrace(1, Math.min(4, state.render.maxBounces)); renderDisplay(); }
+      SFX.select();
+      showToast(`🎨 Atelier Orquesta (${(state.atelier.zones || []).length} zonas GLSL · ${state.render.compileMs} ms)`);
+      return;
+    }
+    if (state.atelier) {
+      state.atelier = null;
+      restoreBaseShaderProgram();
+      if (state.objects.length === 0 && !state.sliceModel) loadPreset(state.sceneKey || 'studio', false);
+      if (typeof renderAtelierUI === 'function') renderAtelierUI();
+    }
     state.render.tech = t;
     state.dirtyScene = true;
     resetAccum();
@@ -6205,6 +6922,7 @@ void main() {
       stepPathTrace(1, Math.min(4, state.render.maxBounces));
       renderDisplay();
     }
+    syncUI();
     SFX.select();
     const isSl = Boolean(state.sliceModel);
     const tNames = [
@@ -6214,7 +6932,8 @@ void main() {
       `🫧 Volumen SDF 64³ horneado en ${state.render.lastBakeMs} ms (${isSl ? state.render.sliceCount + ' cortes' : state.render.effectiveParts + ' pzs'})`,
       `🧱 Vóxeles DDA 64³ horneados en ${state.render.lastBakeMs} ms (${isSl ? state.render.sliceCount + ' cortes' : state.render.effectiveParts + ' pzs'} · O(1))`,
       `✨ Surfels / Splats 64³ orientados (${state.render.lastBakeMs} ms)`,
-      `🖨️ Impresora 3D (${state.render.printStyle === 0 ? 'Filamento FDM' : 'Resina SLA'} · ${state.render.lastBakeMs} ms)`
+      `🖨️ Impresora 3D (${state.render.printStyle === 0 ? 'Filamento FDM' : 'Resina SLA'} · ${state.render.lastBakeMs} ms)`,
+      `🎨 Atelier Orquesta (${state.atelier ? (state.atelier.zones || []).length + ' zonas GLSL · ' + state.render.compileMs + ' ms' : 'Escultura Matemática Libre'})`
     ];
     showToast(tNames[t] || tNames[4]);
   });
@@ -6593,7 +7312,7 @@ void main() {
   const aiState = {
     apiKey: safeStorageGet(STORAGE_KEY_API, ''),
     model: safeStorageGet(STORAGE_KEY_MODEL, 'gemini-2.5-flash'),
-    buildMode: 'slices', // 'slices' (default: AI-native horizontal cross-sections, zero primitives!) | 'primitives'
+    buildMode: 'atelier', // 'atelier' (default: Orquesta Mixta GLSL + Visión + Diario) | 'slices' | 'primitives'
     persona: 'director',
     visionPolish: true,
     busy: false,
@@ -6679,8 +7398,9 @@ void main() {
 
   // Capture current live WebGL viewport as compact JPEG (for Gemini Vision & Grimorio thumbnails)
   function captureViewportJpeg(maxSide = 512, quality = 0.80) {
-    if (!gl || !accumTex[readIdx]) return null;
+    if (!gl || gl.isContextLost() || !accumTex[readIdx]) return null;
     renderDisplay();
+    gl.flush();
     const scale = Math.min(1, maxSide / Math.max(canvas.width, canvas.height));
     const w = Math.max(64, Math.round(canvas.width * scale));
     const h = Math.max(64, Math.round(canvas.height * scale));
@@ -6694,8 +7414,23 @@ void main() {
 
   function rememberCurrentScene(customTitle = '') {
     const thumb = captureViewportJpeg(260, 0.72);
-    const title = (customTitle || aiState.lastPrompt || `Diorama ${state.sceneKey}`).trim().slice(0, 44);
-    const tags = [state.sceneKey, ...state.objects.slice(0, 4).map(o => o.name)];
+    const title = (customTitle || state.atelier?.title || state.sliceModel?.title || aiState.lastPrompt || `Diorama ${state.sceneKey}`).trim().slice(0, 44);
+    const tags = [
+      state.sceneKey,
+      ...state.objects.slice(0, 4).map(o => o.name),
+      ...(state.atelier ? (state.atelier.zones || []).map(z => z.name) : [])
+    ];
+    let savedAtelier = null;
+    if (state.atelier) {
+      savedAtelier = JSON.parse(JSON.stringify(state.atelier));
+      if (Array.isArray(savedAtelier.diary)) {
+        savedAtelier.diary = savedAtelier.diary.map(d => ({ ...d, thumbDataUrl: '' }));
+      }
+      if (Array.isArray(savedAtelier.versions) && savedAtelier.versions.length > 4) {
+        savedAtelier.versions = savedAtelier.versions.slice(-4);
+        savedAtelier.currentVer = Math.max(0, savedAtelier.versions.length - 1);
+      }
+    }
     const entry = {
       id: Date.now(),
       title,
@@ -6705,7 +7440,9 @@ void main() {
       sceneKey: state.sceneKey,
       cam: JSON.parse(JSON.stringify(state.cam)),
       render: JSON.parse(JSON.stringify(state.render)),
-      objects: JSON.parse(JSON.stringify(state.objects))
+      objects: JSON.parse(JSON.stringify(state.objects)),
+      sliceModel: state.sliceModel ? JSON.parse(JSON.stringify(state.sliceModel)) : null,
+      atelier: savedAtelier
     };
     aiState.memories.unshift(entry);
     if (aiState.memories.length > 20) aiState.memories.pop();
@@ -6935,6 +7672,12 @@ REGLAS DE ORO:
   function applyGeneratedScene(data, sourceLabel, recordUndo = true) {
     if (!data || typeof data !== 'object') throw new Error('Respuesta IA vacía.');
     if (recordUndo) pushHistory();
+    if (state.atelier) {
+      state.atelier = null;
+      if (state.render.tech === 5) state.render.tech = 0;
+      restoreBaseShaderProgram();
+      if (typeof renderAtelierUI === 'function') renderAtelierUI();
+    }
     state.sliceModel = null;
     state.render.printCutY = 1e5;
     const br = document.getElementById('btnReprint');
@@ -7056,6 +7799,12 @@ REGLAS DE ORO:
   async function applyGeneratedSceneAnimated(data, sourceLabel, recordUndo = true, pctStart = 45, pctEnd = 92) {
     if (!data || typeof data !== 'object') throw new Error('Respuesta IA vacía.');
     if (recordUndo) pushHistory();
+    if (state.atelier) {
+      state.atelier = null;
+      if (state.render.tech === 5) state.render.tech = 0;
+      restoreBaseShaderProgram();
+      if (typeof renderAtelierUI === 'function') renderAtelierUI();
+    }
     state.sliceModel = null;
     state.render.printCutY = 1e5;
     const br = document.getElementById('btnReprint');
@@ -7972,6 +8721,12 @@ REGLA CRÍTICA: Devuelve SIEMPRE un JSON válido con al menos 10 "slices", al me
     if (!clean) throw new Error('Plano de secciones inválido.');
     if (recordUndo) pushHistory();
 
+    if (state.atelier) {
+      state.atelier = null;
+      if (state.render.tech === 5) state.render.tech = 4;
+      restoreBaseShaderProgram();
+      if (typeof renderAtelierUI === 'function') renderAtelierUI();
+    }
     state.sliceModel = clean;
     state.objects = []; // Pure slice print: ZERO primitives!
     state.selectedIdx = 0;
@@ -8070,6 +8825,1818 @@ REGLA CRÍTICA: Devuelve SIEMPRE un JSON válido con al menos 10 "slices", al me
     showAiStatus(`${sourceLabel}: ${msg}`, 'ok');
     showToast(`🖨️ ${clean.title} impreso (${clean.slices.length} cortes → 64 capas)`);
     return clean.slices.length;
+  }
+
+  // =========================================================================
+  // LUMINA ATELIER ORQUESTA MIXTA + DIARIO EN VIVO (Limitless Dynamic GLSL Art)
+  // =========================================================================
+  let atelierInterruptRequested = false;
+
+  const GEMINI_ATELIER_GENESIS_SCHEMA = {
+    type: 'OBJECT',
+    required: ['title', 'critiqueNote', 'visionRecipe', 'sceneMode', 'camera', 'environment', 'zones'],
+    properties: {
+      title: { type: 'STRING' },
+      critiqueNote: { type: 'STRING' },
+      sceneMode: { type: 'INTEGER' },
+      hideStudioFloor: { type: 'BOOLEAN' },
+      visionMix: { type: 'NUMBER' },
+      mistDensity: { type: 'NUMBER' },
+      visionRecipe: {
+        type: 'OBJECT',
+        properties: {
+          theme: { type: 'STRING' },
+          bgTop: { type: 'STRING' },
+          bgBot: { type: 'STRING' },
+          glow: { type: 'STRING' },
+          accent1: { type: 'STRING' },
+          accent2: { type: 'STRING' },
+          mood: { type: 'STRING' }
+        }
+      },
+      visionSvg: { type: 'STRING' },
+      environment: {
+        type: 'OBJECT',
+        properties: {
+          sunAz: { type: 'NUMBER' }, sunEl: { type: 'NUMBER' }, envInt: { type: 'NUMBER' },
+          floorMode: { type: 'INTEGER' }, floorRough: { type: 'NUMBER' },
+          exposure: { type: 'NUMBER' }, bloomInt: { type: 'NUMBER' }
+        }
+      },
+      camera: {
+        type: 'OBJECT',
+        properties: {
+          target: { type: 'ARRAY', items: { type: 'NUMBER' } },
+          yaw: { type: 'NUMBER' }, pitch: { type: 'NUMBER' },
+          dist: { type: 'NUMBER' }, fov: { type: 'NUMBER' },
+          aperture: { type: 'NUMBER' }, focusDist: { type: 'NUMBER' }
+        }
+      },
+      zones: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          required: ['id', 'name', 'glsl'],
+          properties: {
+            id: { type: 'STRING' },
+            name: { type: 'STRING' },
+            glsl: { type: 'STRING' }
+          }
+        }
+      },
+      directions: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: { label: { type: 'STRING' }, prompt: { type: 'STRING' } }
+        }
+      }
+    }
+  };
+
+  const GEMINI_ATELIER_CRITIQUE_SCHEMA = {
+    type: 'OBJECT',
+    required: ['critiqueNote', 'changesSummary', 'directions'],
+    properties: {
+      critiqueNote: { type: 'STRING' },
+      changesSummary: { type: 'STRING' },
+      visionMix: { type: 'NUMBER' },
+      mistDensity: { type: 'NUMBER' },
+      environment: {
+        type: 'OBJECT',
+        properties: {
+          sunAz: { type: 'NUMBER' }, sunEl: { type: 'NUMBER' }, envInt: { type: 'NUMBER' },
+          floorMode: { type: 'INTEGER' }, floorRough: { type: 'NUMBER' },
+          exposure: { type: 'NUMBER' }, bloomInt: { type: 'NUMBER' }
+        }
+      },
+      camera: {
+        type: 'OBJECT',
+        properties: {
+          target: { type: 'ARRAY', items: { type: 'NUMBER' } },
+          yaw: { type: 'NUMBER' }, pitch: { type: 'NUMBER' },
+          dist: { type: 'NUMBER' }, fov: { type: 'NUMBER' },
+          aperture: { type: 'NUMBER' }, focusDist: { type: 'NUMBER' }
+        }
+      },
+      zones: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          required: ['id', 'name', 'glsl'],
+          properties: {
+            id: { type: 'STRING' },
+            name: { type: 'STRING' },
+            glsl: { type: 'STRING' }
+          }
+        }
+      },
+      directions: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: { label: { type: 'STRING' }, prompt: { type: 'STRING' } }
+        }
+      }
+    }
+  };
+
+  function buildAtelierSystemInstruction() {
+    const persona = DIRECTOR_PERSONAS[aiState.persona] || DIRECTOR_PERSONAS.director;
+    return `${persona.prompt}
+Eres el Escultor Jefe de LUMINA ATELIER ORQUESTA MIXTA: un artista sin límites de primitivas que compone obras 3D escribiendo funciones matemáticas SDF y materiales PBR en GLSL ES 3.00 puro, apoyadas en una Visión Pictórica 2D que ilumina e inspira el cielo y relieves.
+
+FORMATO DE ZONAS GLSL:
+Cada objeto del array "zones" contiene:
+- id: identificador corto (ej. "arquitectura", "organico", "nucleo", "suelo")
+- name: nombre evocador visible para el usuario
+- glsl: SOLO el cuerpo interno de:
+  void atZone_k(vec3 p, inout float bestD, inout Material bestM) { /* TU CÓDIGO */ }
+
+BIBLIOTECA INTEGRADA DISPONIBLE EN TU GLSL:
+- Noise & Fractales: atFbm(vec3 p), atRidge(vec3 p), atNoise3(vec3 p)
+- Dominio & Repetición: atRot(float rad) -> mat2, atRepLim(vec3 p, float step, vec3 halfCount), atPolarRep(vec2 xz, float n)
+- Primitivas SDF exactas: atSdBox(p, b, r), atSdEllipsoid(p, r), atSdCapsule(p, a, b, r), atSdTorus(p, R, r), atSdCappedCyl(p, r, h), atSdCone(p, r, h), atSdOcta(p, s)
+- Booleans & Mix: atSmin(a, b, k), atSmax(a, b, k)
+- Visión Pictórica 2D (TEXTURE2): atSampleVision(vec2 uv) -> vec3 HDR color, atVisionRelief(vec2 xz, float span) -> float 0..1
+- Constructor PBR: atMakeMat(vec3 albedo, float metallic, float roughness, float transmission, float ior, float clearcoat, float iridescence, vec3 emissionHDR)
+- Registro en escena: atAdd(bestD, bestM, d, m), atBlend(bestD, bestM, d, m, k), atCarve(bestD, holeD, k)
+
+REGLAS ESTRICTAS GLSL ES 3.00 (SI FALLAN NO COMPILA):
+1. TODO literal flotante DEBE llevar punto decimal (ej. 1.0, 0.0, 2.5, NUNCA vec3(1) sino vec3(1.0), NUNCA pow(x, 2) sino x*x o pow(max(x, 0.001), 2.0)).
+2. Usa variables locales vec3 q = p; para transformar coordenadas; NUNCA uses while ni #directives ni nombres reservados.
+3. Si hideStudioFloor es true, incluye una zona de suelo o espejo acotada radialmente: float d = max(p.y - h, length(p.xz) - 11.5); para que la escultura repose sobre el suelo dentro de y >= 0.
+4. Genera entre 3 y 5 zonas bien separadas conceptualmente para que el usuario pueda bloquear partes individuales (🔒) y co-crear contigo sin límites.`;
+  }
+
+  function paintConceptVisionCanvas(recipe = {}, visionSvg = '') {
+    const W = 256, H = 256;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+
+    const bgTop = recipe.bgTop || '#090d1b';
+    const bgBot = recipe.bgBot || '#1b2642';
+    const glow = recipe.glow || '#ffcf6e';
+    const accent1 = recipe.accent1 || '#22d3ee';
+    const accent2 = recipe.accent2 || '#f43f5e';
+    const theme = String(recipe.theme || '').toLowerCase();
+
+    // Sky & chiaroscuro gradient
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0.0, bgTop);
+    grad.addColorStop(0.56, bgBot);
+    grad.addColorStop(1.0, '#07090f');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Painterly celestial eclipse / aurora / sun halo
+    const cx = W * (theme.includes('surreal') ? 0.62 : 0.5);
+    const cy = H * (theme.includes('ciudad') ? 0.42 : 0.34);
+    const rGlow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 118);
+    rGlow.addColorStop(0.0, '#ffffff');
+    rGlow.addColorStop(0.18, glow);
+    rGlow.addColorStop(0.48, accent1 + '55');
+    rGlow.addColorStop(1.0, 'transparent');
+    ctx.fillStyle = rGlow;
+    ctx.fillRect(0, 0, W, H);
+
+    if (theme.includes('catedral') || theme.includes('coloso')) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+      ctx.fillStyle = '#070910';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = glow;
+      ctx.stroke();
+    }
+
+    // Painterly volumetric rays & impasto strokes
+    ctx.save();
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + 0.25;
+      ctx.strokeStyle = i % 2 === 0 ? `${glow}22` : `${accent1}1c`;
+      ctx.lineWidth = 6 + (i % 4) * 5;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(a) * 190, cy + Math.sin(a) * 190);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Horizon silhouettes & reflected brushstrokes
+    const horizonY = H * 0.62;
+    for (let i = 0; i < 28; i++) {
+      const x = (i / 28) * W;
+      const hBar = 14 + Math.sin(i * 1.9 + 0.7) * 26 + (i % 3) * 12;
+      ctx.fillStyle = i % 3 === 0 ? `${accent1}44` : (i % 3 === 1 ? `${accent2}33` : '#090d16aa');
+      ctx.fillRect(x, horizonY - hBar, 10, hBar + 4);
+    }
+
+    // Water / floor shimmer bands
+    for (let row = 0; row < 24; row++) {
+      const yy = horizonY + row * 4;
+      const wSpan = 34 + Math.sin(row * 1.4) * 24 + row * 2.2;
+      ctx.fillStyle = row % 2 === 0 ? `${glow}38` : `${accent1}24`;
+      ctx.fillRect(cx - wSpan * 0.5, yy, wSpan, 2);
+    }
+
+    // Subtle mood blend if user attached a Reference Image
+    if (aiState.refImage && aiState.refImage.palette?.length) {
+      const [c1, c2] = aiState.refImage.palette;
+      const toCss = (c) => `rgba(${Math.round(c[0]*255)},${Math.round(c[1]*255)},${Math.round(c[2]*255)},0.22)`;
+      const mg = ctx.createLinearGradient(0, 0, W, H);
+      mg.addColorStop(0, toCss(c1));
+      mg.addColorStop(1, toCss(c2 || c1));
+      ctx.fillStyle = mg;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Upload synchronously BEFORE any async SVG draw so frame 1 always has valid TEXTURE2!
+    uploadVisionTextureSource(cv);
+    const dataUrl = cv.toDataURL('image/jpeg', 0.86);
+
+    if (visionSvg && typeof visionSvg === 'string' && visionSvg.includes('<svg')) {
+      try {
+        const cleanSvg = visionSvg.replace(/<script[\s\S]*?<\/script>/gi, '');
+        const blob = new Blob([cleanSvg], { type: 'image/svg+xml' });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          ctx.globalAlpha = 0.52;
+          ctx.drawImage(img, 0, 0, W, H);
+          ctx.globalAlpha = 1.0;
+          uploadVisionTextureSource(cv);
+          URL.revokeObjectURL(url);
+          if (state.atelier) {
+            state.atelier.visionDataUrl = cv.toDataURL('image/jpeg', 0.86);
+            resetAccum();
+            renderAtelierUI();
+          }
+        };
+        img.onerror = () => URL.revokeObjectURL(url);
+        img.src = url;
+      } catch {}
+    }
+
+    return {
+      dataUrl,
+      paletteHex: [bgTop, bgBot, glow, accent1, accent2]
+    };
+  }
+
+  function buildLocalAtelierBlueprint(prompt) {
+    const p = (prompt || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const has = (...words) => words.some(w => p.includes(w));
+
+    // 1. CATEDRAL ABISMAL
+    if (has('catedral', 'abismal', 'sumergida', 'gotica', 'coral', 'obsidian')) {
+      return {
+        title: 'Catedral Abismal de Obsidiana y Coral',
+        sceneMode: 3,
+        hideStudioFloor: true,
+        visionMix: 0.62,
+        mistDensity: 0.22,
+        seedPhase: 0.0,
+        detailScale: 1.0,
+        visionRecipe: {
+          theme: 'catedral_abismal',
+          bgTop: '#040a18', bgBot: '#0f2847', glow: '#ffd166', accent1: '#22d3ee', accent2: '#ff5c8a',
+          mood: 'Claroscuro abismal submarino con eclipse áureo'
+        },
+        environment: { sunAz: 44, sunEl: 24, envInt: 0.92, floorMode: 0, floorRough: 0.06, exposure: 1.20, bloomInt: 0.78 },
+        camera: { target: [0.0, 1.55, 0.0], yaw: 0.42, pitch: 0.16, dist: 6.4, fov: 42, aperture: 0.025, focusDist: 6.2 },
+        zones: [
+          {
+            id: 'catedral', name: 'Nave Gótica Erosionada', locked: false, visible: true,
+            glsl: `
+              vec3 q = p - vec3(0.0, 1.45, 0.0);
+              vec3 qr = atRepLim(q, 1.65, vec3(0.0, 0.0, 2.0));
+              float er = (atFbm(p * 2.2) - 0.5) * 0.085;
+              float pilL = atSdCapsule(qr, vec3(-1.35, -1.45, 0.0), vec3(-1.05, 1.15, 0.0), 0.16) + er;
+              float pilR = atSdCapsule(qr, vec3(1.35, -1.45, 0.0), vec3(1.05, 1.15, 0.0), 0.16) + er;
+              float arch = max(abs(length(vec2(qr.x, (qr.y - 0.65) * 0.72)) - 1.08) - 0.14, abs(qr.z) - 0.17) + er;
+              float altar = atSdCappedCyl(p - vec3(0.0, 0.18, 0.0), 1.45, 0.18) + er * 0.45;
+              float roseRing = atSdTorus((p - vec3(0.0, 2.35, -3.2)).xzy, 0.85, 0.10);
+              float d = min(min(pilL, pilR), min(arch, min(altar, roseRing)));
+              Material obs = atMakeMat(vec3(0.08, 0.10, 0.14), 0.32, 0.24, 0.0, 1.52, 0.88, 0.16, vec3(0.0));
+              atAdd(bestD, bestM, d, obs);
+            `
+          },
+          {
+            id: 'coral', name: 'Arrecife Bioluminiscente', locked: false, visible: true,
+            glsl: `
+              vec3 q = p - vec3(0.0, 0.25, 0.0);
+              vec2 pr = atPolarRep(q.xz, 7.0);
+              vec3 cr = vec3(pr.x - 1.55, q.y, pr.y);
+              cr.xz *= atRot(q.y * 1.4 + u_atelierParams.x);
+              float branch = atSdCapsule(cr, vec3(0.0, -0.25, 0.0), vec3(0.28, 0.95, 0.12), 0.075 - clamp(cr.y, 0.0, 0.9) * 0.035);
+              branch += (atRidge(p * 3.8) - 0.45) * 0.035;
+              float polyp = length(cr - vec3(0.30, 0.98, 0.13)) - 0.095;
+              Material mCoral = atMakeMat(vec3(0.92, 0.24, 0.46), 0.05, 0.34, 0.15, 1.42, 0.5, 0.42, vec3(0.10, 0.72, 0.92) * 1.2);
+              Material mBio = atMakeMat(vec3(0.22, 0.96, 0.98), 0.0, 0.15, 0.0, 1.4, 0.0, 0.0, vec3(0.18, 0.94, 1.0) * 11.5);
+              atBlend(bestD, bestM, branch, mCoral, 0.06);
+              atAdd(bestD, bestM, polyp, mBio);
+            `
+          },
+          {
+            id: 'monolito', name: 'Monolito Mercurio & Eclipse', locked: false, visible: true,
+            glsl: `
+              vec3 q = p - vec3(0.0, 1.82, 0.0);
+              q.xz *= atRot(q.y * 0.85 + 0.3 + u_atelierParams.x);
+              float mono = atSdOcta(q * vec3(1.45, 0.62, 1.45), 0.72);
+              mono += sin(q.y * 7.0 + u_atelierParams.x) * 0.025;
+              float eclipse = atSdTorus((p - vec3(0.0, 2.35, -0.65)).xzy, 0.96, 0.048);
+              Material mMerc = atMakeMat(vec3(0.95, 0.97, 1.0), 1.0, 0.03, 0.0, 1.5, 0.8, 0.55, vec3(0.0));
+              Material mGold = atMakeMat(vec3(1.0, 0.80, 0.36), 1.0, 0.08, 0.0, 1.5, 0.4, 0.0, vec3(1.0, 0.74, 0.26) * 9.5);
+              atAdd(bestD, bestM, mono, mMerc);
+              atAdd(bestD, bestM, eclipse, mGold);
+            `
+          },
+          {
+            id: 'espejo', name: 'Espejo Abismal Ondulante', locked: false, visible: true,
+            glsl: `
+              float rip = sin(length(p.xz) * 5.2 - u_atelierParams.x) * 0.012 + (atNoise3(vec3(p.xz * 2.4, 1.0)) - 0.5) * 0.014;
+              float water = max(p.y - rip, length(p.xz) - 12.0);
+              vec3 tint = mix(vec3(0.04, 0.12, 0.20), atSampleVision(p.xz * 0.06 + 0.5) * 0.45, 0.40);
+              Material mWater = atMakeMat(tint, 0.28, 0.035, 0.0, 1.33, 1.0, 0.22, vec3(0.0));
+              atAdd(bestD, bestM, water, mWater);
+            `
+          }
+        ],
+        critiqueNote: 'Escultura matemática sin límites compilada: nave de obsidiana erosionada por FBM, coral polar bioluminiscente y eclipse áureo reflejado sobre espejo abismal.',
+        directions: [
+          { label: '✨ Halo Coral Carmesí + DoF', prompt: 'haz los corales más luminosos en magenta neón y añade desenfoque cinematográfico' },
+          { label: '🌊 Retorcer Aguja + Mercurio', prompt: 'retuerce el monolito en espiral más líquida y aumenta reflejos del espejo de agua' },
+          { label: '🌟 Corona Astral y Olas de Oro', prompt: 'añade un segundo anillo de oro brillante flotando arriba y niebla dorada' }
+        ]
+      };
+    }
+
+    // 2. RELICARIO SURREAL
+    if (has('relicario', 'surreal', 'reloj', 'dali', 'escalera', 'desierto', 'crepuscul')) {
+      return {
+        title: 'Relicario Surreal del Tiempo Suspendido',
+        sceneMode: 2,
+        hideStudioFloor: true,
+        visionMix: 0.65,
+        mistDensity: 0.18,
+        seedPhase: 0.0,
+        detailScale: 1.0,
+        visionRecipe: {
+          theme: 'surreal',
+          bgTop: '#160d2e', bgBot: '#7a2f4b', glow: '#ffc266', accent1: '#38bdf8', accent2: '#f472b6',
+          mood: 'Crepúsculo onírico magenta y oro fundido'
+        },
+        environment: { sunAz: 56, sunEl: 16, envInt: 1.05, floorMode: 0, floorRough: 0.22, exposure: 1.18, bloomInt: 0.66 },
+        camera: { target: [0.0, 1.65, 0.0], yaw: 0.54, pitch: 0.18, dist: 6.5, fov: 40, aperture: 0.030, focusDist: 6.2 },
+        zones: [
+          {
+            id: 'dunas', name: 'Dunas del Crepúsculo', locked: false, visible: true,
+            glsl: `
+              float h = atVisionRelief(p.xz, 16.0) * 0.42 + sin(p.x * 0.75 + cos(p.z * 0.6)) * 0.18;
+              float d = max(p.y - h, length(p.xz) - 12.0);
+              vec3 col = mix(vec3(0.42, 0.28, 0.34), atSampleVision(p.xz * 0.05 + 0.5), 0.35);
+              Material mSand = atMakeMat(col, 0.06, 0.62, 0.0, 1.45, 0.12, 0.10, vec3(0.0));
+              atAdd(bestD, bestM, d, mSand);
+            `
+          },
+          {
+            id: 'escalera', name: 'Escalinata Imposible', locked: false, visible: true,
+            glsl: `
+              vec3 q = p - vec3(-0.35, 1.15, 0.15);
+              q.xz *= atRot(0.35 + q.y * 0.24);
+              vec3 st = q - vec3(0.0, clamp(floor(q.y / 0.24 + 0.5), -3.0, 5.0) * 0.24, 0.0);
+              st.x -= clamp(floor(q.y / 0.24 + 0.5), -3.0, 5.0) * 0.22;
+              float stepD = atSdBox(st, vec3(0.34, 0.07, 0.48), 0.025);
+              float portal = max(atSdBox(p - vec3(0.55, 1.85, -0.7), vec3(0.75, 1.25, 0.14), 0.04), -(length(p.xy - vec2(0.55, 1.85)) - 0.44));
+              Material mTrav = atMakeMat(vec3(0.92, 0.87, 0.80), 0.04, 0.32, 0.0, 1.5, 0.35, 0.0, vec3(0.0));
+              atAdd(bestD, bestM, min(stepD, portal), mTrav);
+            `
+          },
+          {
+            id: 'reloj', name: 'Anillos Áureos Fundidos', locked: false, visible: true,
+            glsl: `
+              vec3 q = p - vec3(0.45, 1.95, 0.15);
+              q.y += sin(q.x * 2.8 + u_atelierParams.x) * 0.22 - abs(q.z) * 0.16;
+              q.yz *= atRot(0.92);
+              float r1 = atSdTorus(q, 0.72, 0.085);
+              vec3 q2 = p - vec3(-0.65, 2.45, -0.35);
+              q2.xz *= atRot(-0.6);
+              float r2 = atSdTorus(q2.xzy, 0.46, 0.052);
+              Material mGold = atMakeMat(vec3(1.0, 0.80, 0.32), 1.0, 0.07, 0.0, 1.5, 0.5, 0.12, vec3(0.0));
+              atBlend(bestD, bestM, min(r1, r2), mGold, 0.08);
+            `
+          },
+          {
+            id: 'lagrimas', name: 'Lágrimas Dicroicas', locked: false, visible: true,
+            glsl: `
+              vec3 q = p - vec3(0.45, 1.92, 0.15);
+              float drop1 = atSdEllipsoid(q, vec3(0.32, 0.44, 0.32));
+              float drop2 = length(p - vec3(-0.72, 1.48, 0.72)) - 0.24;
+              float drop3 = length(p - vec3(1.15, 2.65, -0.45)) - 0.19;
+              float core = length(q) - 0.14;
+              Material mGlass = atMakeMat(vec3(0.94, 0.98, 1.0), 0.05, 0.02, 0.96, 1.95, 1.0, 0.95, vec3(0.0));
+              Material mGlow = atMakeMat(vec3(1.0, 0.72, 0.42), 0.0, 0.2, 0.0, 1.4, 0.0, 0.0, vec3(1.0, 0.64, 0.24) * 12.0);
+              atAdd(bestD, bestM, min(drop1, min(drop2, drop3)), mGlass);
+              atAdd(bestD, bestM, core, mGlow);
+            `
+          }
+        ],
+        critiqueNote: 'Escultura surrealista de relojes de oro deformados por seno espacial, dunas moldeadas desde la Visión Pictórica y gotas de vidrio dicroico.',
+        directions: [
+          { label: '🔮 Más Cristal e Iridiscencia', prompt: 'haz los anillos de diamante iridiscente con brillo lunar azul' },
+          { label: '🌀 Aumentar Torsión Onírica', prompt: 'retuerce más la escalinata y añade esferas flotantes doradas' },
+          { label: '🌅 Crepúsculo Dorada + Niebla', prompt: 'atardecer cálido con niebla mística dorada y cámara más cerca' }
+        ]
+      };
+    }
+
+    // 3. BOSQUE FRACTAL
+    if (has('bosque', 'fractal', 'arbol', 'jardin', 'loto', 'espora', 'zen', 'naturaleza')) {
+      return {
+        title: 'Bosque Fractal de Cristal y Esporas',
+        sceneMode: 3,
+        hideStudioFloor: true,
+        visionMix: 0.58,
+        mistDensity: 0.24,
+        seedPhase: 0.0,
+        detailScale: 1.0,
+        visionRecipe: {
+          theme: 'bosque',
+          bgTop: '#041214', bgBot: '#0f3834', glow: '#5eead4', accent1: '#34d399', accent2: '#e879f9',
+          mood: 'Nocturno esmeralda y flores de cristal'
+        },
+        environment: { sunAz: 36, sunEl: 28, envInt: 0.95, floorMode: 0, floorRough: 0.05, exposure: 1.18, bloomInt: 0.74 },
+        camera: { target: [0.0, 1.45, 0.0], yaw: 0.50, pitch: 0.20, dist: 6.2, fov: 40, aperture: 0.032, focusDist: 5.9 },
+        zones: [
+          {
+            id: 'estanque', name: 'Claro Musgoso y Estanque', locked: false, visible: true,
+            glsl: `
+              float pond = max(p.y - sin(length(p.xz) * 6.0) * 0.008, length(p.xz) - 12.0);
+              float moss = length(p * vec3(0.45, 2.2, 0.45) - vec3(0.0, -0.05, 0.0)) - 0.85 + (atFbm(p * 3.0) - 0.5) * 0.14;
+              Material mWater = atMakeMat(vec3(0.04, 0.12, 0.14), 0.25, 0.03, 0.0, 1.33, 1.0, 0.2, vec3(0.0));
+              Material mMoss = atMakeMat(vec3(0.09, 0.30, 0.20), 0.0, 0.78, 0.0, 1.4, 0.0, 0.0, vec3(0.0));
+              atAdd(bestD, bestM, pond, mWater);
+              atBlend(bestD, bestM, moss, mMoss, 0.08);
+            `
+          },
+          {
+            id: 'arboles', name: 'Árboles Fractales Torcidos', locked: false, visible: true,
+            glsl: `
+              vec2 pr = atPolarRep(p.xz, 5.0);
+              vec3 q = vec3(pr.x - 2.35, p.y, pr.y);
+              q.xz *= atRot(q.y * 0.65 + u_atelierParams.x);
+              float trunk = atSdCapsule(q, vec3(0.0, 0.0, 0.0), vec3(0.0, 2.1, 0.0), 0.16 - clamp(q.y, 0.0, 2.0) * 0.045);
+              vec3 br = vec3(abs(q.x) - 0.35, q.y - 1.75, abs(q.z) - 0.18);
+              float canopy = atSdEllipsoid(br, vec3(0.62, 0.42, 0.62)) + (atFbm(q * 2.5) - 0.5) * 0.14;
+              float d = atSmin(trunk, canopy, 0.18);
+              Material mTree = atMakeMat(vec3(0.14, 0.16, 0.22), 0.42, 0.24, 0.0, 1.5, 0.65, 0.45, vec3(0.0));
+              atAdd(bestD, bestM, d, mTree);
+            `
+          },
+          {
+            id: 'loto', name: 'Loto Central de Diamante', locked: false, visible: true,
+            glsl: `
+              vec2 pr = atPolarRep(p.xz, 8.0);
+              vec3 qp = vec3(pr.x - 0.52, p.y - 0.62, pr.y);
+              qp.xy *= atRot(-0.48);
+              float petal = atSdEllipsoid(qp, vec3(0.46, 0.12, 0.22));
+              float stamen = length(p - vec3(0.0, 0.72, 0.0)) - 0.22;
+              Material mDia = atMakeMat(vec3(0.88, 1.0, 0.98), 0.05, 0.02, 0.97, 2.35, 1.0, 0.92, vec3(0.0));
+              Material mCore = atMakeMat(vec3(0.25, 1.0, 0.72), 0.0, 0.1, 0.0, 1.4, 0.0, 0.0, vec3(0.25, 1.0, 0.70) * 14.0);
+              atAdd(bestD, bestM, petal, mDia);
+              atAdd(bestD, bestM, stamen, mCore);
+            `
+          },
+          {
+            id: 'esporas', name: 'Constelación de Esporas', locked: false, visible: true,
+            glsl: `
+              vec2 pr = atPolarRep(p.xz, 9.0);
+              vec3 qs = vec3(pr.x - 1.35, mod(p.y - 0.4, 1.2) - 0.6, pr.y);
+              float orb = length(qs) - 0.055;
+              float ring = atSdTorus((p - vec3(0.0, 2.2, 0.0)), 1.25, 0.022);
+              Material mSpore = atMakeMat(vec3(0.95, 0.45, 0.98), 0.0, 0.1, 0.0, 1.4, 0.0, 0.0, vec3(0.92, 0.38, 0.98) * 11.0);
+              atAdd(bestD, bestM, min(orb, ring), mSpore);
+            `
+          }
+        ],
+        critiqueNote: 'Jardín fractal nocturno de 5 árboles en simetría polar, loto de diamante de 8 pétalos con IOR 2.35 y esporas suspendidas.',
+        directions: [
+          { label: '💎 Loto de Oro y Zafiro', prompt: 'transforma el loto en oro brillante y azul neón con niebla suave' },
+          { label: '🌸 Doble Corona de Esporas', prompt: 'añade un anillo flotante iridiscente y aumenta escala del loto' },
+          { label: '🌙 Niebla Mística Nocturna', prompt: 'aumenta la niebla esmeralda y enfoca de cerca el corazón del loto' }
+        ]
+      };
+    }
+
+    // 4. COLOSO KINTSUGI
+    if (has('coloso', 'kintsugi', 'estatua', 'busto', 'ruina', 'rostro', 'basalto', 'mitolog')) {
+      return {
+        title: 'Coloso Kintsugi del Acantilado',
+        sceneMode: 2,
+        hideStudioFloor: false,
+        visionMix: 0.56,
+        mistDensity: 0.18,
+        seedPhase: 0.0,
+        detailScale: 1.0,
+        visionRecipe: {
+          theme: 'coloso',
+          bgTop: '#0d0b16', bgBot: '#381e2c', glow: '#ffbe4d', accent1: '#f59e0b', accent2: '#38bdf8',
+          mood: 'Basalto fracturado y oro kintsugi'
+        },
+        environment: { sunAz: 48, sunEl: 22, envInt: 1.02, floorMode: 0, floorRough: 0.09, exposure: 1.18, bloomInt: 0.68 },
+        camera: { target: [0.0, 1.65, 0.0], yaw: 0.44, pitch: 0.18, dist: 6.1, fov: 38, aperture: 0.028, focusDist: 5.8 },
+        zones: [
+          {
+            id: 'acantilado', name: 'Basalto Fracturado', locked: false, visible: true,
+            glsl: `
+              vec2 pr = atPolarRep(p.xz, 6.0);
+              float rock = atSdCappedCyl(p - vec3(0.0, 0.25, 0.0), 1.75, 0.25) + (atRidge(p * 2.4) - 0.5) * 0.18;
+              float spire = atSdBox(vec3(pr.x - 1.95, p.y - 0.6, pr.y), vec3(0.32, 0.72, 0.32), 0.05) + (atFbm(p * 3.0) - 0.5) * 0.08;
+              Material mBas = atMakeMat(vec3(0.11, 0.12, 0.16), 0.18, 0.62, 0.0, 1.5, 0.25, 0.0, vec3(0.0));
+              atBlend(bestD, bestM, min(rock, spire), mBas, 0.10);
+            `
+          },
+          {
+            id: 'busto', name: 'Busto del Coloso', locked: false, visible: true,
+            glsl: `
+              vec3 q = p - vec3(0.0, 1.15, 0.0);
+              float chest = atSdEllipsoid(q, vec3(0.76, 0.58, 0.46));
+              float neck = atSdCapsule(p, vec3(0.0, 1.5, 0.0), vec3(0.0, 2.05, 0.05), 0.24);
+              float head = atSdEllipsoid(p - vec3(0.0, 2.38, 0.08), vec3(0.38, 0.48, 0.42));
+              float faceRidge = atSdBox(p - vec3(0.0, 2.38, 0.42), vec3(0.08, 0.18, 0.10), 0.03);
+              float statue = atSmin(chest, atSmin(neck, atSmin(head, faceRidge, 0.08), 0.14), 0.12);
+              float crack = abs(dot(p - vec3(0.0, 1.7, 0.0), normalize(vec3(0.6, 0.5, 0.2)))) - 0.018;
+              statue = atSmax(statue, -crack, 0.015);
+              Material mStone = atMakeMat(vec3(0.24, 0.24, 0.28), 0.20, 0.42, 0.0, 1.5, 0.35, 0.0, vec3(0.0));
+              atAdd(bestD, bestM, statue, mStone);
+            `
+          },
+          {
+            id: 'venas', name: 'Venas de Oro Kintsugi', locked: false, visible: true,
+            glsl: `
+              float seamPlane = abs(dot(p - vec3(0.0, 1.7, 0.0), normalize(vec3(0.6, 0.5, 0.2)))) - 0.014;
+              float bodyShell = abs(atSdEllipsoid(p - vec3(0.0, 1.65, 0.04), vec3(0.74, 1.05, 0.45))) - 0.03;
+              float seam = max(seamPlane, bodyShell);
+              float vein2 = max(abs(atRidge(p * 3.1) - 0.55) - 0.02, atSdEllipsoid(p - vec3(0.0, 1.85, 0.05), vec3(0.66, 0.85, 0.44)));
+              Material mKintsugi = atMakeMat(vec3(1.0, 0.82, 0.32), 1.0, 0.08, 0.0, 1.5, 0.6, 0.0, vec3(1.0, 0.72, 0.22) * 8.5);
+              atAdd(bestD, bestM, min(seam, vein2), mKintsugi);
+            `
+          },
+          {
+            id: 'corona', name: 'Corona Astral de Ópalo', locked: false, visible: true,
+            glsl: `
+              vec3 q = p - vec3(0.0, 2.65, 0.0);
+              q.yz *= atRot(0.35);
+              float h1 = atSdTorus(q, 0.92, 0.038);
+              q.xz *= atRot(0.9);
+              q.xy *= atRot(0.45);
+              float h2 = atSdTorus(q, 1.18, 0.026);
+              Material mOpal = atMakeMat(vec3(0.95, 0.97, 1.0), 0.88, 0.05, 0.0, 1.5, 0.9, 1.0, vec3(0.18, 0.75, 1.0) * 2.5);
+              atAdd(bestD, bestM, min(h1, h2), mOpal);
+            `
+          }
+        ],
+        critiqueNote: 'Escultura monumental de busto fracturado en basalto con cicatrices de oro kintsugi emisivo y doble halo astral de ópalo dicroico.',
+        directions: [
+          { label: '✨ Mármol Blanco y Oro', prompt: 'cambia el busto a mármol blanco y haz las venas de oro más luminosas' },
+          { label: '🌊 Inundar Base en Espejo', prompt: 'inunda la base con agua espejo oscura y niebla dorada' },
+          { label: '🎬 Retrato Macro DoF', prompt: 'acerca la cámara al rostro con desenfoque cinematográfico' }
+        ]
+      };
+    }
+
+    // 5. CIUDAD MONOLITO
+    if (has('ciudad', 'monolito', 'cyber', 'rascacielos', 'metropolis', 'futurista', 'brutalista', 'lluvia')) {
+      return {
+        title: 'Metrópolis Monolito bajo Lluvia Neón',
+        sceneMode: 3,
+        hideStudioFloor: true,
+        visionMix: 0.60,
+        mistDensity: 0.20,
+        seedPhase: 0.0,
+        detailScale: 1.0,
+        visionRecipe: {
+          theme: 'ciudad',
+          bgTop: '#060714', bgBot: '#1c1138', glow: '#22d3ee', accent1: '#f43f5e', accent2: '#38bdf8',
+          mood: 'Ciberpunk brutalista bajo lluvia y neón'
+        },
+        environment: { sunAz: 34, sunEl: 20, envInt: 0.85, floorMode: 0, floorRough: 0.04, exposure: 1.22, bloomInt: 0.85 },
+        camera: { target: [0.0, 1.65, 0.0], yaw: 0.36, pitch: 0.14, dist: 6.6, fov: 42, aperture: 0.022, focusDist: 6.2 },
+        zones: [
+          {
+            id: 'avenida', name: 'Avenida Húmeda Reflectante', locked: false, visible: true,
+            glsl: `
+              float road = max(p.y - (atNoise3(vec3(p.xz * 8.0, 0.0)) - 0.5) * 0.005, length(p.xz) - 12.0);
+              float strip = max(abs(abs(p.x) - 0.72) - 0.025, max(abs(p.y - 0.01) - 0.01, abs(p.z) - 5.5));
+              Material mWet = atMakeMat(vec3(0.06, 0.07, 0.10), 0.42, 0.04, 0.0, 1.5, 1.0, 0.15, vec3(0.0));
+              Material mLine = atMakeMat(vec3(0.2, 0.9, 1.0), 0.0, 0.1, 0.0, 1.4, 0.0, 0.0, vec3(0.16, 0.90, 1.0) * 10.0);
+              atAdd(bestD, bestM, road, mWet);
+              atAdd(bestD, bestM, strip, mLine);
+            `
+          },
+          {
+            id: 'megatorres', name: 'Megatorres Brutalistas', locked: false, visible: true,
+            glsl: `
+              vec3 q = p - vec3(0.0, 1.85, 0.0);
+              q.x = abs(q.x) - 1.65;
+              vec3 qr = atRepLim(q, 1.55, vec3(0.0, 0.0, 2.0));
+              float twr = atSdBox(qr, vec3(0.46, 1.95, 0.48), 0.04);
+              float slit = abs(fract(p.y * 2.2) - 0.5) - 0.06;
+              Material mArch = atMakeMat(vec3(0.10, 0.11, 0.15), 0.65, 0.18, 0.0, 1.5, 0.8, 0.0, vec3(0.0));
+              Material mWin = atMakeMat(vec3(1.0, 0.25, 0.52), 0.0, 0.1, 0.0, 1.4, 0.0, 0.0, vec3(1.0, 0.22, 0.50) * 8.0);
+              atAdd(bestD, bestM, twr, mArch);
+              atAdd(bestD, bestM, max(twr + 0.008, slit), mWin);
+            `
+          },
+          {
+            id: 'pasarela', name: 'Puente & Portal Neón', locked: false, visible: true,
+            glsl: `
+              float bridge = atSdBox(p - vec3(0.0, 1.45, -0.85), vec3(1.75, 0.11, 0.28), 0.03);
+              float ring = atSdTorus((p - vec3(0.0, 2.25, -1.65)).xzy, 0.92, 0.055);
+              Material mSteel = atMakeMat(vec3(0.22, 0.24, 0.30), 0.90, 0.16, 0.0, 1.5, 0.4, 0.0, vec3(0.0));
+              Material mNeon = atMakeMat(vec3(0.2, 0.95, 1.0), 0.0, 0.1, 0.0, 1.4, 0.0, 0.0, vec3(0.16, 0.92, 1.0) * 14.0);
+              atAdd(bestD, bestM, bridge, mSteel);
+              atAdd(bestD, bestM, ring, mNeon);
+            `
+          },
+          {
+            id: 'holograma', name: 'Núcleo Octaédrico', locked: false, visible: true,
+            glsl: `
+              vec3 q = p - vec3(0.0, 1.95, 0.15);
+              q.xz *= atRot(0.6 + u_atelierParams.x);
+              q.xy *= atRot(0.4);
+              float core = atSdOcta(q, 0.62);
+              float inner = length(q) - 0.24;
+              Material mHolo = atMakeMat(vec3(0.85, 0.98, 1.0), 0.1, 0.02, 0.94, 1.85, 1.0, 1.0, vec3(0.0));
+              Material mOrb = atMakeMat(vec3(1.0, 0.72, 0.24), 0.0, 0.1, 0.0, 1.4, 0.0, 0.0, vec3(1.0, 0.66, 0.20) * 13.0);
+              atAdd(bestD, bestM, core, mHolo);
+              atAdd(bestD, bestM, inner, mOrb);
+            `
+          }
+        ],
+        critiqueNote: 'Cañón urbano brutalista repetido matemáticamente sin límites, avenida húmeda reflectante y holograma octaédrico dicroico central.',
+        directions: [
+          { label: '⚡ Pulso Dorado + Lluvia', prompt: 'cambia los neones a oro ámbar y aumenta la bruma nocturna' },
+          { label: '🌀 Torres Retorcidas', prompt: 'retuerce las megatorres en espiral futurista y añade esporas neón' },
+          { label: '🔭 Toma Gran Angular', prompt: 'aleja la cámara en plano épico y añade un anillo orbital arriba' }
+        ]
+      };
+    }
+
+    // 6. UNIVERSAL PROCEDURAL SCULPTOR (Any arbitrary user concept!)
+    let pHash = 0;
+    for (let i = 0; i < p.length; i++) pHash = ((pHash << 5) - pHash + p.charCodeAt(i)) | 0;
+    pHash = Math.abs(pHash);
+
+    const palettes = [
+      { bgTop: '#0b0e1e', bgBot: '#1d2d52', glow: '#ffd166', accent1: '#22d3ee', accent2: '#f43f5e', alb: [0.94, 0.86, 0.72] },
+      { bgTop: '#14091d', bgBot: '#391547', glow: '#f472b6', accent1: '#38bdf8', accent2: '#fbbf24', alb: [0.88, 0.36, 0.66] },
+      { bgTop: '#051518', bgBot: '#123e42', glow: '#5eead4', accent1: '#a78bfa', accent2: '#f59e0b', alb: [0.22, 0.86, 0.74] },
+      { bgTop: '#150d08', bgBot: '#3d2214', glow: '#fbbf24', accent1: '#f97316', accent2: '#38bdf8', alb: [0.96, 0.74, 0.36] }
+    ];
+    const pal = palettes[pHash % palettes.length];
+    const isHollowCup = has('taza', 'copa', 'caliz', 'jarron', 'vasija', 'cuenco', 'hueca', 'cafe');
+    const isDark = has('noche', 'oscuro', 'abismo', 'neon', 'cyber', 'dragon', 'sombra');
+    const shortTitle = (prompt || 'Escultura Libre').trim().replace(/^./, c => c.toUpperCase()).slice(0, 42);
+
+    if (isHollowCup) {
+      return {
+        title: `${shortTitle}`,
+        sceneMode: isDark ? 3 : 0,
+        hideStudioFloor: false,
+        visionMix: 0.50,
+        mistDensity: 0.12,
+        seedPhase: 0.0,
+        detailScale: 1.0,
+        visionRecipe: { theme: 'ceramica', bgTop: pal.bgTop, bgBot: pal.bgBot, glow: pal.glow, accent1: pal.accent1, accent2: pal.accent2, mood: 'Artesanía cerámica de alta reflexión' },
+        environment: { sunAz: 42, sunEl: 36, envInt: 1.15, floorMode: 0, floorRough: 0.10, exposure: 1.16, bloomInt: 0.56 },
+        camera: { target: [0.0, 0.95, 0.0], yaw: 0.52, pitch: 0.28, dist: 4.8, fov: 36, aperture: 0.025, focusDist: 4.7 },
+        zones: [
+          {
+            id: 'vasija', name: 'Cuerpo Cerámico Hueco', locked: false, visible: true,
+            glsl: `
+              vec3 q = p - vec3(0.0, 0.82, 0.0);
+              float flute = sin(atan(q.z, q.x) * 10.0) * 0.018;
+              float outer = atSdCappedCyl(q, 0.66 - 0.12 * clamp(-q.y, 0.0, 0.7) + flute, 0.68);
+              float inner = atSdCappedCyl(q - vec3(0.0, 0.12, 0.0), 0.54, 0.66);
+              float cup = atSmax(outer, -inner, 0.03);
+              vec3 qh = p - vec3(0.72, 0.86, 0.0);
+              qh.xy *= atRot(0.12);
+              float handle = atSdTorus(qh.xzy, 0.34, 0.075);
+              float body = atSmin(cup, handle, 0.06);
+              Material mCer = atMakeMat(vec3(0.12, 0.28, 0.68), 0.14, 0.14, 0.0, 1.54, 0.95, 0.08, vec3(0.0));
+              atAdd(bestD, bestM, body, mCer);
+            `
+          },
+          {
+            id: 'borde', name: 'Borde de Oro 24K', locked: false, visible: true,
+            glsl: `
+              float rim = atSdTorus(p - vec3(0.0, 1.49, 0.0), 0.61, 0.032);
+              float baseRing = atSdTorus(p - vec3(0.0, 0.14, 0.0), 0.56, 0.035);
+              Material mGold = atMakeMat(vec3(1.0, 0.80, 0.34), 1.0, 0.07, 0.0, 1.5, 0.5, 0.0, vec3(0.0));
+              atAdd(bestD, bestM, min(rim, baseRing), mGold);
+            `
+          },
+          {
+            id: 'contenido', name: 'Elixir / Café Luminoso', locked: false, visible: true,
+            glsl: `
+              float rip = sin(length(p.xz) * 18.0 - u_atelierParams.x) * 0.008;
+              float liq = atSdCappedCyl(p - vec3(0.0, 1.16 + rip, 0.0), 0.53, 0.08);
+              float wisp = length(p - vec3(0.0, 1.72, 0.0)) - 0.08;
+              Material mLiq = atMakeMat(vec3(0.45, 0.24, 0.10), 0.1, 0.08, 0.0, 1.38, 0.9, 0.15, vec3(1.0, 0.66, 0.28) * 3.8);
+              Material mSpark = atMakeMat(vec3(1.0, 0.85, 0.5), 0.0, 0.1, 0.0, 1.4, 0.0, 0.0, vec3(1.0, 0.78, 0.36) * 8.0);
+              atAdd(bestD, bestM, liq, mLiq);
+              atAdd(bestD, bestM, wisp, mSpark);
+            `
+          }
+        ],
+        critiqueNote: 'Recipiente matemático continuo con cavidad interior real booleana, acanalado artesanal, asa fluida y ribete de oro 24K.',
+        directions: [
+          { label: '💎 Transformar en Cristal Ópalo', prompt: 'cambia el cuerpo a cristal dicroico transparente con núcleo esmeralda' },
+          { label: '🌀 Ondular y Añadir Platillo', prompt: 'retuerce la forma y añade un anillo base brillante dorado' },
+          { label: '🎬 Iluminación Dramática + DoF', prompt: 'acerca la cámara con desenfoque cinematográfico y más brillo' }
+        ]
+      };
+    }
+
+    const folds = 4 + (pHash % 5);
+    const twistAmt = (0.45 + ((pHash >> 3) % 8) * 0.12).toFixed(2);
+    const colStr = `vec3(${pal.alb[0].toFixed(2)}, ${pal.alb[1].toFixed(2)}, ${pal.alb[2].toFixed(2)})`;
+    return {
+      title: shortTitle,
+      sceneMode: isDark ? 3 : 2,
+      hideStudioFloor: false,
+      visionMix: 0.58,
+      mistDensity: 0.16,
+      seedPhase: 0.0,
+      detailScale: 1.0,
+      visionRecipe: {
+        theme: 'libre',
+        bgTop: pal.bgTop, bgBot: pal.bgBot, glow: pal.glow, accent1: pal.accent1, accent2: pal.accent2,
+        mood: 'Escultura matemática generativa sin primitivas'
+      },
+      environment: { sunAz: 44, sunEl: 26, envInt: 1.04, floorMode: 0, floorRough: 0.11, exposure: 1.18, bloomInt: 0.68 },
+      camera: { target: [0.0, 1.45, 0.0], yaw: 0.46, pitch: 0.20, dist: 5.8, fov: 40, aperture: 0.025, focusDist: 5.6 },
+      zones: [
+        {
+          id: 'plinto', name: 'Pedestal Esculpido', locked: false, visible: true,
+          glsl: `
+            float baseD = atSdCappedCyl(p - vec3(0.0, 0.16, 0.0), 1.38, 0.16);
+            baseD += (atFbm(p * 3.2) - 0.5) * 0.035;
+            Material mBase = atMakeMat(vec3(0.11, 0.12, 0.16), 0.38, 0.16, 0.0, 1.5, 0.85, 0.18, vec3(0.0));
+            atAdd(bestD, bestM, baseD, mBase);
+          `
+        },
+        {
+          id: 'cuerpo', name: 'Forma Escultórica Central', locked: false, visible: true,
+          glsl: `
+            vec3 q = p - vec3(0.0, 1.48, 0.0);
+            q.xz *= atRot(q.y * ${twistAmt} + u_atelierParams.x);
+            vec2 pr = atPolarRep(q.xz, ${folds}.0);
+            float core = atSdEllipsoid(q, vec3(0.64, 0.92, 0.64));
+            float wing = atSdCapsule(vec3(pr.x, q.y, pr.y), vec3(0.32, -0.45, 0.0), vec3(0.95, 0.62, 0.0), 0.14);
+            float d = atSmin(core, wing, 0.18) + (atFbm(q * 2.6) - 0.5) * 0.065;
+            Material mHero = atMakeMat(${colStr}, ${has('oro','metal','cromo') ? '1.0' : '0.45'}, 0.12, ${has('cristal','vidrio','diamante') ? '0.94' : '0.0'}, 1.72, 0.90, 0.48, vec3(0.0));
+            atAdd(bestD, bestM, d, mHero);
+          `
+        },
+        {
+          id: 'aura', name: 'Aura & Halos Orbitales', locked: false, visible: true,
+          glsl: `
+            vec3 q = p - vec3(0.0, 1.52, 0.0);
+            q.xy *= atRot(0.45);
+            float halo = atSdTorus(q, 1.24, 0.042);
+            float orb = length(p - vec3(0.0, 2.65, 0.0)) - 0.18;
+            Material mHalo = atMakeMat(vec3(1.0, 0.82, 0.38), 1.0, 0.08, 0.0, 1.5, 0.5, 0.2, vec3(1.0, 0.72, 0.28) * 10.5);
+            atAdd(bestD, bestM, min(halo, orb), mHalo);
+          `
+        }
+      ],
+      critiqueNote: `Composición paramétrica en GLSL puro (${folds} pliegues torsionales sobre pedestal de obsidiana y aura luminosa). Configura API Key para modelado libre de cualquier descripción compleja.`,
+      directions: [
+        { label: '💎 Cristal Dicroico + Oro', prompt: 'haz la forma central de diamante cristalino y añade anillos de oro brillante' },
+        { label: '🌀 Más Erosión y Torsión', prompt: 'retuerce la forma en espiral y añade fracturas orgánicas y niebla' },
+        { label: '🌊 Espejo de Agua Nocturno', prompt: 'inunda la escena con espejo de agua nocturno y luces neón cian' }
+      ]
+    };
+  }
+
+  function refineLocalAtelierSelfCritique(atelier) {
+    const nextZones = JSON.parse(JSON.stringify(atelier.zones || []));
+    const modNotes = [];
+    for (const z of nextZones) {
+      if (z.locked || z.visible === false) continue;
+      if (/mBase|mObs|mStone|mBas|mCer|mHero/i.test(z.glsl) && !z.glsl.includes('/* v2 */')) {
+        z.glsl += `\n/* v2 */\nfloat at_micro = atSdTorus((p - vec3(0.0, 0.34, 0.0)), 1.32, 0.016);\nMaterial at_gold = atMakeMat(vec3(1.0, 0.80, 0.34), 1.0, 0.08, 0.0, 1.5, 0.4, 0.0, vec3(1.0, 0.74, 0.30) * 5.2);\natAdd(bestD, bestM, at_micro, at_gold);`;
+        modNotes.push('ribete luminoso de base');
+        break;
+      }
+    }
+    const nextCam = Object.assign({}, atelier.camera || {}, {
+      aperture: Math.max(atelier.camera?.aperture || 0, 0.036),
+      focusDist: atelier.camera?.dist || state.cam.dist,
+      yaw: +( (atelier.camera?.yaw ?? state.cam.yaw) + 0.14 ).toFixed(2)
+    });
+    const nextEnv = Object.assign({}, atelier.environment || {}, {
+      bloomInt: Math.min(1.15, +((atelier.environment?.bloomInt ?? state.render.bloomInt) + 0.08).toFixed(2)),
+      exposure: Math.min(1.85, +((atelier.environment?.exposure ?? state.render.exposure) + 0.05).toFixed(2))
+    });
+    return {
+      zones: nextZones,
+      camera: nextCam,
+      environment: nextEnv,
+      mistDensity: Math.min(0.45, +((atelier.mistDensity ?? 0.16) + 0.04).toFixed(2)),
+      visionMix: Math.min(0.85, +((atelier.visionMix ?? 0.56) + 0.08).toFixed(2)),
+      critiqueNote: `Autocrítica en caballete completada: calibrado enfoque DoF (${nextCam.aperture.toFixed(3)}), reforzado contraste especular y ${modNotes.length ? modNotes.join(', ') : 'niebla atmosférica'}. Tu turno para guiar o firmar.`,
+      directions: atelier.directions && atelier.directions.length ? atelier.directions : [
+        { label: '✨ Oro y Bruma Dorada', prompt: 'más oro brillante y niebla dorada' },
+        { label: '💎 Cristal Iridiscente', prompt: 'convierte el núcleo en diamante cristalino iridiscente' },
+        { label: '🌀 Torsión Escultórica', prompt: 'retuerce más la silueta y añade esferas flotantes' }
+      ]
+    };
+  }
+
+  function evolveLocalAtelierArtwork(comment, atelier) {
+    const c = (comment || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const has = (...words) => words.some(w => c.includes(w));
+
+    const nextZones = JSON.parse(JSON.stringify(atelier.zones || []));
+    const nextEnv = JSON.parse(JSON.stringify(atelier.environment || { bloomInt: state.render.bloomInt, exposure: state.render.exposure }));
+    const nextCam = JSON.parse(JSON.stringify(atelier.camera || { yaw: state.cam.yaw, pitch: state.cam.pitch, dist: state.cam.dist, fov: state.cam.fov, aperture: state.cam.aperture, focusDist: state.cam.focusDist, target: [...state.cam.target] }));
+    let nextMist = atelier.mistDensity ?? 0.16;
+    let nextVisionMix = atelier.visionMix ?? 0.56;
+    let nextHideFloor = Boolean(atelier.hideStudioFloor);
+    let nextSceneMode = atelier.sceneMode ?? state.sceneMode;
+    let nextSeedPhase = +((atelier.seedPhase || 0) + 0.35).toFixed(2);
+    const notes = [];
+
+    // Helper: inject coordinate warp into unlocked non-floor zones
+    const warpUnlocked = (warpLine) => {
+      let count = 0;
+      for (const z of nextZones) {
+        if (z.locked || z.visible === false) continue;
+        if (/espejo|dunas|estanque|avenida|suelo/i.test(z.id)) continue;
+        if (z.glsl.includes('vec3 q = p')) {
+          z.glsl = z.glsl.replace('vec3 q = p', `vec3 pMod = p;\n${warpLine}\nvec3 q = pMod`);
+          count++;
+        } else if (!z.glsl.includes('vec3 q')) {
+          z.glsl = `vec3 pMod = p;\n${warpLine}\n` + z.glsl.replace(/\bp\b/g, 'pMod');
+          count++;
+        }
+      }
+      return count;
+    };
+
+    // Detect requested material transform for unlocked zones
+    let overrideMatCode = null;
+    if (has('oro', 'dorad', 'dorada', 'bronce')) {
+      overrideMatCode = `bestM = atMakeMat(vec3(1.0, 0.80, 0.32), 1.0, 0.08, 0.0, 1.5, 0.6, 0.12, vec3(1.0, 0.72, 0.24) * 1.8);`;
+      notes.push('baño en oro 24K luminoso');
+    } else if (has('diamante', 'cristal', 'vidrio', 'transparente', 'hielo')) {
+      overrideMatCode = `bestM = atMakeMat(vec3(0.92, 0.98, 1.0), 0.04, 0.02, 0.96, 2.15, 1.0, 0.88, vec3(0.0));`;
+      notes.push('transmutación a cristal dicroico');
+    } else if (has('mercurio', 'liquido', 'cromo', 'plata')) {
+      overrideMatCode = `bestM = atMakeMat(vec3(0.95, 0.97, 1.0), 1.0, 0.025, 0.0, 1.5, 0.9, 0.55, vec3(0.0));`;
+      notes.push('acabado mercurio líquido');
+    } else if (has('marmol', 'blanco', 'alabastro')) {
+      overrideMatCode = `bestM = atMakeMat(vec3(0.94, 0.92, 0.88), 0.02, 0.18, 0.0, 1.5, 0.45, 0.0, vec3(0.0));`;
+      notes.push('esculpido en mármol blanco');
+    } else if (has('obsidiana', 'negro', 'oscuro', 'basalto')) {
+      overrideMatCode = `bestM = atMakeMat(vec3(0.08, 0.09, 0.13), 0.35, 0.12, 0.0, 1.5, 0.95, 0.22, vec3(0.0));`;
+      notes.push('acabado obsidiana pulida');
+    } else if (has('opalo', 'iridiscent', 'arcoiris', 'holograma')) {
+      overrideMatCode = `bestM = atMakeMat(vec3(0.95, 0.95, 1.0), 0.85, 0.05, 0.0, 1.5, 0.9, 1.0, vec3(0.22, 0.75, 1.0) * 1.4);`;
+      notes.push('iridiscencia dicroica ópalo');
+    }
+
+    if (overrideMatCode) {
+      let applied = 0;
+      for (const z of nextZones) {
+        if (z.locked || z.visible === false || /espejo|dunas|estanque|avenida|suelo/i.test(z.id)) continue;
+        z.glsl += `\n${overrideMatCode}`;
+        applied++;
+      }
+      if (applied === 0) notes.push('zonas principales bloqueadas (🔒 respetado)');
+    }
+
+    // Spatial / Geometric warps on unlocked zones
+    if (has('retuerce', 'espiral', 'torsion', 'gira')) {
+      warpUnlocked(`pMod.xz *= atRot(pMod.y * 0.48);`);
+      notes.push('torsión helicoidal');
+    }
+    if (has('erosion', 'fractura', 'organico', 'rugoso')) {
+      warpUnlocked(`pMod += vec3((atFbm(pMod * 2.8) - 0.5) * 0.08);`);
+      notes.push('erosión fractal orgánica');
+    }
+    if (has('hueco', 'perfora', 'portal', 'agujero')) {
+      for (const z of nextZones) {
+        if (z.locked || z.visible === false || /espejo|dunas|estanque|avenida|suelo/i.test(z.id)) continue;
+        z.glsl += `\natCarve(bestD, length(p.xy - vec2(0.0, 1.45)) - 0.42, 0.06);`;
+        notes.push('tallado booleano de portal');
+        break;
+      }
+    }
+
+    // Additive modular GLSL zones (up to 6 zones)
+    const addZone = (id, name, glsl) => {
+      const existingIdx = nextZones.findIndex(z => z.id === id);
+      if (existingIdx >= 0) {
+        if (nextZones[existingIdx].locked) {
+          notes.push(`"${nextZones[existingIdx].name}" bloqueada (🔒)`);
+          return;
+        }
+        nextZones[existingIdx].glsl = glsl;
+        return;
+      }
+      if (nextZones.length < 6) {
+        nextZones.push({ id, name, locked: false, visible: true, glsl });
+      }
+    };
+
+    if (has('anillo', 'halo', 'aro', 'eclipse', 'orbita')) {
+      const goldEm = has('cian', 'azul') ? 'vec3(0.18, 0.92, 1.0)' : (has('rosa', 'magenta') ? 'vec3(1.0, 0.28, 0.72)' : 'vec3(1.0, 0.76, 0.28)');
+      addZone('anillo_co', 'Halo Astral Co-Creado', `
+        vec3 qr = p - vec3(0.0, 2.15, 0.0);
+        qr.xy *= atRot(0.38 + u_atelierParams.x);
+        qr.yz *= atRot(0.45);
+        float haloD = atSdTorus(qr, 1.38, 0.042);
+        Material mHalo = atMakeMat(vec3(1.0, 0.85, 0.45), 1.0, 0.06, 0.0, 1.5, 0.5, 0.6, ${goldEm} * 12.0);
+        atAdd(bestD, bestM, haloD, mHalo);
+      `);
+      notes.push('añadido halo astral luminoso');
+    }
+    if (has('monolito', 'obelisco', 'torre', 'columna', 'arcos')) {
+      addZone('pilares_co', 'Monolitos Satélites', `
+        vec2 pr = atPolarRep(p.xz, 4.0);
+        vec3 qp = vec3(pr.x - 2.15, p.y - 1.35, pr.y);
+        float ob = atSdBox(qp, vec3(0.18, 1.35, 0.18), 0.03) + (atFbm(p * 2.5) - 0.5) * 0.04;
+        Material mOb = atMakeMat(vec3(0.12, 0.13, 0.18), 0.45, 0.16, 0.0, 1.5, 0.85, 0.3, vec3(0.0));
+        atAdd(bestD, bestM, ob, mOb);
+      `);
+      notes.push('erigidos monolitos satélites en simetría polar');
+    }
+    if (has('esferas', 'gotas', 'esporas', 'estrellas', 'particulas', 'orbes')) {
+      const spCol = has('oro', 'dorad') ? 'vec3(1.0, 0.78, 0.30)' : (has('magenta', 'rosa') ? 'vec3(1.0, 0.30, 0.75)' : 'vec3(0.24, 0.96, 1.0)');
+      addZone('orbes_co', 'Constelación Flotante', `
+        vec2 pr = atPolarRep(p.xz, 8.0);
+        vec3 qs = vec3(pr.x - 1.65, p.y - 1.85 - sin(u_atelierParams.x + pr.x * 2.0) * 0.35, pr.y);
+        float sp = length(qs) - 0.085;
+        Material mSp = atMakeMat(${spCol}, 0.1, 0.1, 0.0, 1.4, 0.0, 0.4, ${spCol} * 13.0);
+        atAdd(bestD, bestM, sp, mSp);
+      `);
+      notes.push('constelación luminosa orbital añadida');
+    }
+    if (has('agua', 'inunda', 'espejo', 'charco', 'mar', 'lago')) {
+      nextHideFloor = true;
+      addZone('agua_co', 'Lago Espejo Nocturno', `
+        float rip = sin(length(p.xz) * 5.8 - u_atelierParams.x) * 0.011;
+        float w = max(p.y - rip, length(p.xz) - 12.0);
+        Material mW = atMakeMat(vec3(0.05, 0.12, 0.18), 0.32, 0.03, 0.0, 1.33, 1.0, 0.2, vec3(0.0));
+        atAdd(bestD, bestM, w, mW);
+      `);
+      notes.push('suelo inundado con reflejos de agua');
+    }
+
+    // Atmosphere, mist, lighting & camera adjustments
+    if (has('niebla', 'bruma', 'atmosfera', 'mistica')) {
+      nextMist = Math.min(0.65, +(nextMist + 0.18).toFixed(2));
+      notes.push(`niebla volumétrica elev. (${nextMist})`);
+    }
+    if (has('brillo', 'bloom', 'luminos', 'neon', 'luz', 'fuego', 'dorado')) {
+      nextEnv.bloomInt = Math.min(1.25, +((nextEnv.bloomInt ?? 0.65) + 0.18).toFixed(2));
+      nextEnv.exposure = Math.min(2.0, +((nextEnv.exposure ?? 1.18) + 0.08).toFixed(2));
+      notes.push('bloom HDR intensificado');
+    }
+    if (has('noche', 'oscuro', 'cyber', 'luna')) {
+      nextSceneMode = 3;
+      nextVisionMix = Math.min(0.85, nextVisionMix + 0.10);
+      notes.push('atmósfera nocturna');
+    } else if (has('atardecer', 'sol', 'calido', 'amanecer', 'dorad')) {
+      nextSceneMode = 2;
+      nextEnv.sunEl = 16;
+      notes.push('luz solar rasante cálida');
+    }
+    if (has('cerca', 'zoom', 'macro', 'intimo')) {
+      nextCam.dist = Math.max(2.4, +((nextCam.dist || 6.0) * 0.74).toFixed(2));
+      nextCam.focusDist = nextCam.dist;
+      notes.push('cámara macro');
+    } else if (has('lejos', 'aleja', 'panoramica', 'epico')) {
+      nextCam.dist = Math.min(13.0, +((nextCam.dist || 6.0) * 1.28).toFixed(2));
+      notes.push('plano panorámico');
+    }
+    if (has('dof', 'desenfoque', 'cine', 'cinematografic')) {
+      nextCam.aperture = 0.055;
+      nextCam.focusDist = nextCam.dist;
+      notes.push('desenfoque DoF cinematográfico');
+    }
+
+    // If user wrote an open poetic instruction with no exact keyword hit, create an inspired poetic accent wave
+    if (notes.length === 0) {
+      let idxUnlock = nextZones.findIndex(z => !z.locked && z.visible !== false && !/espejo|dunas|estanque|avenida|suelo/i.test(z.id));
+      if (idxUnlock >= 0) {
+        const z = nextZones[idxUnlock];
+        z.glsl += `\nfloat at_evo = atSdTorus((p - vec3(0.0, 2.05, 0.0)).xzy, 1.15, 0.028);\nMaterial at_em = atMakeMat(vec3(0.95, 0.98, 1.0), 0.9, 0.04, 0.0, 1.5, 0.9, 0.9, vec3(0.32, 0.85, 1.0) * 9.0);\natAdd(bestD, bestM, at_evo, at_em);`;
+      }
+      nextCam.yaw = +((nextCam.yaw || 0.45) + 0.18).toFixed(2);
+      nextEnv.bloomInt = Math.min(1.15, +((nextEnv.bloomInt ?? 0.65) + 0.10).toFixed(2));
+      notes.push('interpretación creativa libre en zonas desbloqueadas');
+    }
+
+    return {
+      zones: nextZones,
+      environment: nextEnv,
+      camera: nextCam,
+      mistDensity: nextMist,
+      visionMix: nextVisionMix,
+      hideStudioFloor: nextHideFloor,
+      sceneMode: nextSceneMode,
+      seedPhase: nextSeedPhase,
+      summary: `Co-creación aplicada (${notes.join(' · ')})`,
+      directions: [
+        { label: '🔒 Bloquear & Refinar Luz', prompt: 'sube el bloom y enfoque cinematográfico DoF' },
+        { label: '🌀 Torsión + Estructuras', prompt: 'retuerce las formas desbloqueadas y añade monolitos satélites' },
+        { label: '🌟 Corona Astral Dorada', prompt: 'añade un anillo astral de oro brillante y niebla dorada' }
+      ]
+    };
+  }
+
+  async function callGeminiAtelierGenesis(prompt) {
+    const memories = retrieveRelevantMemories(prompt, 2);
+    let userText = `Obra solicitada por el co-creador: "${prompt}".
+Diseña una obra de arte 3D matemática sin límites (Movimientos I + II):
+- visionRecipe (colores hex + tema) y visionSvg opcional (SVG artístico simple 256x256 que refuerza cielo y horizonte)
+- zones: entre 3 y 4 zonas independientes con código GLSL ES 3.00 puro válido para void atZone_k(vec3 p, inout float bestD, inout Material bestM)
+- environment + camera encuadrada impecablemente + critiqueNote inicial + 3 directions sugeridas.`;
+    if (memories.length > 0) {
+      userText += `\nObras previas apreciadas por el usuario:\n${JSON.stringify(memories.map(m => ({ title: m.title, tags: m.tags })))}`;
+    }
+    const parts = [{ text: userText }];
+    if (aiState.refImage) parts.push({ inlineData: { mimeType: 'image/jpeg', data: aiState.refImage.base64 } });
+    return callGeminiRaw(parts, GEMINI_ATELIER_GENESIS_SCHEMA, 0.78, false, buildAtelierSystemInstruction());
+  }
+
+  async function callGeminiAtelierSelfCritique(atelier, shot) {
+    const unlockedIds = (atelier.zones || []).filter(z => !z.locked).map(z => z.id);
+    const lockedIds = (atelier.zones || []).filter(z => z.locked).map(z => z.id);
+    const parts = [{
+      text: `MOVIMIENTO III — AUTOCRÍTICA FRENTE AL CABALLETE:
+Acabas de esculpir "${atelier.title}". Mira la captura real renderizada por GPU.
+Zonas BLOQUEADAS (NO las modifiques): ${JSON.stringify(lockedIds)}.
+Zonas editables: ${JSON.stringify(unlockedIds)}.
+Estado actual de las zonas:\n${JSON.stringify(atelier.zones)}
+Critica sinceramente silueta, iluminación, reflejos y atmósfera, y devuelve "zones" SOLO para mejorar las zonas desbloqueadas (o las mismas si están perfectas) + cámara/entorno mejorados + 3 "directions" muy creativas para el usuario.`
+    }];
+    if (shot) parts.push({ inlineData: { mimeType: 'image/jpeg', data: shot.base64 } });
+    return callGeminiRaw(parts, GEMINI_ATELIER_CRITIQUE_SCHEMA, 0.62, false, buildAtelierSystemInstruction());
+  }
+
+  async function callGeminiAtelierCoCreate(comment, atelier, shot) {
+    const lockedZones = (atelier.zones || []).filter(z => z.locked);
+    const unlockedZones = (atelier.zones || []).filter(z => !z.locked);
+    const parts = [{
+      text: `MOVIMIENTO IV — CO-CREACIÓN CON EL ARTISTA:
+Comentario del usuario: "${comment}".
+OBRA ACTUAL: "${atelier.title}".
+REGLA SAGRADA DE BLOQUEO: Las siguientes zonas tienen candado 🔒 y NO pueden cambiar bajo ningún concepto (mantén su id/nombre intactos; nuestro motor las preservará byte a byte):
+${JSON.stringify(lockedZones.map(z => ({ id: z.id, name: z.name })))}
+Zonas libres para evolucionar (y puedes añadir hasta 1-2 zonas nuevas, máx 6 totales):
+${JSON.stringify(unlockedZones)}
+Devuelve el array actualizado de "zones" libres + nuevas zonas, cámara/entorno ajustados según el comentario, una "critiqueNote" artística de lo logrado, y 3 nuevas "directions".`
+    }];
+    if (shot) parts.push({ inlineData: { mimeType: 'image/jpeg', data: shot.base64 } });
+    return callGeminiRaw(parts, GEMINI_ATELIER_CRITIQUE_SCHEMA, 0.72, false, buildAtelierSystemInstruction());
+  }
+
+  async function repairGlslZoneWithGemini(brokenZone, glError) {
+    if (!aiState.apiKey) return null;
+    const schema = {
+      type: 'OBJECT',
+      required: ['glsl'],
+      properties: { glsl: { type: 'STRING' } }
+    };
+    const parts = [{
+      text: `El siguiente fragmento GLSL ES 3.00 para la zona "${brokenZone.name}" falló al compilar en WebGL 2 con este error:\n${glError}\n\nCódigo con error:\n${brokenZone.glsl}\n\nDevuelve SOLO "glsl" corregido y válido (recuerda: todos los números flotantes con punto decimal, sin while, sin #directives).`
+    }];
+    const fixed = await callGeminiRaw(parts, schema, 0.2, false, buildAtelierSystemInstruction()).catch(() => null);
+    return fixed?.glsl ? sanitizeZoneGlsl(fixed.glsl) : null;
+  }
+
+  async function compileAtelierWithAutoRepair(atelierObj, fallbackPrevZones = null) {
+    let res = compileAtelierToGPU(atelierObj, fallbackPrevZones);
+    if (!res.ok && res.error && aiState.apiKey) {
+      for (const z of (atelierObj.zones || [])) {
+        if (!z || z.visible !== false) continue;
+        const repaired = await repairGlslZoneWithGemini(z, res.error);
+        if (repaired) {
+          z.glsl = repaired;
+          z.visible = true;
+        }
+      }
+      res = compileAtelierToGPU(atelierObj, fallbackPrevZones);
+    }
+    return res;
+  }
+
+  function appendDiaryEntry(entry) {
+    if (!state.atelier) return;
+    if (!Array.isArray(state.atelier.diary)) state.atelier.diary = [];
+    state.atelier.diary.push(Object.assign({ id: Date.now() + Math.random(), ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }, entry));
+    if (state.atelier.diary.length > 28) state.atelier.diary.shift();
+    renderAtelierUI();
+  }
+
+  function applyAtelierRuntime(atelierObj) {
+    state.atelier = atelierObj;
+    state.sliceModel = null;
+    state.objects = [];
+    state.selectedIdx = 0;
+    state.render.tech = 5;
+    state.render.printCutY = 1e5;
+    if (atelierObj.sceneMode !== undefined) {
+      state.sceneMode = Math.round(clampNum(atelierObj.sceneMode, 0, 3, state.sceneMode));
+      state.sceneKey = ['studio', 'cornell', 'outdoor', 'neon'][state.sceneMode] || 'studio';
+      const elScene = document.getElementById('sceneSelect');
+      if (elScene) elScene.value = state.sceneKey;
+    }
+    if (atelierObj.environment) {
+      const e = atelierObj.environment;
+      if (e.sunAz !== undefined) state.render.sunAz = Math.round(clampNum(e.sunAz, 0, 360, state.render.sunAz));
+      if (e.sunEl !== undefined) state.render.sunEl = Math.round(clampNum(e.sunEl, 5, 85, state.render.sunEl));
+      if (e.envInt !== undefined) state.render.envInt = clampNum(e.envInt, 0.0, 2.5, state.render.envInt);
+      if (e.floorMode !== undefined) state.render.floorMode = Math.round(clampNum(e.floorMode, 0, 2, state.render.floorMode));
+      if (e.floorRough !== undefined) state.render.floorRough = clampNum(e.floorRough, 0.02, 0.95, state.render.floorRough);
+      if (e.exposure !== undefined) state.render.exposure = clampNum(e.exposure, 0.3, 3.0, state.render.exposure);
+      if (e.bloomInt !== undefined) state.render.bloomInt = clampNum(e.bloomInt, 0.0, 1.4, state.render.bloomInt);
+    }
+    if (atelierObj.camera) {
+      const c = atelierObj.camera;
+      if (Array.isArray(c.target) && c.target.length >= 3) state.cam.target = sanitizeVec3(c.target, -5.0, 5.0, state.cam.target);
+      if (c.yaw !== undefined) state.cam.yaw = clampNum(c.yaw, -6.3, 6.3, state.cam.yaw);
+      if (c.pitch !== undefined) state.cam.pitch = clampNum(c.pitch, -0.35, 1.35, state.cam.pitch);
+      if (c.dist !== undefined) state.cam.dist = clampNum(c.dist, 1.8, 15.0, state.cam.dist);
+      if (c.fov !== undefined) state.cam.fov = Math.round(clampNum(c.fov, 24, 72, state.cam.fov));
+      if (c.aperture !== undefined) state.cam.aperture = clampNum(c.aperture, 0.0, 0.16, state.cam.aperture);
+      if (c.focusDist !== undefined) state.cam.focusDist = clampNum(c.focusDist, 1.0, 15.0, state.cam.focusDist);
+    }
+    if (isSoftwareGL) {
+      state.render.sppPerFrame = 1;
+      state.render.maxBounces = Math.min(state.render.maxBounces, 3);
+    }
+  }
+
+  function snapshotAtelierVersion(label) {
+    if (!state.atelier) return;
+    if (!Array.isArray(state.atelier.versions)) state.atelier.versions = [];
+    const ver = {
+      label: label || `v${state.atelier.versions.length + 1}`,
+      zones: JSON.parse(JSON.stringify(state.atelier.zones || [])),
+      camera: JSON.parse(JSON.stringify(state.atelier.camera || state.cam)),
+      environment: JSON.parse(JSON.stringify(state.atelier.environment || state.render)),
+      sceneMode: state.atelier.sceneMode,
+      hideStudioFloor: Boolean(state.atelier.hideStudioFloor),
+      visionMix: state.atelier.visionMix,
+      mistDensity: state.atelier.mistDensity,
+      seedPhase: state.atelier.seedPhase
+    };
+    state.atelier.versions.push(ver);
+    state.atelier.currentVer = state.atelier.versions.length - 1;
+    if (typeof updateTechTelemetryBadge === 'function') updateTechTelemetryBadge();
+  }
+
+  function restoreAtelierVersion(vIdx) {
+    if (!state.atelier || !Array.isArray(state.atelier.versions)) return;
+    const ver = state.atelier.versions[vIdx];
+    if (!ver) return;
+    pushHistory();
+    state.atelier.currentVer = vIdx;
+    state.atelier.zones = JSON.parse(JSON.stringify(ver.zones || []));
+    state.atelier.camera = JSON.parse(JSON.stringify(ver.camera));
+    state.atelier.environment = JSON.parse(JSON.stringify(ver.environment));
+    state.atelier.sceneMode = ver.sceneMode;
+    state.atelier.hideStudioFloor = ver.hideStudioFloor;
+    state.atelier.visionMix = ver.visionMix;
+    state.atelier.mistDensity = ver.mistDensity;
+    state.atelier.seedPhase = ver.seedPhase;
+    applyAtelierRuntime(state.atelier);
+    compileAtelierToGPU(state.atelier);
+    state.dirtyScene = true;
+    resetAccum();
+    if (gl) uploadSceneUniforms();
+    renderAtelierUI();
+    syncUI();
+    SFX.select();
+    showToast(`🕰 Restaurada versión ${ver.label}`);
+  }
+
+  function toggleZoneLock(idx) {
+    if (!state.atelier || !state.atelier.zones?.[idx]) return;
+    const z = state.atelier.zones[idx];
+    z.locked = !z.locked;
+    renderAtelierUI();
+    syncUI();
+    SFX.select();
+    showToast(z.locked ? `🔒 "${z.name}" protegida en co-creación` : `🔓 "${z.name}" desbloqueada para editar`);
+  }
+
+  function toggleZoneVisibility(idx) {
+    if (!state.atelier || !state.atelier.zones?.[idx]) return;
+    const z = state.atelier.zones[idx];
+    z.visible = z.visible === false ? true : false;
+    compileAtelierToGPU(state.atelier);
+    state.dirtyScene = true;
+    resetAccum();
+    if (gl) uploadSceneUniforms();
+    renderAtelierUI();
+    syncUI();
+    SFX.select();
+  }
+
+  function clearAtelierToNew() {
+    pushHistory();
+    state.atelier = null;
+    state.render.tech = 0;
+    restoreBaseShaderProgram();
+    loadPreset(state.sceneKey || 'studio', false);
+    const dp = document.getElementById('atelierDiaryPanel');
+    if (dp) dp.classList.add('hidden');
+    if (elAiPrompt) {
+      elAiPrompt.value = '';
+      elAiPrompt.focus();
+    }
+    renderAtelierUI();
+    syncUI();
+    SFX.select();
+    showToast('✨ Lienzo despejado · Escribe tu nueva obra en el Atelier');
+  }
+
+  function signCurrentAtelierArtwork() {
+    if (!state.atelier) {
+      showToast('Crea primero una obra en el Atelier antes de firmar');
+      return;
+    }
+    state.atelier.signed = true;
+    state.atelier.signatureName = state.atelier.signatureName || 'Co-Creador & LUMINA IA';
+    const shot = captureViewportJpeg(340, 0.84);
+    appendDiaryEntry({
+      movement: 'FIN DE OBRA · ✒️ FIRMADA',
+      note: `Obra sellada por "${state.atelier.signatureName}" en ${(state.atelier.versions || []).length} iteraciones. Guardada en tu Grimorio para siempre.`,
+      thumbDataUrl: shot ? shot.dataUrl : '',
+      isSignedCard: true
+    });
+    rememberCurrentScene(state.atelier.title);
+    renderAtelierUI();
+    syncUI();
+    SFX.sparkle();
+    showToast(`✒️ ¡"${state.atelier.title}" firmada y guardada en el Grimorio!`);
+  }
+
+  function exportSignedArtworkPNG() {
+    if (!gl || !accumTex[readIdx]) return;
+    renderDisplay();
+    const padX = Math.round(canvas.width * 0.045);
+    const padTop = Math.round(canvas.height * 0.045);
+    const padBot = Math.round(canvas.height * 0.14);
+    const out = document.createElement('canvas');
+    out.width = canvas.width + padX * 2;
+    out.height = canvas.height + padTop + padBot;
+    const ctx = out.getContext('2d');
+
+    ctx.fillStyle = '#090b12';
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.strokeStyle = 'rgba(245,196,105,0.45)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(padX - 2, padTop - 2, canvas.width + 4, canvas.height + 4);
+    ctx.drawImage(canvas, padX, padTop);
+
+    const title = state.atelier?.title || 'Obra LUMINA Atelier';
+    const sig = state.atelier?.signatureName || 'Co-Creador & LUMINA IA';
+    const verTxt = `v${(state.atelier?.currentVer ?? 0) + 1} · ${(state.atelier?.zones || []).length} zonas GLSL · ${state.totalSpp} SPP`;
+    const baseY = padTop + canvas.height + Math.round(padBot * 0.45);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = `700 ${Math.max(14, Math.round(out.width * 0.022))}px Inter, system-ui, sans-serif`;
+    ctx.fillText(`✦ ${title}`, padX, baseY);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = `500 ${Math.max(11, Math.round(out.width * 0.013))}px Inter, system-ui, sans-serif`;
+    ctx.fillText(verTxt, padX, baseY + Math.round(padBot * 0.28));
+
+    ctx.fillStyle = '#f5c469';
+    ctx.textAlign = 'right';
+    ctx.font = `italic 600 ${Math.max(13, Math.round(out.width * 0.019))}px Georgia, serif`;
+    ctx.fillText(`✒ ${sig}`, out.width - padX, baseY + Math.round(padBot * 0.14));
+
+    const a = document.createElement('a');
+    a.download = `lumina_atelier_firmada_${Date.now()}.png`;
+    a.href = out.toDataURL('image/png');
+    a.click();
+    SFX.sparkle();
+    showToast('🖼 Lámina firmada de galería exportada (.PNG)');
+  }
+
+  function syncAtelierButtons() {
+    const isAtelier = aiState.buildMode === 'atelier';
+    const isSlices = aiState.buildMode === 'slices';
+    const btnMode = document.getElementById('btnAiSliceMode');
+    const lblMode = document.getElementById('aiSliceModeLabel');
+    if (btnMode) {
+      btnMode.classList.toggle('on-gold', isAtelier || isSlices);
+      btnMode.classList.toggle('on', !isAtelier && !isSlices);
+      btnMode.firstChild.textContent = isAtelier ? '🎨 ' : (isSlices ? '🖨️ ' : '🔷 ');
+    }
+    if (lblMode) lblMode.textContent = isAtelier ? 'Atelier IA' : (isSlices ? 'Capas IA' : 'Primitivas');
+
+    const btnDiary = document.getElementById('btnAtelierDiary');
+    if (btnDiary) btnDiary.classList.toggle('hidden', !isAtelier && !state.atelier);
+    const btnQuickSign = document.getElementById('btnQuickSign');
+    if (btnQuickSign) btnQuickSign.classList.toggle('hidden', !state.atelier);
+    const btnPrintStyle = document.getElementById('btnPrintStyle');
+    if (btnPrintStyle) btnPrintStyle.classList.toggle('hidden', !isSlices && !state.sliceModel);
+    const btnReprint = document.getElementById('btnReprint');
+    if (btnReprint) btnReprint.classList.toggle('hidden', !state.sliceModel);
+
+    const badge = document.getElementById('diaryCountBadge');
+    if (badge) badge.textContent = String(state.atelier ? (state.atelier.diary || []).length : 0);
+  }
+
+  function renderAtelierUI() {
+    const panel = document.getElementById('atelierDiaryPanel');
+    syncAtelierButtons();
+    if (!panel) return;
+    if (!state.atelier) {
+      panel.classList.add('hidden');
+      return;
+    }
+    panel.classList.remove('hidden');
+
+    const titleEl = document.getElementById('atelierTitle');
+    if (titleEl) titleEl.textContent = state.atelier.title || 'Atelier Libre';
+    const miniLbl = document.getElementById('diaryMiniLabel');
+    if (miniLbl) miniLbl.textContent = `${state.atelier.title?.slice(0, 18) || 'Diario'} · v${(state.atelier.currentVer ?? 0) + 1}`;
+
+    const iterEl = document.getElementById('atelierIterBadge');
+    if (iterEl) iterEl.textContent = state.atelier.signed ? `v${(state.atelier.currentVer ?? 0) + 1} · ✒️` : `v${(state.atelier.currentVer ?? 0) + 1}`;
+
+    const signBtn = document.getElementById('btnAtelierSign');
+    if (signBtn) {
+      signBtn.textContent = state.atelier.signed ? '✒️ Obra Firmada' : '✒️ Firmar';
+      signBtn.classList.toggle('on-gold', !state.atelier.signed);
+    }
+    const quickSignBtn = document.getElementById('btnQuickSign');
+    if (quickSignBtn) {
+      quickSignBtn.innerHTML = state.atelier.signed ? '✒️ <span>Firmada</span>' : '✒️ <span>Firmar</span>';
+    }
+
+    const verBar = document.getElementById('atelierVersionBar');
+    if (verBar) {
+      verBar.innerHTML = '';
+      (state.atelier.versions || []).forEach((v, idx) => {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = `ver-pill ${idx === state.atelier.currentVer ? 'active' : ''}`;
+        pill.textContent = v.label || `v${idx + 1}`;
+        pill.onclick = () => restoreAtelierVersion(idx);
+        verBar.appendChild(pill);
+      });
+    }
+
+    const zBar = document.getElementById('atelierZonesBar');
+    if (zBar) {
+      zBar.innerHTML = '';
+      (state.atelier.zones || []).forEach((z, idx) => {
+        const chip = document.createElement('div');
+        chip.className = `zone-chip ${z.locked ? 'locked' : ''} ${z.visible === false ? 'hidden-zone' : ''}`;
+        const visBtn = document.createElement('button');
+        visBtn.type = 'button';
+        visBtn.className = 'zone-act';
+        visBtn.title = z.visible === false ? 'Mostrar zona' : 'Ocultar zona';
+        visBtn.textContent = z.visible === false ? '🚫' : '👁';
+        visBtn.onclick = () => toggleZoneVisibility(idx);
+        visBtn.dataset.zoneVis = String(idx);
+        visBtn.setAttribute('aria-label', `Visibilidad zona ${idx}`);
+
+        const lbl = document.createElement('span');
+        lbl.textContent = z.name || z.id || `Zona ${idx + 1}`;
+
+        const lockBtn = document.createElement('button');
+        lockBtn.type = 'button';
+        lockBtn.className = 'zone-act';
+        lockBtn.title = z.locked ? 'Desbloquear para co-creación' : 'Bloquear zona (🔒 no tocar)';
+        lockBtn.textContent = z.locked ? '🔒' : '🔓';
+        lockBtn.onclick = () => toggleZoneLock(idx);
+        lockBtn.dataset.zoneLock = String(idx);
+        lockBtn.setAttribute('aria-label', `Bloquear zona ${idx}`);
+
+        chip.append(visBtn, lbl, lockBtn);
+        zBar.appendChild(chip);
+      });
+    }
+
+    const stream = document.getElementById('atelierStream');
+    if (stream) {
+      stream.innerHTML = '';
+      (state.atelier.diary || []).forEach((d) => {
+        const card = document.createElement('div');
+        card.className = 'diary-entry';
+
+        const hdr = document.createElement('div');
+        hdr.className = 'row-between';
+        hdr.innerHTML = `<span class="tag">${d.movement || 'ATELIER'}</span><span style="font-size:9.5px;color:var(--muted)">${d.ts || ''}</span>`;
+        card.appendChild(hdr);
+
+        if (d.note) {
+          const p = document.createElement('div');
+          p.textContent = d.note;
+          card.appendChild(p);
+        }
+
+        if (d.thumbDataUrl) {
+          const img = document.createElement('img');
+          img.className = 'diary-thumb';
+          img.src = d.thumbDataUrl;
+          img.alt = d.movement || 'Concepto';
+          card.appendChild(img);
+        }
+
+        if (Array.isArray(d.paletteHex) && d.paletteHex.length > 0) {
+          const row = document.createElement('div');
+          row.className = 'palette-row';
+          d.paletteHex.forEach(hx => {
+            const dot = document.createElement('span');
+            dot.className = 'palette-dot';
+            dot.style.background = hx;
+            dot.title = hx;
+            row.appendChild(dot);
+          });
+          card.appendChild(row);
+        }
+
+        if (Array.isArray(d.directions) && d.directions.length > 0) {
+          const dirs = document.createElement('div');
+          dirs.className = 'diary-dirs';
+          d.directions.slice(0, 3).forEach(dir => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'diary-dir-btn';
+            b.textContent = dir.label || dir.prompt;
+            b.onclick = () => {
+              if (elAiPrompt) elAiPrompt.value = dir.prompt;
+              runPromptSculpt(dir.prompt, 'edit');
+            };
+            dirs.appendChild(b);
+          });
+          card.appendChild(dirs);
+        }
+
+        if (d.isSignedCard) {
+          const sigBox = document.createElement('div');
+          sigBox.className = 'row';
+          sigBox.style.cssText = 'gap:6px;margin-top:4px;flex-wrap:wrap';
+          const sigInput = document.createElement('input');
+          sigInput.type = 'text';
+          sigInput.className = 'input-sm';
+          sigInput.style.cssText = 'flex:1;min-width:110px;font-size:11px;padding:3px 7px';
+          sigInput.value = state.atelier.signatureName || 'Co-Creador & LUMINA IA';
+          sigInput.onchange = () => { if (state.atelier) state.atelier.signatureName = sigInput.value.trim() || 'Co-Creador'; };
+          const dlBtn = document.createElement('button');
+          dlBtn.type = 'button';
+          dlBtn.className = 'cp-btn on-gold';
+          dlBtn.textContent = '⬇ Lámina (.PNG)';
+          dlBtn.onclick = exportSignedArtworkPNG;
+          sigBox.append(sigInput, dlBtn);
+          card.appendChild(sigBox);
+        }
+
+        stream.appendChild(card);
+      });
+      stream.scrollTop = stream.scrollHeight;
+    }
+  }
+
+  async function renderAtelierPreviewPasses(passes = 3) {
+    if (!gl || gl.isContextLost()) return;
+    const count = isSoftwareGL ? 2 : Math.max(1, passes);
+    const sppEach = isSoftwareGL ? 1 : 2;
+    const bounces = Math.min(isSoftwareGL ? 3 : 5, state.render.maxBounces);
+    uploadSceneUniforms();
+    for (let s = 0; s < count; s++) {
+      if (gl.isContextLost()) break;
+      stepPathTrace(sppEach, bounces);
+      renderDisplay();
+      gl.flush();
+      await new Promise(r => requestAnimationFrame(r));
+    }
+  }
+
+  async function runLocalAtelierOrchestra(prompt, isCoCreation) {
+    atelierInterruptRequested = false;
+    const btnInt = document.getElementById('btnAtelierInterrupt');
+    if (btnInt) btnInt.classList.remove('hidden');
+
+    try {
+      if (isCoCreation && state.atelier) {
+        state.atelier.signed = false;
+        setAiProgress(24, '🎨 Movimiento IV: Evolucionando zonas desbloqueadas…');
+        showAiStatus(`🎨 Co-creando sobre "${state.atelier.title}" (zonas 🔒 intactas)…`, 'info');
+        await new Promise(r => setTimeout(r, 70));
+
+        const prevZones = JSON.parse(JSON.stringify(state.atelier.zones || []));
+        const evo = evolveLocalAtelierArtwork(prompt, state.atelier);
+        applyAtelierRuntime({
+          ...state.atelier,
+          zones: evo.zones,
+          environment: evo.environment,
+          camera: evo.camera,
+          mistDensity: evo.mistDensity,
+          visionMix: evo.visionMix,
+          hideStudioFloor: evo.hideStudioFloor,
+          sceneMode: evo.sceneMode,
+          seedPhase: evo.seedPhase,
+          directions: evo.directions
+        });
+        compileAtelierToGPU(state.atelier, prevZones);
+        state.dirtyScene = true;
+        resetAccum();
+        setAiProgress(74, '💎 Renderizando Path Tracing multi-rebote…');
+        await renderAtelierPreviewPasses(4);
+        snapshotAtelierVersion(`v${(state.atelier.versions || []).length + 1}`);
+        const shot = captureViewportJpeg(320, 0.80);
+        appendDiaryEntry({
+          movement: `MOV. IV · CO-CREACIÓN (${state.atelier.versions[state.atelier.currentVer].label})`,
+          note: `Tú: "${prompt}". IA: ${evo.summary}.`,
+          thumbDataUrl: shot ? shot.dataUrl : '',
+          directions: evo.directions
+        });
+        syncUI();
+        SFX.sparkle();
+        showAiStatus(`${evo.summary} (${state.render.compileMs}ms GLSL)`, 'ok');
+        finishAiProgress(`✓ ${state.atelier.versions[state.atelier.currentVer].label} lista para tu guía o firma`);
+        return;
+      }
+
+      // GENESIS (Movements I -> II -> III)
+      pushHistory();
+      setAiProgress(12, '🎨 Movimiento I: Pintando Visión Pictórica 2D…');
+      showAiStatus(`🎨 Movimiento I: concibiendo atmósfera y paleta para "${prompt.slice(0, 44)}"…`, 'info');
+      await new Promise(r => setTimeout(r, 60));
+
+      const bp = buildLocalAtelierBlueprint(prompt);
+      const vision = paintConceptVisionCanvas(bp.visionRecipe);
+      const atelierObj = {
+        ...bp,
+        visionDataUrl: vision.dataUrl,
+        paletteHex: vision.paletteHex,
+        signed: false,
+        signatureName: 'Co-Creador & LUMINA IA',
+        versions: [],
+        currentVer: 0,
+        diary: []
+      };
+
+      const dp = document.getElementById('atelierDiaryPanel');
+      if (dp) { dp.classList.remove('hidden'); dp.classList.remove('diary-min'); }
+
+      applyAtelierRuntime(atelierObj);
+      appendDiaryEntry({
+        movement: 'MOV. I · VISIÓN PICTÓRICA',
+        note: `Paleta y atmósfera pintadas en lienzo (${bp.visionRecipe.mood}). Conectando textura al Path Tracer…`,
+        thumbDataUrl: vision.dataUrl,
+        paletteHex: vision.paletteHex
+      });
+
+      setAiProgress(42, '🧱 Movimiento II: Escultura Matemática GLSL libre…');
+      showAiStatus(`🧱 Movimiento II: compilando ${(bp.zones || []).length} zonas SDF en GPU…`, 'info');
+      await new Promise(r => setTimeout(r, 60));
+
+      compileAtelierToGPU(state.atelier);
+      state.dirtyScene = true;
+      resetAccum();
+      await renderAtelierPreviewPasses(3);
+      snapshotAtelierVersion('v1');
+      const v1Shot = captureViewportJpeg(320, 0.78);
+      appendDiaryEntry({
+        movement: 'MOV. II · ESCULTURA GLSL (v1)',
+        note: `${bp.critiqueNote} (${(bp.zones || []).length} zonas · ${state.render.compileMs}ms).`,
+        thumbDataUrl: v1Shot ? v1Shot.dataUrl : ''
+      });
+      syncUI();
+
+      // Movement III — Self-Critique (unless interrupted by user's Guiar button)
+      if (!atelierInterruptRequested) {
+        setAiProgress(74, '👁 Movimiento III: Autocrítica frente al caballete…');
+        showAiStatus('👁 Movimiento III: inspeccionando el render y puliendo detalles…', 'info');
+        await new Promise(r => setTimeout(r, 120));
+        if (!atelierInterruptRequested) {
+          const prevZ = JSON.parse(JSON.stringify(state.atelier.zones || []));
+          const crit = refineLocalAtelierSelfCritique(state.atelier);
+          applyAtelierRuntime({
+            ...state.atelier,
+            zones: crit.zones,
+            camera: crit.camera,
+            environment: crit.environment,
+            mistDensity: crit.mistDensity,
+            visionMix: crit.visionMix,
+            directions: crit.directions
+          });
+          compileAtelierToGPU(state.atelier, prevZ);
+          state.dirtyScene = true;
+          resetAccum();
+          await renderAtelierPreviewPasses(4);
+          snapshotAtelierVersion('v2');
+          const v2Shot = captureViewportJpeg(320, 0.82);
+          appendDiaryEntry({
+            movement: 'MOV. III · AUTOCRÍTICA (v2)',
+            note: crit.critiqueNote,
+            thumbDataUrl: v2Shot ? v2Shot.dataUrl : '',
+            directions: crit.directions
+          });
+        }
+      } else {
+        appendDiaryEntry({
+          movement: '⏸ GUIADO POR USUARIO',
+          note: 'Orquesta pausada tras v1 a petición tuya. Escribe cómo quieres dirigir la obra o pulsa ✒️ Firmar.',
+          directions: bp.directions
+        });
+      }
+
+      syncUI();
+      SFX.sparkle();
+      showAiStatus(`🎨 "${state.atelier.title}" lista en v${(state.atelier.currentVer ?? 0) + 1} · ¡Comenta o firma!`, 'ok');
+      finishAiProgress(`✓ Obra v${(state.atelier.currentVer ?? 0) + 1} lista (usa el chat o ✒️ Firmar)`);
+    } finally {
+      if (btnInt) btnInt.classList.add('hidden');
+    }
+  }
+
+  async function runGeminiAtelierOrchestra(prompt, isCoCreation) {
+    atelierInterruptRequested = false;
+    const btnInt = document.getElementById('btnAtelierInterrupt');
+    if (btnInt) btnInt.classList.remove('hidden');
+
+    try {
+      if (isCoCreation && state.atelier) {
+        state.atelier.signed = false;
+        setAiProgress(20, `🎨 Mov. IV (${aiState.model}): Co-creando zonas libres…`);
+        showAiStatus(`🎨 ${aiState.model} co-creando sobre "${state.atelier.title}" (zonas 🔒 intactas)…`, 'info');
+        const shot = captureViewportJpeg(480, 0.78);
+        const res = await callGeminiAtelierCoCreate(prompt, state.atelier, shot);
+
+        const prevZones = JSON.parse(JSON.stringify(state.atelier.zones || []));
+        // Merge strictly honoring 🔒 locked zones byte-by-byte!
+        const lockedById = new Map(prevZones.filter(z => z.locked).map(z => [z.id, z]));
+        const incoming = Array.isArray(res.zones) ? res.zones : [];
+        const merged = [];
+        for (const pz of prevZones) {
+          if (pz.locked) {
+            merged.push(pz);
+          } else {
+            const upd = incoming.find(iz => iz && iz.id === pz.id && !lockedById.has(iz.id));
+            if (upd && upd.glsl) {
+              merged.push({ id: pz.id, name: upd.name || pz.name, locked: false, visible: pz.visible !== false, glsl: upd.glsl });
+            } else {
+              merged.push(pz);
+            }
+          }
+        }
+        for (const iz of incoming) {
+          if (!iz || !iz.id || !iz.glsl || lockedById.has(iz.id)) continue;
+          if (!merged.some(mz => mz.id === iz.id) && merged.length < 6) {
+            merged.push({ id: iz.id, name: iz.name || iz.id, locked: false, visible: true, glsl: iz.glsl });
+          }
+        }
+
+        applyAtelierRuntime({
+          ...state.atelier,
+          zones: merged,
+          environment: res.environment || state.atelier.environment,
+          camera: res.camera || state.atelier.camera,
+          mistDensity: res.mistDensity ?? state.atelier.mistDensity,
+          visionMix: res.visionMix ?? state.atelier.visionMix,
+          directions: res.directions || state.atelier.directions
+        });
+        setAiProgress(64, '🧱 Compilando shader dinámico + auto-reparación…');
+        await compileAtelierWithAutoRepair(state.atelier, prevZones);
+        state.dirtyScene = true;
+        resetAccum();
+        await renderAtelierPreviewPasses(4);
+        snapshotAtelierVersion(`v${(state.atelier.versions || []).length + 1}`);
+        const vShot = captureViewportJpeg(320, 0.80);
+        appendDiaryEntry({
+          movement: `MOV. IV · CO-CREACIÓN (${state.atelier.versions[state.atelier.currentVer].label})`,
+          note: res.changesSummary || res.critiqueNote || `Aplicada co-creación: "${prompt}".`,
+          thumbDataUrl: vShot ? vShot.dataUrl : '',
+          directions: res.directions
+        });
+        syncUI(); SFX.sparkle();
+        showAiStatus(`${res.changesSummary || 'Obra evolucionada'} (${state.render.compileMs}ms)`, 'ok');
+        finishAiProgress(`✓ ${state.atelier.versions[state.atelier.currentVer].label} lista`);
+        return;
+      }
+
+      // ONLINE GENESIS (Movements I -> II -> III)
+      pushHistory();
+      setAiProgress(16, `🎨 Mov. I (${aiState.model}): Concibiendo Visión + GLSL…`);
+      showAiStatus(`🎨 ${aiState.model} concibiendo obra libre sin límites…`, 'info');
+      const gen = await callGeminiAtelierGenesis(prompt);
+
+      const vision = paintConceptVisionCanvas(gen.visionRecipe || {}, gen.visionSvg || '');
+      const zones = (gen.zones || []).slice(0, 6).map((z, i) => ({
+        id: (z.id || `zona_${i}`).replace(/[^a-zA-Z0-9_]/g, '_'),
+        name: z.name || `Zona ${i + 1}`,
+        locked: false,
+        visible: true,
+        glsl: z.glsl || ''
+      }));
+
+      const atelierObj = {
+        title: gen.title || prompt.slice(0, 40),
+        sceneMode: gen.sceneMode ?? 3,
+        hideStudioFloor: Boolean(gen.hideStudioFloor),
+        visionMix: clampNum(gen.visionMix, 0.1, 0.9, 0.58),
+        mistDensity: clampNum(gen.mistDensity, 0.0, 0.6, 0.16),
+        seedPhase: 0.0,
+        detailScale: 1.0,
+        visionRecipe: gen.visionRecipe || {},
+        visionDataUrl: vision.dataUrl,
+        paletteHex: vision.paletteHex,
+        environment: gen.environment || {},
+        camera: gen.camera || {},
+        zones,
+        directions: gen.directions || [],
+        signed: false,
+        signatureName: 'Co-Creador & LUMINA IA',
+        versions: [],
+        currentVer: 0,
+        diary: []
+      };
+
+      const dp = document.getElementById('atelierDiaryPanel');
+      if (dp) { dp.classList.remove('hidden'); dp.classList.remove('diary-min'); }
+
+      applyAtelierRuntime(atelierObj);
+      appendDiaryEntry({
+        movement: 'MOV. I · VISIÓN PICTÓRICA',
+        note: `Visión 2D concebida (${gen.visionRecipe?.mood || 'Atmósfera HDR'}) e inyectada en el motor Path Tracer.`,
+        thumbDataUrl: vision.dataUrl,
+        paletteHex: vision.paletteHex
+      });
+
+      setAiProgress(52, '🧱 Mov. II: Compilando escultura matemática en GPU…');
+      await compileAtelierWithAutoRepair(state.atelier);
+      state.dirtyScene = true;
+      resetAccum();
+      await renderAtelierPreviewPasses(3);
+      snapshotAtelierVersion('v1');
+      const v1Shot = captureViewportJpeg(320, 0.78);
+      appendDiaryEntry({
+        movement: 'MOV. II · ESCULTURA GLSL (v1)',
+        note: `${gen.critiqueNote || 'Primera maqueta matemática renderizada.'} (${state.atelier.zones.length} zonas · ${state.render.compileMs}ms)`,
+        thumbDataUrl: v1Shot ? v1Shot.dataUrl : ''
+      });
+      syncUI();
+
+      if (!atelierInterruptRequested && aiState.visionPolish) {
+        setAiProgress(78, '👁 Mov. III: Autocrítica multimodal en caballete…');
+        showAiStatus('👁 Mov. III: la IA observa su propio render y refina v2…', 'info');
+        const crit = await callGeminiAtelierSelfCritique(state.atelier, captureViewportJpeg(512, 0.82)).catch(() => null);
+        if (crit && !atelierInterruptRequested) {
+          const prevZ = JSON.parse(JSON.stringify(state.atelier.zones || []));
+          const nextZ = [...prevZ];
+          (crit.zones || []).forEach(cz => {
+            const idx = nextZ.findIndex(pz => pz.id === cz.id);
+            if (idx >= 0 && !nextZ[idx].locked && cz.glsl) {
+              nextZ[idx] = { ...nextZ[idx], name: cz.name || nextZ[idx].name, glsl: cz.glsl };
+            }
+          });
+          applyAtelierRuntime({
+            ...state.atelier,
+            zones: nextZ,
+            camera: crit.camera || state.atelier.camera,
+            environment: crit.environment || state.atelier.environment,
+            mistDensity: crit.mistDensity ?? state.atelier.mistDensity,
+            visionMix: crit.visionMix ?? state.atelier.visionMix,
+            directions: crit.directions || state.atelier.directions
+          });
+          await compileAtelierWithAutoRepair(state.atelier, prevZ);
+          state.dirtyScene = true;
+          resetAccum();
+          await renderAtelierPreviewPasses(4);
+          snapshotAtelierVersion('v2');
+          const v2Shot = captureViewportJpeg(320, 0.82);
+          appendDiaryEntry({
+            movement: 'MOV. III · AUTOCRÍTICA (v2)',
+            note: `${crit.critiqueNote} (${crit.changesSummary})`,
+            thumbDataUrl: v2Shot ? v2Shot.dataUrl : '',
+            directions: crit.directions
+          });
+        }
+      }
+      syncUI(); SFX.sparkle();
+      showAiStatus(`🎨 "${state.atelier.title}" lista · Comenta para co-crear o pulsa ✒️ Firmar`, 'ok');
+      finishAiProgress(`✓ Obra v${(state.atelier.currentVer ?? 0) + 1} lista`);
+    } finally {
+      if (btnInt) btnInt.classList.add('hidden');
+    }
   }
 
   async function callGeminiSceneBuilder(prompt, mode) {
@@ -8214,7 +10781,50 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
     optsEl.innerHTML = '';
 
     let critique = null;
-    if (aiState.apiKey) {
+    if (state.atelier) {
+      const dp = document.getElementById('atelierDiaryPanel');
+      if (dp) { dp.classList.remove('hidden'); dp.classList.remove('diary-min'); }
+      const shot = captureViewportJpeg(512, 0.80);
+      if (aiState.apiKey) {
+        try {
+          const gemCrit = await callGeminiAtelierSelfCritique(state.atelier, shot);
+          if (gemCrit?.critiqueNote) {
+            critique = {
+              diagnosis: gemCrit.critiqueNote,
+              proposals: (gemCrit.directions || []).map(d => ({ label: d.label, prompt: d.prompt, mode: 'edit' }))
+            };
+          }
+        } catch (err) {
+          console.warn('Atelier critique fallback:', err);
+        }
+      }
+      if (!critique) {
+        const zCount = (state.atelier.zones || []).filter(z => z.visible !== false).length;
+        const lockedCount = (state.atelier.zones || []).filter(z => z.locked).length;
+        const dofOn = (state.cam.aperture || 0) > 0.015;
+        const mistVal = state.atelier.mistDensity ?? 0.14;
+        const diag = `Obra Atelier "${state.atelier.title}" (${zCount} zonas GLSL, ${lockedCount} 🔒 protegidas). ${dofOn ? 'Óptica DoF activa' : 'Enfoque abierto sin DoF'} · Niebla ${(mistVal * 100).toFixed(0)}%. Elige un giro artístico sobre zonas libres:`;
+        const dirs = (state.atelier.directions && state.atelier.directions.length)
+          ? state.atelier.directions
+          : [
+              { label: '✨ Oro 24K + Bruma Dorada', prompt: 'más oro brillante y niebla dorada' },
+              { label: '💎 Cristal Dicroico + DoF', prompt: 'convierte zonas libres en diamante cristalino iridiscente y enfoque DoF' },
+              { label: '🌊 Inundar en Espejo Nocturno', prompt: 'inunda el suelo con espejo de agua nocturno y halo astral' }
+            ];
+        critique = {
+          diagnosis: diag,
+          proposals: dirs.map(d => ({ label: d.label, prompt: d.prompt, mode: 'edit' }))
+        };
+      }
+      appendDiaryEntry({
+        movement: `CRÍTICA · ${persona.label.toUpperCase()}`,
+        note: critique.diagnosis,
+        thumbDataUrl: shot ? shot.dataUrl : '',
+        directions: (critique.proposals || []).map(p => ({ label: p.label, prompt: p.prompt }))
+      });
+    }
+
+    if (!critique && aiState.apiKey) {
       try {
         const shot = captureViewportJpeg(512, 0.80);
         const snapshot = serializeSceneContext();
@@ -8895,23 +11505,24 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
 
   function resolveAutoMode(prompt, requestedMode) {
     if (requestedMode !== 'auto') return requestedMode;
-    const p = prompt.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const p = prompt.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    const resetCues = ['nueva obra', 'empieza de cero', 'reinicia', 'limpia todo'];
+    if (resetCues.some(w => p.startsWith(w))) return 'replace';
+    if (aiState.buildMode === 'atelier' && state.atelier && !state.atelier.signed) return 'edit';
     const editCues = ['esto', 'esta pieza', 'anade', 'agrega', 'ponle', 'cambia', 'hazlo', 'hazla', 'sube', 'baja', 'gira', 'elimina', 'borra', 'mas grande', 'mas pequeno', 'mas brillo', 'mas dramatic', 'acerca', 'aleja', 'mejor', 'convierte'];
     if (state.objects.length > 0 && editCues.some(w => p.includes(w))) return 'edit';
     return 'replace';
   }
 
   const SURPRISE_PROMPTS = [
-    'Construye una poción mágica de cristal esmeralda brillante con tapón de oro y burbujas neón',
-    'Un joyero de diamante prismático y ópalo flotando sobre un pedestal de obsidiana',
-    'Una espada futurista de neón cian y empuñadura de oro sobre un pedestal de obsidiana',
-    'Un faro nocturno de mármol y oro con haz de luz brillante sobre rocas oscuras',
-    'Construye un robot futurista metálico con ojos neón cian y pecho luminoso',
-    'Un cohete espacial cromado con nariz roja cerámica y propulsor luminoso',
-    'Un sistema solar con el sol brillante en el centro y Saturno con anillo de oro en noche neón',
-    'Una ciudad nocturna futurista con rascacielos de vidrio, cromo y torres neón',
-    'Un templo griego de mármol blanco con columnas y un orbe dorado al atardecer',
-    'Una pirámide dorada y obelisco en el desierto al atardecer'
+    'Una catedral gótica sumergida de obsidiana erosionada y coral bioluminiscente donde un monolito de mercurio levita hacia un eclipse dorado',
+    'Un santuario surrealista en un desierto crepuscular con escalinatas flotantes, anillos de oro derretido y lágrimas de cristal iridiscente',
+    'Un jardín alienígena nocturno con árboles fractales entrelazados, loto de diamante luminoso y estanque de espejo oscuro',
+    'Un coloso mitológico emergiendo de acantilados de basalto fracturado con vetas de oro fundido kintsugi y halos astrales',
+    'Una metrópolis ciberpunk monolítica bajo lluvia ácida con puentes suspendidos, hologramas de neón y monolito cristalino',
+    'Un relicario astronómico de oro y ópalo flotando entre dunas nocturnas con anillos gravitacionales',
+    'Imprime por capas una taza artesanal de cerámica cobalto hueca con asa curvada, borde de oro y café luminoso',
+    'Un templo griego de mármol blanco con columnas y un orbe dorado al atardecer'
   ];
   let surpriseIdx = 0;
 
@@ -8959,12 +11570,15 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
     aiState.memories.forEach((m, idx) => {
       const card = document.createElement('div');
       card.className = 'memory-card';
+      const countLabel = m.atelier
+        ? `🎨 Atelier (${(m.atelier.zones || []).length} zonas)`
+        : (m.sliceModel ? `🖨️ ${(m.sliceModel.slices || []).length} cortes` : `${(m.objects || []).length} piezas`);
       card.innerHTML = `
         ${m.thumb ? `<img src="${m.thumb}" alt="${m.title}" />` : '<div style="height:84px;background:#141923"></div>'}
         <div class="memory-meta">
           <div class="truncate" style="font-weight:600;color:#fff;font-size:11.5px" title="${m.title}">${m.title}</div>
           <div class="row-between" style="font-size:10px;color:var(--muted)">
-            <span>${(m.objects || []).length} piezas</span>
+            <span>${countLabel}</span>
             <div class="row" style="gap:4px">
               <button type="button" data-mem-load="${idx}" class="btn btn-sm" style="padding:2px 7px;font-size:10px">Cargar</button>
               <button type="button" data-mem-del="${idx}" class="btn btn-sm btn-danger" style="padding:2px 6px;font-size:10px">✕</button>
@@ -8983,10 +11597,22 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
         state.sceneKey = m.sceneKey || 'studio';
         document.getElementById('sceneSelect').value = state.sceneKey;
         state.objects = JSON.parse(JSON.stringify(m.objects || []));
+        state.sliceModel = m.sliceModel ? JSON.parse(JSON.stringify(m.sliceModel)) : null;
+        state.atelier = m.atelier ? JSON.parse(JSON.stringify(m.atelier)) : null;
         if (m.cam) Object.assign(state.cam, JSON.parse(JSON.stringify(m.cam)));
         if (m.render) Object.assign(state.render, JSON.parse(JSON.stringify(m.render)));
+        if (state.atelier) {
+          state.render.tech = 5;
+          if (state.atelier.visionDataUrl) uploadVisionTextureFromDataUrl(state.atelier.visionDataUrl);
+          compileAtelierToGPU(state.atelier);
+        } else {
+          if (state.render.tech === 5) state.render.tech = state.sliceModel ? 4 : 0;
+          restoreBaseShaderProgram();
+        }
         state.selectedIdx = 0; state.dirtyScene = true;
-        resetAccum(); syncUI(); SFX.sparkle();
+        resetAccum();
+        if (typeof renderAtelierUI === 'function') renderAtelierUI();
+        syncUI(); SFX.sparkle();
         elMemoryModal.classList.add('hidden');
         showToast(`🧠 Obra "${m.title}" cargada desde tu Grimorio`);
       });
@@ -9151,6 +11777,18 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
   document.getElementById('btnAiCloseStatus').addEventListener('click', () => elAiStatusRow.classList.add('hidden'));
   document.getElementById('btnAiFallback').addEventListener('click', async () => {
     if (!aiState.lastPrompt || aiState.busy) return;
+    if (aiState.buildMode === 'atelier') {
+      aiState.busy = true;
+      elBtnAiBuild.disabled = true;
+      try {
+        await runLocalAtelierOrchestra(aiState.lastPrompt, aiState.lastMode === 'edit' && Boolean(state.atelier));
+      } finally {
+        aiState.busy = false;
+        elBtnAiBuild.disabled = false;
+        elAiBuildLabel.textContent = 'Esculpir';
+      }
+      return;
+    }
     if (aiState.buildMode === 'slices') {
       aiState.busy = true;
       try {
@@ -9165,22 +11803,59 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
     if (aiState.visionPolish) runLocalAutoPolish();
   });
 
-  // Primary AI Mode Toggle: 🖨️ Capas IA (Default, Enfoque A, Zero Primitives) vs 🔷 Primitivas
+  // Primary AI Mode Cycle: 🎨 Atelier IA (Default, Limitless GLSL) -> 🖨️ Capas IA -> 🔷 Primitivas
   document.getElementById('btnAiSliceMode')?.addEventListener('click', () => {
-    aiState.buildMode = (aiState.buildMode === 'slices') ? 'primitives' : 'slices';
-    const isSlices = aiState.buildMode === 'slices';
-    const btn = document.getElementById('btnAiSliceMode');
-    const lbl = document.getElementById('aiSliceModeLabel');
-    if (btn) {
-      btn.classList.toggle('on-gold', isSlices);
-      btn.classList.toggle('on', !isSlices);
-      btn.firstChild.textContent = isSlices ? '🖨️ ' : '🔷 ';
-    }
-    if (lbl) lbl.textContent = isSlices ? 'Capas IA' : 'Primitivas';
+    const order = ['atelier', 'slices', 'primitives'];
+    aiState.buildMode = order[(order.indexOf(aiState.buildMode) + 1) % order.length];
+    syncAtelierButtons();
     SFX.select();
-    showToast(isSlices
-      ? '🖨️ Modo principal: IA imagina secciones horizontales por capas (sin primitivas)'
-      : '🔷 Modo clásico: IA construye con primitivas editables');
+    const hints = {
+      atelier: '🎨 Modo principal: Atelier Orquesta (escultura matemática GLSL sin límites + Visión + Diario)',
+      slices: '🖨️ Modo impresora 3D: IA imagina secciones horizontales por capas (sin primitivas)',
+      primitives: '🔷 Modo clásico: IA construye con primitivas editables'
+    };
+    showToast(hints[aiState.buildMode]);
+  });
+
+  // Live Artist Diary, Zone Locking & Signing Controls
+  document.getElementById('btnAtelierDiary')?.addEventListener('click', () => {
+    const dp = document.getElementById('atelierDiaryPanel');
+    if (!dp) return;
+    if (!state.atelier) {
+      elAiPrompt?.focus();
+      showToast('📓 Elige un chip o describe una obra para abrir el Diario en vivo');
+      return;
+    }
+    const isHidden = dp.classList.contains('hidden');
+    if (isHidden) {
+      dp.classList.remove('hidden', 'diary-min');
+    } else if (dp.classList.contains('diary-min')) {
+      dp.classList.remove('diary-min');
+    } else {
+      dp.classList.add('hidden');
+    }
+    SFX.select();
+  });
+  document.getElementById('btnMinDiary')?.addEventListener('click', () => {
+    document.getElementById('atelierDiaryPanel')?.classList.add('diary-min');
+    SFX.select();
+  });
+  document.getElementById('btnExpandDiary')?.addEventListener('click', () => {
+    document.getElementById('atelierDiaryPanel')?.classList.remove('diary-min');
+    SFX.select();
+  });
+  document.getElementById('btnCloseDiary')?.addEventListener('click', () => {
+    document.getElementById('atelierDiaryPanel')?.classList.add('hidden');
+    SFX.select();
+  });
+  document.getElementById('btnAtelierNew')?.addEventListener('click', clearAtelierToNew);
+  document.getElementById('btnAtelierSign')?.addEventListener('click', signCurrentAtelierArtwork);
+  document.getElementById('btnQuickSign')?.addEventListener('click', signCurrentAtelierArtwork);
+  document.getElementById('btnMiniSign')?.addEventListener('click', signCurrentAtelierArtwork);
+  document.getElementById('btnAtelierInterrupt')?.addEventListener('click', () => {
+    atelierInterruptRequested = true;
+    SFX.select();
+    showToast('⏸ Pausando tras este paso para darte el control');
   });
 
   // Print Aesthetic Toggle: 🔥 Filamento FDM vs 💎 Resina SLA UV
@@ -9250,6 +11925,7 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
   async function runPromptSculpt(prompt, requestedMode = 'auto') {
     if (aiState.busy) return;
     elAiPrompt.blur();
+    const useAtelier = aiState.buildMode === 'atelier';
     const useSlices = aiState.buildMode === 'slices';
     const mode = resolveAutoMode(prompt, requestedMode);
     aiState.lastPrompt = prompt; aiState.lastMode = mode;
@@ -9257,9 +11933,57 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
 
     aiState.busy = true;
     elBtnAiBuild.disabled = true;
-    elAiBuildLabel.textContent = useSlices ? 'Imprimiendo…' : 'Esculpiendo…';
+    elAiBuildLabel.textContent = useAtelier ? 'Creando…' : (useSlices ? 'Imprimiendo…' : 'Esculpiendo…');
 
-    // === PRIMARY ENGINE: ENFOQUE A (AI NATIVE HORIZONTAL CROSS-SECTIONS, ZERO PRIMITIVES) ===
+    // === PRIMARY MODE: LUMINA ATELIER ORQUESTA MIXTA (LIMITLESS GLSL + VISION + DIARY) ===
+    if (useAtelier) {
+      const isCoCreation = mode === 'edit' && Boolean(state.atelier);
+      if (!aiState.apiKey) {
+        try {
+          await runLocalAtelierOrchestra(prompt, isCoCreation);
+          aiState.chatHistory.push({ role: 'user', text: prompt }, { role: 'model', text: `Atelier: ${state.atelier?.title || prompt}` });
+          syncChatBadge();
+        } catch (err) {
+          showAiStatus(err?.message || 'Error en Atelier', 'error');
+          finishAiProgress('✕ Error en Atelier', true);
+        } finally {
+          aiState.busy = false;
+          elBtnAiBuild.disabled = false;
+          elAiBuildLabel.textContent = 'Esculpir';
+        }
+        return;
+      }
+
+      let pct = 10;
+      clearInterval(aiProgressTimer);
+      aiProgressTimer = setInterval(() => {
+        pct = pct + (52 - pct) * 0.12;
+        setAiProgress(pct, pct < 30 ? '🎨 Orquesta concibiendo Visión + GLSL…' : '🧱 Escribiendo funciones matemáticas SDF en GPU…');
+      }, 250);
+      try {
+        await runGeminiAtelierOrchestra(prompt, isCoCreation);
+        clearInterval(aiProgressTimer);
+        aiState.chatHistory.push({ role: 'user', text: prompt }, { role: 'model', text: `Atelier: ${state.atelier?.title || prompt}` });
+        if (aiState.chatHistory.length > 12) aiState.chatHistory.splice(0, 2);
+        syncChatBadge();
+      } catch (err) {
+        clearInterval(aiProgressTimer);
+        const msg = err?.message || String(err);
+        const isNet = err instanceof TypeError || /failed to fetch|network|cors|csp/i.test(msg);
+        const errMsg = isNet ? 'Conexión bloqueada o sin red. Pulsa "Usar motor instantáneo".' : msg;
+        showAiStatus(errMsg, 'error', true);
+        showToast(`⚠ Atelier IA: ${errMsg.slice(0, 90)}`);
+        finishAiProgress(`✕ ${errMsg.slice(0, 48)}`, true);
+      } finally {
+        clearInterval(aiProgressTimer);
+        aiState.busy = false;
+        elBtnAiBuild.disabled = false;
+        elAiBuildLabel.textContent = 'Esculpir';
+      }
+      return;
+    }
+
+    // === SECONDARY MODE: ENFOQUE A (AI NATIVE HORIZONTAL CROSS-SECTIONS, ZERO PRIMITIVES) ===
     if (useSlices) {
       if (!aiState.apiKey) {
         try {
@@ -9314,7 +12038,7 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
       return;
     }
 
-    // === SECONDARY CLASSIC MODE: PRIMITIVE SCENE BUILDER ===
+    // === CLASSIC MODE: PRIMITIVE SCENE BUILDER ===
     if (!aiState.apiKey) {
       try {
         setAiProgress(12, '✦ Analizando instrucción…');
@@ -9414,6 +12138,7 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
   syncAiBadge();
   syncMemoryUI();
   syncChatBadge();
+  syncAtelierButtons();
   if (!tryLoadSceneFromHash()) {
     loadPreset('studio', false);
   }
