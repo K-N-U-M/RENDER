@@ -4078,13 +4078,28 @@ void main() {
   }
 
   function initWebGL() {
-    gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+    const glAttempts = [
+      { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' },
+      { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'default' },
+      { failIfMajorPerformanceCaveat: false },
+      undefined
+    ];
+    gl = null;
+    for (const attrs of glAttempts) {
+      try { gl = attrs ? canvas.getContext('webgl2', attrs) : canvas.getContext('webgl2'); } catch (_) { gl = null; }
+      if (gl) break;
+    }
     if (!gl) {
+      const probe = document.createElement('canvas');
+      const hasWebGL1 = Boolean(probe.getContext('webgl') || probe.getContext('experimental-webgl'));
       document.getElementById('glError').classList.remove('hidden');
-      document.getElementById('glErrorMsg').textContent = 'Tu navegador o entorno no soporta WebGL 2. Prueba abrirlo en Chrome, Edge, Firefox o Safari actualizado.';
+      document.getElementById('glErrorMsg').textContent = hasWebGL1
+        ? 'El navegador ha bloqueado WebGL 2 (normalmente tras un cuelgue de la GPU). Cierra y reabre el navegador por completo y comprueba que la "aceleración por hardware" está activada en Ajustes → Sistema.'
+        : 'WebGL está desactivado en este navegador. Activa la "aceleración por hardware" en Ajustes → Sistema, reinicia el navegador y revisa chrome://gpu.';
       return false;
     }
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); });
+    canvas.addEventListener('webglcontextrestored', () => { location.reload(); });
 
     // Detect software renderer (SwiftShader/llvmpipe) to keep startup & raymarching ultra-responsive!
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
