@@ -1098,11 +1098,11 @@
           </div>
 
           <div class="chips-row">
-            <button type="button" data-chip="Una catedral gótica sumergida de obsidiana erosionada y coral bioluminiscente donde un monolito de mercurio levita hacia un eclipse dorado" class="chip chip-gold">🎨 Catedral Abismal</button>
-            <button type="button" data-chip="Un santuario surrealista en un desierto crepuscular con escalinatas flotantes, anillos de oro derretido y lágrimas de cristal iridiscente" class="chip" style="color:var(--cyan)">⏳ Relicario Surreal</button>
-            <button type="button" data-chip="Un jardín alienígena nocturno con árboles fractales entrelazados, loto de diamante luminoso y estanque de espejo oscuro" class="chip chip-gold">🌸 Bosque Fractal</button>
+            <button type="button" data-chip="Una guitarra acústica artesanal de madera de abeto tallada por 3 sombras con boca armónica hueca, mástil y cuerdas de latón" class="chip chip-gold">🎸 Guitarra 3-Vistas</button>
+            <button type="button" data-chip="Un bonsái vivo en maceta de cerámica azul torneada sobre roca erosionada con crecimiento orgánico ramificado" class="chip" style="color:var(--cyan)">🌳 Bonsái Vivo</button>
+            <button type="button" data-chip="Una escultura heroica de guerrero en bronce patinado con anatomía continua y capa roja simulada al viento" class="chip chip-gold">⚔️ Figura & Capa</button>
+            <button type="button" data-chip="Una catedral gótica sumergida de obsidiana erosionada y coral bioluminiscente donde un monolito de mercurio levita hacia un eclipse dorado" class="chip">🎨 Catedral Abismal</button>
             <button type="button" data-chip="Un coloso mitológico emergiendo de acantilados de basalto fracturado con vetas de oro fundido kintsugi y halos astrales" class="chip">🗿 Coloso Kintsugi</button>
-            <button type="button" data-chip="Una metrópolis ciberpunk monolítica bajo lluvia ácida con puentes suspendidos, hologramas de neón y monolito cristalino" class="chip">🌃 Ciudad Monolito</button>
             <button type="button" data-chip="Imprime por capas una taza artesanal de cerámica cobalto hueca con asa curvada, borde de oro y café luminoso" class="chip">☕ Taza Hueca</button>
             <button type="button" id="btnSurprise" class="chip chip-gold">✦ Sorpréndeme</button>
           </div>
@@ -1682,7 +1682,7 @@
 
   const MAX_PRIMS = 28;
   const MAX_SCENE_OBJS = 64;
-  const VOL_RES = 64;
+  const VOL_RES = 80;
   const PRIM_NAMES = ['Esfera', 'Cubo', 'Cilindro', 'Cono', 'Toroide', 'Cápsula', 'Elipsoide', 'Torno'];
   const TECH_LABELS = ['🔷 Analítico', '🫧 Volumen SDF', '🧱 Vóxeles DDA', '✨ Surfels', '🖨️ Impresora 3D', '🎨 Atelier Orquesta'];
 
@@ -1854,6 +1854,7 @@ uniform int u_printStyle; // 0: FDM Filament, 1: SLA Resin
 uniform sampler2D u_visionTex; // 256^2 Vision Painting Texture for Atelier Sky & 2.5D Relief
 uniform float u_visionMix;
 uniform vec4 u_atelierParams; // x: seedPhase, y: mistDensity, z: detailScale, w: floorOverride (>0.5 hides studio plane)
+uniform int u_hasMatter; // >0 when Atelier sculpted pure-matter 3D volume is active in u_volTex
 
 uint g_seed;
 uint pcgHash(uint v) {
@@ -2287,7 +2288,7 @@ float volSampleSD(vec3 uvw) {
 }
 
 vec3 volSmoothNormal(vec3 uvw) {
-  float eps = 1.0 / 64.0;
+  float eps = 1.0 / ${VOL_RES}.0;
   float gx = volSampleSD(uvw + vec3(eps, 0.0, 0.0)) - volSampleSD(uvw - vec3(eps, 0.0, 0.0));
   float gy = volSampleSD(uvw + vec3(0.0, eps, 0.0)) - volSampleSD(uvw - vec3(0.0, eps, 0.0));
   float gz = volSampleSD(uvw + vec3(0.0, 0.0, eps)) - volSampleSD(uvw - vec3(0.0, 0.0, eps));
@@ -2298,7 +2299,7 @@ vec3 volSmoothNormal(vec3 uvw) {
 
 bool hitVolumeSDF(vec3 ro, vec3 rd, float tMin, float tMax, bool printerMode, out float tOut, out vec3 nOut, out int matIdx, out int hitFlag) {
   hitFlag = 0;
-  vec3 bmax = u_volMin + u_volCellSize * 64.0;
+  vec3 bmax = u_volMin + u_volCellSize * ${VOL_RES}.0;
   bool isSlicing = u_printCutY < (bmax.y - 0.004);
   if (isSlicing) bmax.y = u_printCutY;
   if (bmax.y <= u_volMin.y + 0.002) return false;
@@ -2319,7 +2320,7 @@ bool hitVolumeSDF(vec3 ro, vec3 rd, float tMin, float tMax, bool printerMode, ou
       if (isShell || isInfill) {
         tOut = tEn;
         nOut = vec3(0.0, 1.0, 0.0);
-        ivec3 cellCap = clamp(ivec3(uvwCap * 64.0), ivec3(0), ivec3(63));
+        ivec3 cellCap = clamp(ivec3(uvwCap * ${VOL_RES}.0), ivec3(0), ivec3(${VOL_RES - 1}));
         matIdx = int(texelFetch(u_volTex, cellCap, 0).g * 255.0 + 0.5);
         hitFlag = isShell ? 2 : 1;
         return true;
@@ -2330,7 +2331,7 @@ bool hitVolumeSDF(vec3 ro, vec3 rd, float tMin, float tMax, bool printerMode, ou
   float t = tEn;
   vec3 uvw0 = (ro + rd * t - u_volMin) * u_volInvSize;
   float sgn = volSampleSD(uvw0) < 0.0 ? -1.0 : 1.0;
-  for (int i = 0; i < 84; i++) {
+  for (int i = 0; i < 104; i++) {
     vec3 p = ro + rd * t;
     vec3 uvw = (p - u_volMin) * u_volInvSize;
     float d = volSampleSD(uvw) * sgn;
@@ -2343,19 +2344,43 @@ bool hitVolumeSDF(vec3 ro, vec3 rd, float tMin, float tMax, bool printerMode, ou
         sn = normalize(sn + vec3(0.0, sin(p.y * layerFreq) * amp, 0.0));
       }
       nOut = sn;
-      ivec3 cell = clamp(ivec3(uvw * 64.0), ivec3(0), ivec3(63));
+      ivec3 cell = clamp(ivec3(uvw * ${VOL_RES}.0), ivec3(0), ivec3(${VOL_RES - 1}));
       matIdx = int(texelFetch(u_volTex, cell, 0).g * 255.0 + 0.5);
       if (isSlicing && abs(p.y - u_printCutY) < 0.048) hitFlag = 2;
       return true;
     }
-    t += max(d * 0.68, 0.005);
+    t += max(d * 0.68, 0.004);
     if (t > tEx) break;
   }
   return false;
 }
 
+bool isVolumeSDFOccluded(vec3 ro, vec3 rd, float tMin, float tMax, out int matIdx) {
+  matIdx = 0;
+  vec3 bmax = u_volMin + u_volCellSize * ${VOL_RES}.0;
+  if (u_printCutY < (bmax.y - 0.004)) bmax.y = u_printCutY;
+  if (bmax.y <= u_volMin.y + 0.002) return false;
+  float tEn, tEx; vec3 nBox;
+  if (!hitAABB(ro, rd, u_volMin, bmax, tMin, tMax, tEn, tEx, nBox)) return false;
+
+  float cellMax = max(u_volCellSize.x, max(u_volCellSize.y, u_volCellSize.z));
+  float t = max(tEn, max(tMin, cellMax * 1.25));
+  for (int i = 0; i < 72; i++) {
+    if (t > tEx) break;
+    vec3 uvw = (ro + rd * t - u_volMin) * u_volInvSize;
+    float d = volSampleSD(uvw);
+    if (d < 0.0005) {
+      ivec3 cell = clamp(ivec3(uvw * ${VOL_RES}.0), ivec3(0), ivec3(${VOL_RES - 1}));
+      matIdx = int(texelFetch(u_volTex, cell, 0).g * 255.0 + 0.5);
+      return true;
+    }
+    t += max(d * 0.78, cellMax * 0.45);
+  }
+  return false;
+}
+
 bool hitVoxelsDDA(vec3 ro, vec3 rd, float tMin, float tMax, bool surfelsMode, out float tOut, out vec3 nOut, out int matIdx) {
-  vec3 bmax = u_volMin + u_volCellSize * 64.0;
+  vec3 bmax = u_volMin + u_volCellSize * ${VOL_RES}.0;
   if (u_printCutY < bmax.y) bmax.y = u_printCutY;
   if (bmax.y <= u_volMin.y + 0.002) return false;
   float tEn, tEx; vec3 nEnter;
@@ -2363,7 +2388,7 @@ bool hitVoxelsDDA(vec3 ro, vec3 rd, float tMin, float tMax, bool surfelsMode, ou
 
   vec3 pStart = ro + rd * (tEn + 0.0005);
   vec3 gridPos = (pStart - u_volMin) / u_volCellSize;
-  ivec3 cell = clamp(ivec3(floor(gridPos)), ivec3(0), ivec3(63));
+  ivec3 cell = clamp(ivec3(floor(gridPos)), ivec3(0), ivec3(${VOL_RES - 1}));
   ivec3 stepDir = ivec3(rd.x >= 0.0 ? 1 : -1, rd.y >= 0.0 ? 1 : -1, rd.z >= 0.0 ? 1 : -1);
 
   vec3 safeRd = vec3(
@@ -2383,7 +2408,7 @@ bool hitVoxelsDDA(vec3 ro, vec3 rd, float tMin, float tMax, bool surfelsMode, ou
   vec3 currN = nEnter;
   float surfelR = max(u_volCellSize.x, max(u_volCellSize.y, u_volCellSize.z)) * 0.64;
 
-  for (int i = 0; i < 136; i++) {
+  for (int i = 0; i < ${Math.ceil(VOL_RES * 2.25)}; i++) {
     vec4 v = texelFetch(u_volTex, cell, 0);
     if (v.a > 0.5) {
       if (!surfelsMode) {
@@ -2393,7 +2418,7 @@ bool hitVoxelsDDA(vec3 ro, vec3 rd, float tMin, float tMax, bool surfelsMode, ou
         return true;
       } else {
         vec3 cCenter = u_volMin + (vec3(cell) + 0.5) * u_volCellSize;
-        vec3 uvw = (vec3(cell) + 0.5) / 64.0;
+        vec3 uvw = (vec3(cell) + 0.5) / ${VOL_RES}.0;
         vec3 sn = volSmoothNormal(uvw);
         float denom = dot(rd, sn);
         if (abs(denom) > 1e-4) {
@@ -2428,7 +2453,7 @@ bool hitVoxelsDDA(vec3 ro, vec3 rd, float tMin, float tMax, bool surfelsMode, ou
         currN = vec3(0.0, 0.0, -float(stepDir.z));
       }
     }
-    if (cell.x < 0 || cell.x >= 64 || cell.y < 0 || cell.y >= 64 || cell.z < 0 || cell.z >= 64 || tCurr > tEx) break;
+    if (cell.x < 0 || cell.x >= ${VOL_RES} || cell.y < 0 || cell.y >= ${VOL_RES} || cell.z < 0 || cell.z >= ${VOL_RES} || tCurr > tEx) break;
   }
   return false;
 }
@@ -2676,6 +2701,26 @@ bool hitAtelierArtwork(vec3 ro, vec3 rd, float tMin, float tMax, out float tOut,
   return false;
 }`}
 
+void applyMatterMicroDetail(vec3 p, int mIdx, inout vec3 n, inout Material m) {
+  float dk = 0.0;
+  for (int i = 0; i < MAX_PRIMS; i++) {
+    if (i == mIdx) { dk = u_extraMat[i].y; break; }
+  }
+  if (dk < 0.5) return;
+  vec3 dp = p * (dk < 1.5 ? vec3(5.0, 26.0, 5.0) : (dk < 2.5 ? vec3(14.0) : (dk < 3.5 ? vec3(42.0, 42.0, 42.0) : vec3(9.0, 22.0, 9.0))));
+  float n1 = atNoise3(dp);
+  float n2 = atNoise3(dp + vec3(0.31, 0.17, 0.43));
+  float amp = dk < 1.5 ? 0.055 : (dk < 2.5 ? 0.095 : (dk < 3.5 ? 0.045 : 0.08));
+  n = normalize(n + vec3(n1 - 0.5, (n2 - 0.5) * 0.6, n2 - n1) * amp);
+  m.roughness = clamp(m.roughness + (n1 - 0.5) * 0.14, 0.02, 0.98);
+  if (dk > 0.5 && dk < 1.5) {
+    float ring = sin(length(p.xz * 7.5 + n1 * 1.8) * 6.0) * 0.5 + 0.5;
+    m.albedo *= mix(0.84, 1.08, ring);
+  } else if (dk > 1.5 && dk < 2.5) {
+    m.albedo *= mix(0.88, 1.08, n1);
+  }
+}
+
 bool intersectScene(vec3 ro, vec3 rd, float tMin, float tMax, out HitInfo hit) {
   hit.t = tMax;
   hit.lightTag = 0;
@@ -2775,6 +2820,24 @@ bool intersectScene(vec3 ro, vec3 rd, float tMin, float tMax, out HitInfo hit) {
       hit.mat = mAt;
       hit.lightTag = 0;
       found = true;
+    }
+    if (u_hasMatter > 0) {
+      float tM = hit.t;
+      vec3 nM = vec3(0.0, 1.0, 0.0);
+      int mIdxM = 0;
+      int hfM = 0;
+      if (hitVolumeSDF(ro, rd, tMin, hit.t, false, tM, nM, mIdxM, hfM) && tM < hit.t) {
+        Material mM;
+        readMatByIndex(mIdxM, mM);
+        vec3 pM = ro + rd * tM;
+        applyMatterMicroDetail(pM, mIdxM, nM, mM);
+        hit.t = tM;
+        hit.pos = pM;
+        hit.normal = nM;
+        hit.mat = mM;
+        hit.lightTag = 0;
+        found = true;
+      }
     }
   } else if (u_renderTech == 0) {
   for (int i = 0; i < MAX_PRIMS; i++) {
@@ -3011,26 +3074,36 @@ bool isOccludedFast(vec3 ro, vec3 rd, float maxDist) {
   float tLim = maxDist - 0.002;
   if (tLim <= 0.002) return false;
 
-${hasAtelierZones ? `  if (u_renderTech == 5) {
-    float tEnA, tExA;
-    if (!hitAtelierBox(ro, rd, vec3(-12.2, -0.35, -12.2), vec3(12.2, 4.35, 12.2), tLim, tEnA, tExA)) return false;
-    float tA = max(0.004, tEnA);
-    float limA = min(tLim, tExA);
-    Material dmA;
-    for (int i = 0; i < ${fastMode ? 16 : 28}; i++) {
-      if (tA > limA) break;
-      float dA = evalAtelierSDF(ro + rd * tA, dmA);
-      if (dA < 0.0025) {
-        if (dmA.transmission > 0.65 && rand() < dmA.transmission * 0.58) {
-          tA += 0.025;
-          continue;
-        }
-        return true;
+  if (u_renderTech == 5) {
+    if (u_hasMatter > 0) {
+      int mIdxM = 0;
+      float cellBias = max(0.026, max(u_volCellSize.x, max(u_volCellSize.y, u_volCellSize.z)) * 1.25);
+      if (isVolumeSDFOccluded(ro, rd, cellBias, tLim, mIdxM)) {
+        Material mSh;
+        readMatByIndex(mIdxM, mSh);
+        if (!(mSh.transmission > 0.65 && rand() < mSh.transmission * 0.58)) return true;
       }
-      tA += max(dA * 0.85, 0.012);
     }
+${hasAtelierZones ? `    float tEnA, tExA;
+    if (hitAtelierBox(ro, rd, vec3(-12.2, -0.35, -12.2), vec3(12.2, 4.35, 12.2), tLim, tEnA, tExA)) {
+      float tA = max(0.004, tEnA);
+      float limA = min(tLim, tExA);
+      Material dmA;
+      for (int i = 0; i < ${fastMode ? 16 : 28}; i++) {
+        if (tA > limA) break;
+        float dA = evalAtelierSDF(ro + rd * tA, dmA);
+        if (dA < 0.0025) {
+          if (dmA.transmission > 0.65 && rand() < dmA.transmission * 0.58) {
+            tA += 0.025;
+            continue;
+          }
+          return true;
+        }
+        tA += max(dA * 0.85, 0.012);
+      }
+    }` : ''}
     return false;
-  }` : ''}
+  }
 
   if (u_renderTech != 0) {
     float tV; vec3 nV; int mIdx; int hf;
@@ -3960,7 +4033,8 @@ void main() {
       printStyle: gl.getUniformLocation(prog, 'u_printStyle'),
       visionTex: gl.getUniformLocation(prog, 'u_visionTex'),
       visionMix: gl.getUniformLocation(prog, 'u_visionMix'),
-      atelierParams: gl.getUniformLocation(prog, 'u_atelierParams')
+      atelierParams: gl.getUniformLocation(prog, 'u_atelierParams'),
+      hasMatter: gl.getUniformLocation(prog, 'u_hasMatter')
     };
   }
 
@@ -4037,6 +4111,14 @@ void main() {
   function compileAtelierToGPU(atelierObj, fallbackPrevZones = null) {
     if (!gl || gl.isContextLost() || !atelierObj) return { ok: false, error: 'WebGL context unavailable' };
     const t0 = performance.now();
+    const activeGlslZones = (atelierObj.zones || []).filter(z => z && z.visible !== false && typeof z.glsl === 'string' && z.glsl.trim().length > 0);
+    if (activeGlslZones.length === 0 && basePtProg) {
+      if (ptProg && ptProg !== basePtProg) gl.deleteProgram(ptProg);
+      ptProg = basePtProg;
+      ptLoc = basePtLoc;
+      state.render.compileMs = 0;
+      return { ok: true, error: '' };
+    }
     (atelierObj.zones || []).forEach(z => { if (z && z.glsl) z.glsl = sanitizeZoneGlsl(z.glsl); });
 
     let fsSrc = buildPathTraceFragmentShader(atelierObj, isSoftwareGL);
@@ -4972,31 +5054,769 @@ void main() {
     }
   }
 
+  // =========================================================================
+  // TALLER PURO DE MATERIA (Cero primitivas, cero archivos externos)
+  // 1) Tallado 3 Sombras (silhouette3)  2) Esqueleto+Piel (skeleton)
+  // 3) Torno/Extrusión (lathe/extrude) 4) Tela física (cloth)
+  // 5) Crecimiento orgánico (growth)   6) Erosión/Arcilla (erosion)
+  // =========================================================================
+  function atCpuHash(x, y, z) {
+    let n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453123;
+    return n - Math.floor(n);
+  }
+  function atCpuNoise3(x, y, z) {
+    const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+    const fx = x - ix, fy = y - iy, fz = z - iz;
+    const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy), uz = fz * fz * (3 - 2 * fz);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const c000 = atCpuHash(ix, iy, iz), c100 = atCpuHash(ix + 1, iy, iz);
+    const c010 = atCpuHash(ix, iy + 1, iz), c110 = atCpuHash(ix + 1, iy + 1, iz);
+    const c001 = atCpuHash(ix, iy, iz + 1), c101 = atCpuHash(ix + 1, iy, iz + 1);
+    const c011 = atCpuHash(ix, iy + 1, iz + 1), c111 = atCpuHash(ix + 1, iy + 1, iz + 1);
+    return lerp(lerp(lerp(c000, c100, ux), lerp(c010, c110, ux), uy), lerp(lerp(c001, c101, ux), lerp(c011, c111, ux), uy), uz);
+  }
+  function atCpuSmin(a, b, k) {
+    if (k <= 0.002) return a < b ? a : b;
+    const h = Math.max(0, Math.min(1, 0.5 + 0.5 * (b - a) / k));
+    return b * (1 - h) + a * h - k * h * (1 - h);
+  }
+  function atCpuSmax(a, b, k) {
+    if (k <= 0.002) return a > b ? a : b;
+    const h = Math.max(0, Math.min(1, 0.5 - 0.5 * (b - a) / k));
+    return b * (1 - h) + a * h + k * h * (1 - h);
+  }
+  function atBuildPolyGrid2D(pts, G = 48) {
+    const clean = (Array.isArray(pts) && pts.length >= 3)
+      ? pts.map(p => Array.isArray(p) ? [Number(p[0]) || 0, Number(p[1]) || 0] : [Number(p?.u) || 0, Number(p?.v) || 0])
+      : [[-0.85, -0.85], [0.85, -0.85], [0.85, 0.85], [-0.85, 0.85]];
+    const data = new Float32Array(G * G);
+    const span = 2.5; // covers [-1.25 .. 1.25]
+    for (let j = 0; j < G; j++) {
+      const v = -1.25 + (j / (G - 1)) * span;
+      for (let i = 0; i < G; i++) {
+        const u = -1.25 + (i / (G - 1)) * span;
+        data[j * G + i] = sdPolygon2D(u, v, clean);
+      }
+    }
+    return { G, data, invSpan: (G - 1) / span };
+  }
+  function atSamplePolyGrid2D(gObj, u, v) {
+    if (!gObj) return Math.hypot(u, v) - 0.82;
+    const cu = Math.max(-1.25, Math.min(1.25, u));
+    const cv = Math.max(-1.25, Math.min(1.25, v));
+    const gx = (cu + 1.25) * gObj.invSpan;
+    const gy = (cv + 1.25) * gObj.invSpan;
+    const ix = Math.min(gObj.G - 2, Math.max(0, gx | 0));
+    const iy = Math.min(gObj.G - 2, Math.max(0, gy | 0));
+    const tx = gx - ix, ty = gy - iy;
+    const G = gObj.G, d = gObj.data;
+    const i0 = iy * G + ix;
+    const d00 = d[i0], d10 = d[i0 + 1], d01 = d[i0 + G], d11 = d[i0 + G + 1];
+    const base = (d00 * (1 - tx) + d10 * tx) * (1 - ty) + (d01 * (1 - tx) + d11 * tx) * ty;
+    const excess = Math.hypot(Math.max(0, Math.abs(u) - 1.25), Math.max(0, Math.abs(v) - 1.25));
+    return base + excess;
+  }
+  function atSdConeCapsule(px, py, pz, ax, ay, az, ra, bx, by, bz, rb) {
+    const bax = bx - ax, bay = by - ay, baz = bz - az;
+    const ba2 = bax * bax + bay * bay + baz * baz;
+    if (ba2 < 1e-8) return Math.hypot(px - ax, py - ay, pz - az) - Math.max(ra, rb);
+    const pax = px - ax, pay = py - ay, paz = pz - az;
+    const t = Math.max(0, Math.min(1, (pax * bax + pay * bay + paz * baz) / ba2));
+    const dx = pax - bax * t, dy = pay - bay * t, dz = paz - baz * t;
+    return Math.hypot(dx, dy, dz) - (ra + (rb - ra) * t);
+  }
+  function atSdTriangle3D(px, py, pz, ax, ay, az, bx, by, bz, cx, cy, cz) {
+    const bax = bx - ax, bay = by - ay, baz = bz - az;
+    const cax = cx - ax, cay = cy - ay, caz = cz - az;
+    const pax = px - ax, pay = py - ay, paz = pz - az;
+    const nx = bay * caz - baz * cay, ny = baz * cax - bax * caz, nz = bax * cay - bay * cax;
+    const n2 = nx * nx + ny * ny + nz * nz || 1e-9;
+    // Project point onto plane, compute barycentric clamped triangle distance
+    const distPlane = (pax * nx + pay * ny + paz * nz) / Math.sqrt(n2);
+    const qx = px - nx * (distPlane / Math.sqrt(n2));
+    const qy = py - ny * (distPlane / Math.sqrt(n2));
+    const qz = pz - nz * (distPlane / Math.sqrt(n2));
+    const v0x = cx - ax, v0y = cy - ay, v0z = cz - az;
+    const v1x = bx - ax, v1y = by - ay, v1z = bz - az;
+    const v2x = qx - ax, v2y = qy - ay, v2z = qz - az;
+    const d00 = v0x * v0x + v0y * v0y + v0z * v0z;
+    const d01 = v0x * v1x + v0y * v1y + v0z * v1z;
+    const d02 = v0x * v2x + v0y * v2y + v0z * v2z;
+    const d11 = v1x * v1x + v1y * v1y + v1z * v1z;
+    const d12 = v1x * v2x + v1y * v2y + v1z * v2z;
+    const invD = 1 / (d00 * d11 - d01 * d01 || 1e-9);
+    let u = (d11 * d02 - d01 * d12) * invD;
+    let v = (d00 * d12 - d01 * d02) * invD;
+    if (u >= 0 && v >= 0 && u + v <= 1) return Math.abs(distPlane);
+    // Clamp to nearest edge
+    const segDist = (x0, y0, z0, x1, y1, z1) => {
+      const ex = x1 - x0, ey = y1 - y0, ez = z1 - z0;
+      const e2 = ex * ex + ey * ey + ez * ez || 1e-9;
+      const s = Math.max(0, Math.min(1, ((px - x0) * ex + (py - y0) * ey + (pz - z0) * ez) / e2));
+      return Math.hypot(px - (x0 + ex * s), py - (y0 + ey * s), pz - (z0 + ez * s));
+    };
+    return Math.min(segDist(ax, ay, az, bx, by, bz), Math.min(segDist(bx, by, bz, cx, cy, cz), segDist(cx, cy, cz, ax, ay, az)));
+  }
+  function atSdPolyline2D(r, y, pts, closed) {
+    let minD2 = 1e12;
+    const cnt = closed ? pts.length : pts.length - 1;
+    for (let i = 0; i < cnt; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      const ex = b[0] - a[0], ey = b[1] - a[1];
+      const e2 = ex * ex + ey * ey || 1e-9;
+      const t = Math.max(0, Math.min(1, ((r - a[0]) * ex + (y - a[1]) * ey) / e2));
+      const dx = r - (a[0] + ex * t), dy = y - (a[1] + ey * t);
+      const d2 = dx * dx + dy * dy;
+      if (d2 < minD2) minD2 = d2;
+    }
+    return Math.sqrt(minD2);
+  }
+  function atBuildGrowthSegments(op) {
+    const root = op.root || [0, 0, 0];
+    const d0 = op.dir || [0, 1, 0];
+    const dl = Math.hypot(d0[0], d0[1], d0[2]) || 1;
+    const dirN = [d0[0] / dl, d0[1] / dl, d0[2] / dl];
+    const baseLen = clampNum(op.length, 0.2, 2.8, 0.95);
+    const baseRad = clampNum(op.radius, 0.02, 0.45, 0.12);
+    const maxLevels = Math.round(clampNum(op.levels, 2, 5, 4));
+    const spread = clampNum(op.spread, 0.15, 1.15, 0.56);
+    const tropism = clampNum(op.tropism, -0.4, 0.6, 0.18);
+    let seed = Math.round(op.seed || 42) >>> 0;
+    const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return (seed & 0xfffffff) / 0x10000000; };
+    const segs = [];
+    const tips = [];
+    const q = [{ p: root, dir: dirN, len: baseLen, rad: baseRad, lvl: 0 }];
+    while (q.length > 0 && segs.length < 140) {
+      const cur = q.shift();
+      // 2 sub-steps per branch for organic curve
+      const midDir = [
+        cur.dir[0] + (rng() - 0.5) * spread * 0.35,
+        cur.dir[1] + tropism * 0.25 + (rng() - 0.5) * 0.12,
+        cur.dir[2] + (rng() - 0.5) * spread * 0.35
+      ];
+      const ml = Math.hypot(midDir[0], midDir[1], midDir[2]) || 1;
+      const md = [midDir[0] / ml, midDir[1] / ml, midDir[2] / ml];
+      const pMid = [cur.p[0] + cur.dir[0] * cur.len * 0.5, cur.p[1] + cur.dir[1] * cur.len * 0.5, cur.p[2] + cur.dir[2] * cur.len * 0.5];
+      const pEnd = [pMid[0] + md[0] * cur.len * 0.52, pMid[1] + md[1] * cur.len * 0.52, pMid[2] + md[2] * cur.len * 0.52];
+      const rMid = cur.rad * 0.82;
+      const rEnd = cur.rad * 0.65;
+      segs.push([cur.p[0], cur.p[1], cur.p[2], cur.rad, pMid[0], pMid[1], pMid[2], rMid]);
+      segs.push([pMid[0], pMid[1], pMid[2], rMid, pEnd[0], pEnd[1], pEnd[2], rEnd]);
+      if (cur.lvl + 1 < maxLevels) {
+        const forks = cur.lvl === 0 ? 3 : 2;
+        const basePhi = rng() * Math.PI * 2;
+        for (let k = 0; k < forks; k++) {
+          const phi = basePhi + (k / forks) * Math.PI * 2 + (rng() - 0.5) * 0.6;
+          const tilt = spread * (0.65 + rng() * 0.55);
+          const nx = md[0] + Math.cos(phi) * tilt;
+          const ny = md[1] + tropism * (cur.lvl * 0.16) + 0.18;
+          const nz = md[2] + Math.sin(phi) * tilt;
+          const nl = Math.hypot(nx, ny, nz) || 1;
+          q.push({ p: pEnd, dir: [nx / nl, ny / nl, nz / nl], len: cur.len * (0.68 + rng() * 0.12), rad: rEnd * 0.84, lvl: cur.lvl + 1 });
+        }
+      } else {
+        tips.push([pEnd[0], pEnd[1], pEnd[2], Math.max(0.16, baseRad * 1.9 + rng() * 0.14)]);
+      }
+    }
+    return { segs, tips };
+  }
+
+  let lastBakedMatterSig = '';
+  let lastBakedMatterMats = null;
+  let lastBakedMatterMs = 0;
+
+  function bakeAtelierMatterToVolume3D(atelierObj) {
+    if (!gl || !volTex || !atelierObj) return { hasMatter: false, mats: [], bakeMs: 0 };
+    const zones = (atelierObj.zones || []).filter(z => z && z.visible !== false && Array.isArray(z.ops) && z.ops.length > 0);
+    if (zones.length === 0) return { hasMatter: false, mats: [], bakeMs: 0 };
+
+    const sigObj = zones.map(z => ({ id: z.id, m: z.material, o: z.ops }));
+    const sig = JSON.stringify(sigObj);
+    if (lastBakedMatterSig === sig && lastBakedMatterMats) {
+      return { hasMatter: true, mats: lastBakedMatterMats, bakeMs: lastBakedMatterMs || 1 };
+    }
+
+    const t0 = performance.now();
+    const detailMap = { liso: 0, madera: 1, piedra: 2, tela: 3, corteza: 4, organico: 4 };
+    const mats = [];
+    const registerMat = (mSpec) => {
+      const m = Object.assign({
+        albedo: [0.82, 0.78, 0.72], metallic: 0.0, roughness: 0.38,
+        transmission: 0.0, ior: 1.5, clearcoat: 0.0, iridescence: 0.0,
+        emitColor: [1.0, 0.85, 0.5], emitStrength: 0.0, detailKind: 0
+      }, mSpec || {});
+      const dk = typeof m.detailKind === 'string' ? (detailMap[m.detailKind.toLowerCase()] ?? 0) : Number(m.detailKind || 0);
+      m.detailKind = dk;
+      if (mats.length < MAX_PRIMS) {
+        mats.push(m);
+        return mats.length - 1;
+      }
+      return mats.length - 1;
+    };
+
+    // Normalize operations and collect tight world bounding box
+    const compiledOps = [];
+    let minX = 1e9, minY = 1e9, minZ = 1e9, maxX = -1e9, maxY = -1e9, maxZ = -1e9;
+    const expandBox = (x0, y0, z0, x1, y1, z1) => {
+      if (x0 < minX) minX = x0; if (y0 < minY) minY = y0; if (z0 < minZ) minZ = z0;
+      if (x1 > maxX) maxX = x1; if (y1 > maxY) maxY = y1; if (z1 > maxZ) maxZ = z1;
+    };
+
+    for (const z of zones) {
+      const zoneMatIdx = registerMat(z.material);
+      for (const raw of z.ops) {
+        if (!raw || !raw.op) continue;
+        const mIdx = raw.material ? registerMat(raw.material) : zoneMatIdx;
+        const op = { ...raw, _matIdx: mIdx };
+        if (op.op === 'silhouette3' || op.op === 'extrude') {
+          const c = op.center || [0, 1.0, 0];
+          const sz = op.size || [1.2, 1.6, 0.7];
+          const hx = (sz[0] || 1) * 0.55, hy = (sz[1] || 1) * 0.55, hz = ((op.depth || sz[2] || 0.6)) * 0.55;
+          const rMax = Math.hypot(hx, hz) + 0.12;
+          if (op.op === 'silhouette3') {
+            op._gFront = atBuildPolyGrid2D(op.front, 52);
+            op._gSide = op.side ? atBuildPolyGrid2D(op.side, 52) : null;
+            op._gTop = op.top ? atBuildPolyGrid2D(op.top, 52) : null;
+          } else {
+            op._gShape = atBuildPolyGrid2D(op.shape || op.front, 52);
+          }
+          op._bmin = [c[0] - rMax, c[1] - hy - 0.1, c[2] - rMax];
+          op._bmax = [c[0] + rMax, c[1] + hy + 0.1, c[2] + rMax];
+          if (!op.subtract) expandBox(...op._bmin, ...op._bmax);
+        } else if (op.op === 'skeleton') {
+          const segs = [];
+          let sx0 = 1e9, sy0 = 1e9, sz0 = 1e9, sx1 = -1e9, sy1 = -1e9, sz1 = -1e9;
+          for (const br of (op.branches || [])) {
+            if (!Array.isArray(br) || br.length < 2) continue;
+            for (let i = 0; i < br.length - 1; i++) {
+              const a = br[i], b = br[i + 1];
+              const ra = clampNum(a[3], 0.015, 0.9, 0.08), rb = clampNum(b[3], 0.015, 0.9, 0.07);
+              const s = [a[0], a[1], a[2], ra, b[0], b[1], b[2], rb];
+              segs.push(s);
+              const mr = Math.max(ra, rb) + 0.15;
+              sx0 = Math.min(sx0, a[0] - mr, b[0] - mr); sx1 = Math.max(sx1, a[0] + mr, b[0] + mr);
+              sy0 = Math.min(sy0, a[1] - mr, b[1] - mr); sy1 = Math.max(sy1, a[1] + mr, b[1] + mr);
+              sz0 = Math.min(sz0, a[2] - mr, b[2] - mr); sz1 = Math.max(sz1, a[2] + mr, b[2] + mr);
+            }
+          }
+          if (op.mirrorX) { const mx = Math.max(Math.abs(sx0), Math.abs(sx1)); sx0 = -mx; sx1 = mx; }
+          op._segs = segs;
+          op._bmin = [sx0, sy0, sz0]; op._bmax = [sx1, sy1, sz1];
+          if (segs.length && !op.subtract) expandBox(sx0, sy0, sz0, sx1, sy1, sz1);
+        } else if (op.op === 'lathe') {
+          const c = op.center || [0, 0, 0];
+          const prof = (Array.isArray(op.profile) && op.profile.length >= 2) ? op.profile.map(p => [Math.max(0, Number(p[0]) || 0), Number(p[1]) || 0]) : [[0.5, 0], [0.5, 1.0]];
+          let maxR = 0.2, pMinY = 1e9, pMaxY = -1e9;
+          for (const pt of prof) { if (pt[0] > maxR) maxR = pt[0]; if (pt[1] < pMinY) pMinY = pt[1]; if (pt[1] > pMaxY) pMaxY = pt[1]; }
+          const closed = !op.hollow || op.hollow <= 0.002;
+          op._closedProf = closed ? [[0, prof[0][1]], ...prof, [0, prof[prof.length - 1][1]]] : prof;
+          op._bmin = [c[0] - maxR - 0.1, c[1] + pMinY - 0.1, c[2] - maxR - 0.1];
+          op._bmax = [c[0] + maxR + 0.1, c[1] + pMaxY + 0.1, c[2] + maxR + 0.1];
+          if (!op.subtract) expandBox(...op._bmin, ...op._bmax);
+        } else if (op.op === 'growth') {
+          const built = atBuildGrowthSegments(op);
+          op._segs = built.segs;
+          op._tips = built.tips;
+          op._leafMatIdx = op.leafMaterial ? registerMat(op.leafMaterial) : mIdx;
+          let gx0 = 1e9, gy0 = 1e9, gz0 = 1e9, gx1 = -1e9, gy1 = -1e9, gz1 = -1e9;
+          for (const s of built.segs) {
+            const mr = Math.max(s[3], s[7]) + 0.1;
+            gx0 = Math.min(gx0, s[0] - mr, s[4] - mr); gx1 = Math.max(gx1, s[0] + mr, s[4] + mr);
+            gy0 = Math.min(gy0, s[1] - mr, s[5] - mr); gy1 = Math.max(gy1, s[1] + mr, s[5] + mr);
+            gz0 = Math.min(gz0, s[2] - mr, s[6] - mr); gz1 = Math.max(gz1, s[2] + mr, s[6] + mr);
+          }
+          if (op.leafBlobs !== false) {
+            for (const tp of built.tips) {
+              gx0 = Math.min(gx0, tp[0] - tp[3] - 0.12); gx1 = Math.max(gx1, tp[0] + tp[3] + 0.12);
+              gy0 = Math.min(gy0, tp[1] - tp[3] - 0.12); gy1 = Math.max(gy1, tp[1] + tp[3] + 0.12);
+              gz0 = Math.min(gz0, tp[2] - tp[3] - 0.12); gz1 = Math.max(gz1, tp[2] + tp[3] + 0.12);
+            }
+          }
+          op._bmin = [gx0, gy0, gz0]; op._bmax = [gx1, gy1, gz1];
+          if (built.segs.length) expandBox(gx0, gy0, gz0, gx1, gy1, gz1);
+        } else if (op.op === 'cloth') {
+          const c = op.center || [0, 1.5, 0];
+          const sz = op.size || [1.2, 1.2];
+          const span = Math.max(sz[0], sz[1]) * 0.95;
+          expandBox(c[0] - span, Math.max(0, c[1] - span * 1.15), c[2] - span, c[0] + span, c[1] + span * 0.5, c[2] + span);
+        }
+        compiledOps.push(op);
+      }
+    }
+
+    if (minX > maxX) { minX = -1; maxX = 1; minY = 0; maxY = 2; minZ = -1; maxZ = 1; }
+    const pad = 0.22;
+    minX -= pad; maxX += pad;
+    minY = Math.min(0.0, minY - 0.06);
+    maxY = Math.max(minY + 0.6, maxY + pad * 0.7);
+    minZ -= pad; maxZ += pad;
+
+    const spanX = Math.max(0.7, maxX - minX);
+    const spanY = Math.max(0.7, maxY - minY);
+    const spanZ = Math.max(0.7, maxZ - minZ);
+    const N = VOL_RES, NN = N * N;
+    const cx = spanX / N, cy = spanY / N, cz = spanZ / N;
+    const maxCell = Math.max(cx, cy, cz);
+    const dRange = Math.max(0.24, Math.max(spanX, spanY, spanZ) * 0.20);
+
+    volBounds.min = [minX, minY, minZ];
+    volBounds.invSize = [1 / spanX, 1 / spanY, 1 / spanZ];
+    volBounds.cellSize = [cx, cy, cz];
+    volBounds.distRange = dRange;
+    volSDBuf.fill(dRange);
+    volMatBuf.fill(0);
+
+    const writeVoxel = (idx, d, matIdx, blend, subtract) => {
+      const oldD = volSDBuf[idx];
+      if (subtract) {
+        const kSub = Math.max(0.012, blend || 0.02);
+        const hk = Math.max(0, Math.min(1, 0.5 - 0.5 * (oldD + d) / kSub));
+        volSDBuf[idx] = oldD * (1 - hk) + (-d) * hk + kSub * hk * (1 - hk);
+      } else if ((blend || 0) > 0.006) {
+        const bl = blend;
+        const hk = Math.max(0, Math.min(1, 0.5 + 0.5 * (d - oldD) / bl));
+        volSDBuf[idx] = d * (1 - hk) + oldD * hk - bl * hk * (1 - hk);
+        if (d < oldD + 0.014) volMatBuf[idx] = matIdx;
+      } else if (d < oldD) {
+        volSDBuf[idx] = d;
+        volMatBuf[idx] = matIdx;
+      }
+    };
+
+    const gridRange = (bmin, bmax, margin) => [
+      Math.max(0, Math.floor((bmin[0] - margin - minX) / cx)), Math.min(N - 1, Math.ceil((bmax[0] + margin - minX) / cx)),
+      Math.max(0, Math.floor((bmin[1] - margin - minY) / cy)), Math.min(N - 1, Math.ceil((bmax[1] + margin - minY) / cy)),
+      Math.max(0, Math.floor((bmin[2] - margin - minZ) / cz)), Math.min(N - 1, Math.ceil((bmax[2] + margin - minZ) / cz))
+    ];
+
+    const sampleVolWorld = (wx, wy, wz) => {
+      const gx = (wx - minX) / cx - 0.5;
+      const gy = (wy - minY) / cy - 0.5;
+      const gz = (wz - minZ) / cz - 0.5;
+      const ix = Math.max(0, Math.min(N - 2, gx | 0));
+      const iy = Math.max(0, Math.min(N - 2, gy | 0));
+      const iz = Math.max(0, Math.min(N - 2, gz | 0));
+      const fx = Math.max(0, Math.min(1, gx - ix));
+      const fy = Math.max(0, Math.min(1, gy - iy));
+      const fz = Math.max(0, Math.min(1, gz - iz));
+      const o = iz * NN + iy * N + ix;
+      const lerp = (a, b, t) => a + (b - a) * t;
+      return lerp(
+        lerp(lerp(volSDBuf[o], volSDBuf[o + 1], fx), lerp(volSDBuf[o + N], volSDBuf[o + N + 1], fx), fy),
+        lerp(lerp(volSDBuf[o + NN], volSDBuf[o + NN + 1], fx), lerp(volSDBuf[o + NN + N], volSDBuf[o + NN + N + 1], fx), fy),
+        fz
+      );
+    };
+
+    const evalGeomOp = (op) => {
+      const margin = dRange * 0.45 + (op.blend || 0.03) + maxCell * 2.2;
+      if (op.op === 'silhouette3') {
+        const c = op.center || [0, 1.0, 0], sz = op.size || [1.2, 1.6, 0.7];
+        const hx = Math.max(0.08, (sz[0] || 1) * 0.5), hy = Math.max(0.08, (sz[1] || 1) * 0.5), hz = Math.max(0.08, (sz[2] || 0.6) * 0.5);
+        const rad = ((op.rotY || 0) * Math.PI) / 180, ca = Math.cos(rad), sa = Math.sin(rad);
+        const kBev = clampNum(op.bevel, 0.005, 0.25, 0.04);
+        const bulge = clampNum(op.bulge, 0.0, 0.35, 0.08);
+        const [ix0, ix1, iy0, iy1, iz0, iz1] = gridRange(op._bmin, op._bmax, margin);
+        for (let iz = iz0; iz <= iz1; iz++) {
+          const wz = minZ + (iz + 0.5) * cz, dz0 = wz - c[2];
+          for (let iy = iy0; iy <= iy1; iy++) {
+            const wy = minY + (iy + 0.5) * cy, ly = wy - c[1], ny = ly / hy;
+            const yzOff = iz * NN + iy * N;
+            for (let ix = ix0; ix <= ix1; ix++) {
+              const wx = minX + (ix + 0.5) * cx, dx0 = wx - c[0];
+              let lx = dx0 * ca + dz0 * sa;
+              const lz = -dx0 * sa + dz0 * ca;
+              if (op.mirrorX) lx = Math.abs(lx);
+              const nx = lx / hx, nz = lz / hz;
+              const df = atSamplePolyGrid2D(op._gFront, nx, ny) * Math.min(hx, hy);
+              const ds = op._gSide ? atSamplePolyGrid2D(op._gSide, nz, ny) * Math.min(hz, hy) : (Math.hypot(nz, ny * 0.92) - 0.92) * Math.min(hz, hy);
+              const dt = op._gTop ? atSamplePolyGrid2D(op._gTop, nx, nz) * Math.min(hx, hz) : (Math.hypot(nx * 0.92, nz) - 0.92) * Math.min(hx, hz);
+              let d = atCpuSmax(df, atCpuSmax(ds, dt, kBev), kBev);
+              if (bulge > 0.002 && d < 0.05) {
+                const r2 = Math.min(1.0, nx * nx + ny * ny + nz * nz);
+                d -= bulge * (1.0 - r2) * Math.min(hx, hz) * 0.25;
+              }
+              if (op.hollow && op.hollow > 0.003) d = Math.abs(d + op.hollow * 0.5) - op.hollow * 0.5;
+              writeVoxel(yzOff + ix, d, op._matIdx, op.blend, op.subtract);
+            }
+          }
+        }
+      } else if (op.op === 'extrude') {
+        const c = op.center || [0, 1.0, 0], sz = op.size || [1.0, 1.0];
+        const hx = Math.max(0.06, (sz[0] || 1) * 0.5), hy = Math.max(0.06, (sz[1] || 1) * 0.5), hd = Math.max(0.02, (op.depth || 0.25) * 0.5);
+        const rad = ((op.rotY || 0) * Math.PI) / 180, ca = Math.cos(rad), sa = Math.sin(rad);
+        const kBev = clampNum(op.bevel, 0.004, 0.15, 0.025);
+        const tw = Number(op.twist || 0);
+        const ax = op.axis || 'z';
+        const [ix0, ix1, iy0, iy1, iz0, iz1] = gridRange(op._bmin, op._bmax, margin);
+        for (let iz = iz0; iz <= iz1; iz++) {
+          const wz = minZ + (iz + 0.5) * cz, dz0 = wz - c[2];
+          for (let iy = iy0; iy <= iy1; iy++) {
+            const wy = minY + (iy + 0.5) * cy, ly = wy - c[1];
+            const yzOff = iz * NN + iy * N;
+            for (let ix = ix0; ix <= ix1; ix++) {
+              const wx = minX + (ix + 0.5) * cx, dx0 = wx - c[0];
+              let lx = dx0 * ca + dz0 * sa, lz = -dx0 * sa + dz0 * ca;
+              if (op.mirrorX) lx = Math.abs(lx);
+              let u, v, w;
+              if (ax === 'y') { u = lx / hx; v = lz / hy; w = Math.abs(ly) - hd; }
+              else if (ax === 'x') { u = lz / hx; v = ly / hy; w = Math.abs(lx) - hd; }
+              else { u = lx / hx; v = ly / hy; w = Math.abs(lz) - hd; }
+              if (Math.abs(tw) > 0.005) {
+                const ang = tw * (ax === 'y' ? ly : (ax === 'x' ? lx : lz));
+                const tc = Math.cos(ang), ts = Math.sin(ang);
+                const ru = u * tc - v * ts, rv = u * ts + v * tc;
+                u = ru; v = rv;
+              }
+              const d2 = atSamplePolyGrid2D(op._gShape, u, v) * Math.min(hx, hy);
+              const d = Math.min(Math.max(d2, w), 0) + Math.hypot(Math.max(d2, 0), Math.max(w, 0)) - kBev * 0.3;
+              writeVoxel(yzOff + ix, d, op._matIdx, op.blend, op.subtract);
+            }
+          }
+        }
+      } else if (op.op === 'skeleton') {
+        const kSkin = clampNum(op.skinBlend, 0.01, 0.35, 0.08);
+        const nAmp = clampNum(op.noiseAmp, 0.0, 0.12, 0.0), nFrq = clampNum(op.noiseFreq, 0.5, 16.0, 3.5);
+        for (const s of (op._segs || [])) {
+          const mr = Math.max(s[3], s[7]) + kSkin + maxCell * 2.5;
+          const b0 = [Math.min(s[0], s[4]) - mr, Math.min(s[1], s[5]) - mr, Math.min(s[2], s[6]) - mr];
+          const b1 = [Math.max(s[0], s[4]) + mr, Math.max(s[1], s[5]) + mr, Math.max(s[2], s[6]) + mr];
+          const passList = op.mirrorX && (Math.abs(s[0]) > 0.02 || Math.abs(s[4]) > 0.02)
+            ? [s, [-s[0], s[1], s[2], s[3], -s[4], s[5], s[6], s[7]]]
+            : [s];
+          for (const sg of passList) {
+            const sb0 = sg === s ? b0 : [-b1[0], b0[1], b0[2]];
+            const sb1 = sg === s ? b1 : [-b0[0], b1[1], b1[2]];
+            const [ix0, ix1, iy0, iy1, iz0, iz1] = gridRange(sb0, sb1, 0.04);
+            for (let iz = iz0; iz <= iz1; iz++) {
+              const wz = minZ + (iz + 0.5) * cz;
+              for (let iy = iy0; iy <= iy1; iy++) {
+                const wy = minY + (iy + 0.5) * cy;
+                const yzOff = iz * NN + iy * N;
+                for (let ix = ix0; ix <= ix1; ix++) {
+                  const wx = minX + (ix + 0.5) * cx;
+                  let d = atSdConeCapsule(wx, wy, wz, sg[0], sg[1], sg[2], sg[3], sg[4], sg[5], sg[6], sg[7]);
+                  if (nAmp > 0.001) d += (atCpuNoise3(wx * nFrq, wy * nFrq, wz * nFrq) - 0.5) * nAmp;
+                  writeVoxel(yzOff + ix, d, op._matIdx, kSkin, op.subtract);
+                }
+              }
+            }
+          }
+        }
+      } else if (op.op === 'lathe') {
+        const c = op.center || [0, 0, 0];
+        const fl = Math.round(clampNum(op.flutes, 0, 48, 0));
+        const flAmp = clampNum(op.fluteAmp, 0, 0.15, 0);
+        const hollow = clampNum(op.hollow, 0, 0.25, 0);
+        const [ix0, ix1, iy0, iy1, iz0, iz1] = gridRange(op._bmin, op._bmax, margin);
+        for (let iz = iz0; iz <= iz1; iz++) {
+          const wz = minZ + (iz + 0.5) * cz, dz = wz - c[2];
+          for (let iy = iy0; iy <= iy1; iy++) {
+            const wy = minY + (iy + 0.5) * cy, dy = wy - c[1];
+            const yzOff = iz * NN + iy * N;
+            for (let ix = ix0; ix <= ix1; ix++) {
+              const wx = minX + (ix + 0.5) * cx, dx = wx - c[0];
+              let rad = Math.hypot(dx, dz);
+              if (fl > 0 && flAmp > 0.001) rad += Math.sin(Math.atan2(dz, dx) * fl) * flAmp;
+              const d = hollow > 0.002
+                ? (atSdPolyline2D(rad, dy, op._closedProf, false) - hollow * 0.5)
+                : sdPolygon2D(rad, dy, op._closedProf);
+              writeVoxel(yzOff + ix, d, op._matIdx, op.blend, op.subtract);
+            }
+          }
+        }
+      } else if (op.op === 'growth') {
+        const kGr = clampNum(op.blend, 0.01, 0.22, 0.045);
+        for (const sg of (op._segs || [])) {
+          const mr = Math.max(sg[3], sg[7]) + kGr + maxCell * 2.2;
+          const b0 = [Math.min(sg[0], sg[4]) - mr, Math.min(sg[1], sg[5]) - mr, Math.min(sg[2], sg[6]) - mr];
+          const b1 = [Math.max(sg[0], sg[4]) + mr, Math.max(sg[1], sg[5]) + mr, Math.max(sg[2], sg[6]) + mr];
+          const [ix0, ix1, iy0, iy1, iz0, iz1] = gridRange(b0, b1, 0.03);
+          for (let iz = iz0; iz <= iz1; iz++) {
+            const wz = minZ + (iz + 0.5) * cz;
+            for (let iy = iy0; iy <= iy1; iy++) {
+              const wy = minY + (iy + 0.5) * cy;
+              const yzOff = iz * NN + iy * N;
+              for (let ix = ix0; ix <= ix1; ix++) {
+                const wx = minX + (ix + 0.5) * cx;
+                let d = atSdConeCapsule(wx, wy, wz, sg[0], sg[1], sg[2], sg[3], sg[4], sg[5], sg[6], sg[7]);
+                d += (atCpuNoise3(wx * 11.0, wy * 9.0, wz * 11.0) - 0.5) * 0.014;
+                writeVoxel(yzOff + ix, d, op._matIdx, kGr, false);
+              }
+            }
+          }
+        }
+        if (op.leafBlobs !== false) {
+          for (const tp of (op._tips || [])) {
+            const rL = tp[3];
+            const rEx = rL * 1.35 + 0.14;
+            const [ix0, ix1, iy0, iy1, iz0, iz1] = gridRange([tp[0] - rEx, tp[1] - rEx, tp[2] - rEx], [tp[0] + rEx, tp[1] + rEx, tp[2] + rEx], 0.04);
+            for (let iz = iz0; iz <= iz1; iz++) {
+              const wz = minZ + (iz + 0.5) * cz;
+              for (let iy = iy0; iy <= iy1; iy++) {
+                const wy = minY + (iy + 0.5) * cy;
+                const yzOff = iz * NN + iy * N;
+                for (let ix = ix0; ix <= ix1; ix++) {
+                  const wx = minX + (ix + 0.5) * cx;
+                  const rx = (wx - tp[0]) * 0.85, ry = (wy - tp[1]) * 1.35, rz = (wz - tp[2]) * 0.85;
+                  const n = atCpuNoise3(wx * 6.5, wy * 6.5, wz * 6.5) - 0.5;
+                  const d = Math.hypot(rx, ry, rz) - rL + n * 0.036;
+                  writeVoxel(yzOff + ix, d, op._leafMatIdx, 0.05, false);
+                }
+              }
+            }
+          }
+        }
+      }
+    };
+
+    // Pass A: Additive sculpture (silhouettes, skeletons, lathes, extrusions, growth)
+    for (const op of compiledOps) {
+      if (!op.subtract && op.op !== 'cloth' && op.op !== 'erosion') evalGeomOp(op);
+    }
+    // Pass B: Subtractive carving
+    for (const op of compiledOps) {
+      if (op.subtract && op.op !== 'cloth' && op.op !== 'erosion') evalGeomOp(op);
+    }
+    // Pass C: Physical Cloth Simulation with real collision against sculpted volSDBuf!
+    for (const op of compiledOps) {
+      if (op.op !== 'cloth') continue;
+      const M = 18;
+      const c = op.center || [0, 1.5, 0], sz = op.size || [1.2, 1.2];
+      const W = Math.max(0.25, sz[0] || 1.2), D = Math.max(0.25, sz[1] || 1.2);
+      const rad = ((op.rotY || 0) * Math.PI) / 180, ca = Math.cos(rad), sa = Math.sin(rad);
+      const wind = op.wind || [0.15, 0.02, 0.10];
+      const grav = clampNum(op.gravity, 0.1, 2.5, 1.0);
+      const thick = clampNum(op.thickness, 0.014, 0.09, 0.034);
+      const effThick = Math.max(thick, maxCell * 1.22);
+      const steps = Math.round(clampNum(op.steps, 12, 54, 34));
+      const pinsMode = String(op.pins || 'topEdge');
+
+      const px = new Float32Array(M * M), py = new Float32Array(M * M), pz = new Float32Array(M * M);
+      const ox = new Float32Array(M * M), oy = new Float32Array(M * M), oz = new Float32Array(M * M);
+      const pinned = new Uint8Array(M * M);
+      const verticalDrape = (pinsMode === 'topEdge' || pinsMode === 'leftEdge');
+      for (let j = 0; j < M; j++) {
+        const vf = j / (M - 1);
+        const v = vf - 0.5;
+        for (let i = 0; i < M; i++) {
+          const u = i / (M - 1) - 0.5;
+          const idx = j * M + i;
+          const lx = u * W;
+          const ly = verticalDrape ? -vf * D * 0.94 : 0.0;
+          const lz = verticalDrape ? (-vf * 0.16) : (v * D);
+          px[idx] = ox[idx] = c[0] + lx * ca + lz * sa;
+          py[idx] = oy[idx] = c[1] + ly;
+          pz[idx] = oz[idx] = c[2] - lx * sa + lz * ca;
+          if (pinsMode === 'topEdge' && j === 0) pinned[idx] = 1;
+          else if (pinsMode === 'frontEdge' && j === M - 1) pinned[idx] = 1;
+          else if (pinsMode === 'leftEdge' && i === 0) pinned[idx] = 1;
+          else if (pinsMode === 'corners' && ((i === 0 || i === M - 1) && (j === 0 || j === M - 1))) pinned[idx] = 1;
+          else if (pinsMode === 'collar' && Math.hypot(u, v) < 0.22) pinned[idx] = 1;
+          else if (pinsMode === 'center' && Math.hypot(u, v) < 0.12) pinned[idx] = 1;
+        }
+      }
+      const restU = W / (M - 1), restV = D / (M - 1), restDiag = Math.hypot(restU, restV);
+      const relaxLink = (a, b, rest) => {
+        const dx = px[b] - px[a], dy = py[b] - py[a], dz = pz[b] - pz[a];
+        const len = Math.hypot(dx, dy, dz) || 1e-6;
+        const diff = (len - rest) / len;
+        if (pinned[a] && pinned[b]) return;
+        const wa = pinned[a] ? 0 : (pinned[b] ? 1 : 0.5);
+        const wb = pinned[b] ? 0 : (pinned[a] ? 1 : 0.5);
+        px[a] += dx * diff * wa; py[a] += dy * diff * wa; pz[a] += dz * diff * wa;
+        px[b] -= dx * diff * wb; py[b] -= dy * diff * wb; pz[b] -= dz * diff * wb;
+      };
+      for (let st = 0; st < steps; st++) {
+        for (let idx = 0; idx < M * M; idx++) {
+          if (pinned[idx]) continue;
+          const vx = (px[idx] - ox[idx]) * 0.90, vy = (py[idx] - oy[idx]) * 0.90, vz = (pz[idx] - oz[idx]) * 0.90;
+          ox[idx] = px[idx]; oy[idx] = py[idx]; oz[idx] = pz[idx];
+          const wWave = 0.75 + 0.35 * Math.sin(st * 0.22 + idx * 0.37);
+          px[idx] += vx + wind[0] * 0.0045 * wWave;
+          py[idx] += vy - 0.0055 * grav + wind[1] * 0.004 * wWave;
+          pz[idx] += vz + wind[2] * 0.0045 * wWave;
+        }
+        for (let it = 0; it < 4; it++) {
+          for (let j = 0; j < M; j++) {
+            for (let i = 0; i < M; i++) {
+              const id = j * M + i;
+              if (i < M - 1) relaxLink(id, id + 1, restU);
+              if (j < M - 1) relaxLink(id, id + M, restV);
+              if (i < M - 1 && j < M - 1) { relaxLink(id, id + M + 1, restDiag); relaxLink(id + 1, id + M, restDiag); }
+            }
+          }
+        }
+        for (let idx = 0; idx < M * M; idx++) {
+          if (pinned[idx]) continue;
+          if (py[idx] < minY + effThick + 0.015) py[idx] = minY + effThick + 0.015;
+          const sd = sampleVolWorld(px[idx], py[idx], pz[idx]);
+          if (sd < effThick + 0.012) {
+            const e = maxCell * 0.85;
+            const gx = sampleVolWorld(px[idx] + e, py[idx], pz[idx]) - sampleVolWorld(px[idx] - e, py[idx], pz[idx]);
+            const gy = sampleVolWorld(px[idx], py[idx] + e, pz[idx]) - sampleVolWorld(px[idx], py[idx] - e, pz[idx]);
+            const gz = sampleVolWorld(px[idx], py[idx], pz[idx] + e) - sampleVolWorld(px[idx], py[idx], pz[idx] - e);
+            const gl2 = Math.hypot(gx, gy, gz) || 1;
+            const push = (effThick + 0.014 - sd);
+            px[idx] += (gx / gl2) * push; py[idx] += (gy / gl2) * push; pz[idx] += (gz / gl2) * push;
+          }
+        }
+      }
+      const padC = effThick + maxCell * 1.8;
+      for (let j = 0; j < M - 1; j++) {
+        for (let i = 0; i < M - 1; i++) {
+          const i00 = j * M + i, i10 = i00 + 1, i01 = i00 + M, i11 = i01 + 1;
+          const tris = [[i00, i10, i11], [i00, i11, i01]];
+          for (const tr of tris) {
+            const a = tr[0], b = tr[1], dI = tr[2];
+            const b0 = [Math.min(px[a], px[b], px[dI]) - padC, Math.min(py[a], py[b], py[dI]) - padC, Math.min(pz[a], pz[b], pz[dI]) - padC];
+            const b1 = [Math.max(px[a], px[b], px[dI]) + padC, Math.max(py[a], py[b], py[dI]) + padC, Math.max(pz[a], pz[b], pz[dI]) + padC];
+            const [ix0, ix1, iy0, iy1, iz0, iz1] = gridRange(b0, b1, 0.01);
+            for (let iz = iz0; iz <= iz1; iz++) {
+              const wz = minZ + (iz + 0.5) * cz;
+              for (let iy = iy0; iy <= iy1; iy++) {
+                const wy = minY + (iy + 0.5) * cy;
+                const yzOff = iz * NN + iy * N;
+                for (let ix = ix0; ix <= ix1; ix++) {
+                  const wx = minX + (ix + 0.5) * cx;
+                  const sdT = atSdTriangle3D(wx, wy, wz, px[a], py[a], pz[a], px[b], py[b], pz[b], px[dI], py[dI], pz[dI]) - effThick * 0.5;
+                  writeVoxel(yzOff + ix, sdT, op._matIdx, op.blend || 0.01, false);
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    // Pass D: Surface Erosion / Clay Smoothing (only in narrow surface shell for speed!)
+    for (const op of compiledOps) {
+      if (op.op !== 'erosion') continue;
+      const mode = String(op.mode || 'organic').toLowerCase();
+      const str = clampNum(op.strength, 0.005, 0.14, 0.045);
+      const frq = clampNum(op.freq, 1.0, 18.0, 5.2);
+      const band = dRange * 0.58;
+      if (mode === 'smooth') {
+        const copy = new Float32Array(volSDBuf);
+        for (let iz = 1; iz < N - 1; iz++) {
+          for (let iy = 1; iy < N - 1; iy++) {
+            const yzOff = iz * NN + iy * N;
+            for (let ix = 1; ix < N - 1; ix++) {
+              const idx = yzOff + ix;
+              if (Math.abs(copy[idx]) > band) continue;
+              const avg = (copy[idx - 1] + copy[idx + 1] + copy[idx - N] + copy[idx + N] + copy[idx - NN] + copy[idx + NN]) / 6;
+              volSDBuf[idx] = copy[idx] * (1 - str * 4) + avg * (str * 4);
+            }
+          }
+        }
+      } else {
+        for (let iz = 0; iz < N; iz++) {
+          const wz = minZ + (iz + 0.5) * cz;
+          for (let iy = 0; iy < N; iy++) {
+            const wy = minY + (iy + 0.5) * cy;
+            const yzOff = iz * NN + iy * N;
+            for (let ix = 0; ix < N; ix++) {
+              const idx = yzOff + ix;
+              if (Math.abs(volSDBuf[idx]) > band) continue;
+              const wx = minX + (ix + 0.5) * cx;
+              const n = atCpuNoise3(wx * frq, wy * frq, wz * frq);
+              if (mode === 'strata') volSDBuf[idx] += Math.sin(wy * frq * 3.2 + n * 2.2) * str * 0.45;
+              else if (mode === 'cracks') volSDBuf[idx] += Math.max(0, 0.11 - Math.abs(n - 0.5)) * str * 3.2;
+              else volSDBuf[idx] += (n - 0.5) * str;
+            }
+          }
+        }
+      }
+    }
+
+    const invRange = 0.5 / dRange;
+    const totalCells = N * NN;
+    for (let idx = 0; idx < totalCells; idx++) {
+      const sd = volSDBuf[idx];
+      const o4 = idx * 4;
+      const norm = Math.max(0, Math.min(1, sd * invRange + 0.5));
+      volRGBA[o4] = (norm * 255 + 0.5) | 0;
+      volRGBA[o4 + 1] = volMatBuf[idx];
+      volRGBA[o4 + 2] = 0;
+      volRGBA[o4 + 3] = sd <= 0.0 ? 255 : 0;
+    }
+
+    gl.bindTexture(gl.TEXTURE_3D, volTex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, N, N, N, gl.RGBA, gl.UNSIGNED_BYTE, volRGBA);
+    gl.bindTexture(gl.TEXTURE_3D, null);
+
+    const ms = Math.max(1, Math.round(performance.now() - t0));
+    lastBakedMatterSig = sig;
+    lastBakedMatterMats = mats;
+    lastBakedMatterMs = ms;
+    return { hasMatter: true, mats, bakeMs: ms };
+  }
+
   function updateTechTelemetryBadge() {
     const el = document.getElementById('hudTechInfo');
     if (!el) return;
     const t = state.atelier ? 5 : (state.render.tech || 0);
     const label = TECH_LABELS[t] || TECH_LABELS[0];
     if (state.atelier) {
-      const visZones = (state.atelier.zones || []).filter(z => z && z.visible !== false).length;
-      el.textContent = `${label} · ${visZones} zonas · v${(state.atelier.currentVer ?? 0) + 1} · ${state.render.compileMs || 1}ms`;
+      const visZones = (state.atelier.zones || []).filter(z => z && z.visible !== false);
+      const hasMatter = visZones.some(z => Array.isArray(z.ops) && z.ops.length > 0);
+      const ms = hasMatter ? `${atelierMatterInfo()}ms` : `${state.render.compileMs || 1}ms`;
+      el.textContent = `${label} · ${visZones.length} zonas · v${(state.atelier.currentVer ?? 0) + 1} · ${ms}`;
     } else if (state.sliceModel) {
       const styleTag = t === 4 ? (state.render.printStyle === 0 ? 'FDM' : 'SLA') : '';
-      el.textContent = `${label}${styleTag ? ' ' + styleTag : ''} · ${state.render.sliceCount} cortes → 64 capas · ${state.render.lastBakeMs}ms`;
+      el.textContent = `${label}${styleTag ? ' ' + styleTag : ''} · ${state.render.sliceCount} cortes → ${VOL_RES}³ · ${state.render.lastBakeMs}ms`;
     } else if (t === 0) {
       el.textContent = `${label} · ${Math.min(state.render.effectiveParts, MAX_PRIMS)}/${state.render.effectiveParts}p`;
     } else {
       el.textContent = `${label} · ${state.render.lastBakeMs}ms · ${state.render.effectiveParts}p`;
     }
   }
+  function atelierMatterInfo() { return lastBakedMatterMs || state.render.lastBakeMs || state.render.compileMs || 1; }
 
   function uploadSceneUniforms() {
     if (!gl) return;
     const emissiveIndices = [];
 
     if (state.atelier) {
+      const baked = bakeAtelierMatterToVolume3D(state.atelier);
       gl.useProgram(ptProg);
-      gl.uniform1i(ptLoc.primCount, 0);
+      gl.uniform1i(ptLoc.hasMatter, baked.hasMatter ? 1 : 0);
+      if (baked.hasMatter) {
+        const mats = baked.mats;
+        state.render.lastBakeMs = baked.bakeMs;
+        for (let i = 0; i < mats.length; i++) {
+          const m = mats[i];
+          const o4 = i * 4;
+          const alb = Array.isArray(m.albedo) ? m.albedo : [0.82, 0.78, 0.72];
+          const emc = Array.isArray(m.emitColor) ? m.emitColor : alb;
+          bufAlbedoMetal[o4] = srgbToLin(alb[0] ?? 0.82);
+          bufAlbedoMetal[o4 + 1] = srgbToLin(alb[1] ?? 0.78);
+          bufAlbedoMetal[o4 + 2] = srgbToLin(alb[2] ?? 0.72);
+          bufAlbedoMetal[o4 + 3] = m.metallic ?? 0.0;
+          bufRoughTrans[o4] = m.roughness ?? 0.35;
+          bufRoughTrans[o4 + 1] = m.transmission ?? 0.0;
+          bufRoughTrans[o4 + 2] = m.ior ?? 1.5;
+          bufRoughTrans[o4 + 3] = m.clearcoat ?? 0.0;
+          bufEmission[o4] = srgbToLin(emc[0] ?? 1.0);
+          bufEmission[o4 + 1] = srgbToLin(emc[1] ?? 0.8);
+          bufEmission[o4 + 2] = srgbToLin(emc[2] ?? 0.4);
+          bufEmission[o4 + 3] = m.emitStrength ?? 0.0;
+          bufExtraMat[o4] = m.iridescence ?? 0.0;
+          bufExtraMat[o4 + 1] = m.detailKind || 0.0;
+          bufExtraMat[o4 + 2] = 0.0; bufExtraMat[o4 + 3] = 0.0;
+        }
+        gl.uniform1i(ptLoc.primCount, mats.length);
+        gl.uniform4fv(ptLoc.albedoMetal, bufAlbedoMetal);
+        gl.uniform4fv(ptLoc.roughTransIorCoat, bufRoughTrans);
+        gl.uniform4fv(ptLoc.emission, bufEmission);
+        gl.uniform4fv(ptLoc.extraMat, bufExtraMat);
+        gl.uniform3fv(ptLoc.volMin, volBounds.min);
+        gl.uniform3fv(ptLoc.volInvSize, volBounds.invSize);
+        gl.uniform3fv(ptLoc.volCellSize, volBounds.cellSize);
+        gl.uniform1f(ptLoc.volDistRange, volBounds.distRange);
+      } else {
+        gl.uniform1i(ptLoc.primCount, 0);
+      }
       gl.uniform1i(ptLoc.emissiveCount, 0);
       gl.uniform4i(ptLoc.emissiveIdxA, -1, -1, -1, -1);
       gl.uniform4i(ptLoc.emissiveIdxB, -1, -1, -1, -1);
@@ -5006,6 +5826,7 @@ void main() {
       return;
     }
 
+    lastBakedMatterSig = '';
     if (state.sliceModel) {
       // Pure AI-Native Cross-Section Slice Model (ZERO primitives!)
       state.render.lastBakeMs = bakeSliceModelToVolume3D(state.sliceModel);
@@ -5043,6 +5864,7 @@ void main() {
       gl.uniform4fv(ptLoc.roughTransIorCoat, bufRoughTrans);
       gl.uniform4fv(ptLoc.emission, bufEmission);
       gl.uniform4fv(ptLoc.extraMat, bufExtraMat);
+      gl.uniform1i(ptLoc.hasMatter, 0);
       gl.uniform1i(ptLoc.hasOrganic, 0);
       gl.uniform3fv(ptLoc.volMin, volBounds.min);
       gl.uniform3fv(ptLoc.volInvSize, volBounds.invSize);
@@ -5114,10 +5936,11 @@ void main() {
       gl.uniform4fv(ptLoc.roughTransIorCoat, bufRoughTrans);
       gl.uniform4fv(ptLoc.emission, bufEmission);
       gl.uniform4fv(ptLoc.extraMat, bufExtraMat);
+      gl.uniform1i(ptLoc.hasMatter, 0);
       gl.uniform1i(ptLoc.hasOrganic, orgCount > 0 ? 1 : 0);
       gl.uniform4f(ptLoc.organicBound, ox, oy, oz, orgR + 0.1);
     } else {
-      // Volumetric SDF / Voxels DDA / Surfels / 3D Printer: bake ALL parts (up to 128!) into 64^3 3D GPU texture!
+      // Volumetric SDF / Voxels DDA / Surfels / 3D Printer: bake ALL parts (up to 128!) into 3D GPU texture!
       const { palette, objMatIdx } = buildMaterialPalette(expanded);
       state.render.lastBakeMs = bakeVolume3D(expanded, objMatIdx);
 
@@ -5143,6 +5966,7 @@ void main() {
       gl.uniform4fv(ptLoc.roughTransIorCoat, bufRoughTrans);
       gl.uniform4fv(ptLoc.emission, bufEmission);
       gl.uniform4fv(ptLoc.extraMat, bufExtraMat);
+      gl.uniform1i(ptLoc.hasMatter, 0);
       gl.uniform1i(ptLoc.hasOrganic, 0);
       gl.uniform3fv(ptLoc.volMin, volBounds.min);
       gl.uniform3fv(ptLoc.volInvSize, volBounds.invSize);
@@ -8854,6 +9678,71 @@ REGLA CRÍTICA: Devuelve SIEMPRE un JSON válido con al menos 10 "slices", al me
   // =========================================================================
   let atelierInterruptRequested = false;
 
+  const GEMINI_MATTER_MATERIAL_SCHEMA = {
+    type: 'OBJECT',
+    properties: {
+      albedo: { type: 'ARRAY', items: { type: 'NUMBER' } },
+      metallic: { type: 'NUMBER' },
+      roughness: { type: 'NUMBER' },
+      transmission: { type: 'NUMBER' },
+      ior: { type: 'NUMBER' },
+      clearcoat: { type: 'NUMBER' },
+      iridescence: { type: 'NUMBER' },
+      emitColor: { type: 'ARRAY', items: { type: 'NUMBER' } },
+      emitStrength: { type: 'NUMBER' },
+      detailKind: { type: 'STRING' }
+    }
+  };
+
+  const GEMINI_MATTER_OP_SCHEMA = {
+    type: 'OBJECT',
+    required: ['op'],
+    properties: {
+      op: { type: 'STRING' },
+      subtract: { type: 'BOOLEAN' },
+      blend: { type: 'NUMBER' },
+      mirrorX: { type: 'BOOLEAN' },
+      center: { type: 'ARRAY', items: { type: 'NUMBER' } },
+      size: { type: 'ARRAY', items: { type: 'NUMBER' } },
+      rotY: { type: 'NUMBER' },
+      front: { type: 'ARRAY', items: { type: 'ARRAY', items: { type: 'NUMBER' } } },
+      side: { type: 'ARRAY', items: { type: 'ARRAY', items: { type: 'NUMBER' } } },
+      top: { type: 'ARRAY', items: { type: 'ARRAY', items: { type: 'NUMBER' } } },
+      shape: { type: 'ARRAY', items: { type: 'ARRAY', items: { type: 'NUMBER' } } },
+      bevel: { type: 'NUMBER' },
+      bulge: { type: 'NUMBER' },
+      hollow: { type: 'NUMBER' },
+      depth: { type: 'NUMBER' },
+      axis: { type: 'STRING' },
+      twist: { type: 'NUMBER' },
+      branches: { type: 'ARRAY', items: { type: 'ARRAY', items: { type: 'ARRAY', items: { type: 'NUMBER' } } } },
+      skinBlend: { type: 'NUMBER' },
+      noiseAmp: { type: 'NUMBER' },
+      noiseFreq: { type: 'NUMBER' },
+      profile: { type: 'ARRAY', items: { type: 'ARRAY', items: { type: 'NUMBER' } } },
+      flutes: { type: 'INTEGER' },
+      fluteAmp: { type: 'NUMBER' },
+      pins: { type: 'STRING' },
+      wind: { type: 'ARRAY', items: { type: 'NUMBER' } },
+      gravity: { type: 'NUMBER' },
+      thickness: { type: 'NUMBER' },
+      root: { type: 'ARRAY', items: { type: 'NUMBER' } },
+      dir: { type: 'ARRAY', items: { type: 'NUMBER' } },
+      length: { type: 'NUMBER' },
+      radius: { type: 'NUMBER' },
+      levels: { type: 'INTEGER' },
+      spread: { type: 'NUMBER' },
+      tropism: { type: 'NUMBER' },
+      seed: { type: 'INTEGER' },
+      leafBlobs: { type: 'BOOLEAN' },
+      leafMaterial: GEMINI_MATTER_MATERIAL_SCHEMA,
+      mode: { type: 'STRING' },
+      strength: { type: 'NUMBER' },
+      freq: { type: 'NUMBER' },
+      material: GEMINI_MATTER_MATERIAL_SCHEMA
+    }
+  };
+
   const GEMINI_ATELIER_GENESIS_SCHEMA = {
     type: 'OBJECT',
     required: ['title', 'critiqueNote', 'visionRecipe', 'sceneMode', 'camera', 'environment', 'zones'],
@@ -8898,10 +9787,12 @@ REGLA CRÍTICA: Devuelve SIEMPRE un JSON válido con al menos 10 "slices", al me
         type: 'ARRAY',
         items: {
           type: 'OBJECT',
-          required: ['id', 'name', 'glsl'],
+          required: ['id', 'name', 'material', 'ops'],
           properties: {
             id: { type: 'STRING' },
             name: { type: 'STRING' },
+            material: GEMINI_MATTER_MATERIAL_SCHEMA,
+            ops: { type: 'ARRAY', items: GEMINI_MATTER_OP_SCHEMA },
             glsl: { type: 'STRING' }
           }
         }
@@ -8945,10 +9836,12 @@ REGLA CRÍTICA: Devuelve SIEMPRE un JSON válido con al menos 10 "slices", al me
         type: 'ARRAY',
         items: {
           type: 'OBJECT',
-          required: ['id', 'name', 'glsl'],
+          required: ['id', 'name'],
           properties: {
             id: { type: 'STRING' },
             name: { type: 'STRING' },
+            material: GEMINI_MATTER_MATERIAL_SCHEMA,
+            ops: { type: 'ARRAY', items: GEMINI_MATTER_OP_SCHEMA },
             glsl: { type: 'STRING' }
           }
         }
@@ -8966,41 +9859,41 @@ REGLA CRÍTICA: Devuelve SIEMPRE un JSON válido con al menos 10 "slices", al me
   function buildAtelierSystemInstruction() {
     const persona = DIRECTOR_PERSONAS[aiState.persona] || DIRECTOR_PERSONAS.director;
     return `${persona.prompt}
-Eres el Escultor Jefe de LUMINA ATELIER ORQUESTA MIXTA: un artista sin límites de primitivas que compone obras 3D escribiendo funciones matemáticas SDF y materiales PBR en GLSL ES 3.00 puro, apoyadas en una Visión Pictórica 2D que ilumina e inspira el cielo y relieves.
+Eres el Escultor Jefe de LUMINA ATELIER (Taller Puro de Materia 3D).
+NO uses primitivas geométricas sueltas (ni cubos/esferas LEGO) ni archivos externos.
+Construye SIEMPRE las formas usando las 5 herramientas escultóricas puras del campo "ops" en cada zona, más su "material" PBR físico real. Deja "glsl" vacío salvo si añades un lago/espejo de suelo opcional.
 
-FORMATO DE ZONAS GLSL:
-Cada objeto del array "zones" contiene:
-- id: identificador corto (ej. "arquitectura", "organico", "nucleo", "suelo")
-- name: nombre evocador visible para el usuario
-- glsl: SOLO el cuerpo interno de:
-  void atZone_k(vec3 p, inout float bestD, inout Material bestM) { /* TU CÓDIGO */ }
+LAS 5 HERRAMIENTAS PURAS DE "ops" (combínalas libremente en 3 a 5 zonas bloqueables):
+1) "silhouette3" — Tallado por 3 sombras ortogonales (alzado + perfil + planta):
+   - center:[x,y,z], size:[sx,sy,sz], rotY:grados, mirrorX:bool, bevel:0.01..0.2, bulge:0..0.3, hollow:0..0.15, blend:0..0.2, subtract:bool
+   - front: polígono 2D cerrado [[u,v],...] en [-1..1] (10-22 puntos; u=X, v=Y abajo->arriba). Dibuja la silueta real precisa!
+   - side: polígono 2D [[u,v],...] en [-1..1] (u=Z, v=Y).
+   - top: polígono 2D [[u,v],...] en [-1..1] (u=X, v=Z).
+   (Ideal para carrocerías, cuerpos, cabezas, guitarras, rocas, edificios curvos, alas; usa subtract:true para tallar huecos, ventanas o bocas.)
+2) "skeleton" — Esqueleto articulado envuelto en piel continua orgánica:
+   - branches: array de ramas, cada rama [[x,y,z,radio], [x,y,z,radio], ...], skinBlend:0.04..0.22, noiseAmp:0..0.04, noiseFreq:3..10, mirrorX:bool, subtract:bool.
+   (Ideal para anatomía, extremidades, colas, cuernos, asas, mástiles, patas curvas, raíces.)
+3) "lathe" — Torno de revolución 360° desde perfil 2D:
+   - center:[x,y,z], profile:[[r,y],...] (r>=0, y relativa a center), hollow:espesor (si es recipiente hueco!), flutes:0..32, fluteAmp:0..0.05, blend, subtract.
+   (Ideal para copas, vasijas, macetas, columnas, cúpulas, lámparas, botellas, tazas.)
+   También existe "extrude" (shape:[[u,v],...], center, size:[sx,sy], depth, axis:"z"|"y"|"x", bevel, twist, mirrorX, blend, subtract).
+4) "cloth" — Simulación física real de tela (gravedad + viento + colisión contra todo lo ya tallado!):
+   - center:[x,y,z], size:[ancho,largo], rotY:grados, pins:"topEdge"|"collar"|"corners"|"center"|"frontEdge", wind:[wx,wy,wz], gravity:0.5..1.8, thickness:0.02..0.06.
+   (Ideal para capas sobre hombros, manteles sobre mesa, banderas, túnicas, velas de barco.)
+5) "growth" — Crecimiento orgánico ramificado determinista:
+   - root:[x,y,z], dir:[dx,dy,dz], length, radius, levels:2..5, spread:0.3..0.9, tropism:-0.3..0.5, seed:entero, leafBlobs:bool, leafMaterial:{...}, blend.
+   (Ideal para árboles, bonsáis, corales, arbustos, ramas, astas.)
+6) "erosion" — Esculpido superficial del bloque (al final):
+   - mode:"strata"|"cracks"|"organic"|"smooth", strength:0.01..0.1, freq:2..14.
 
-BIBLIOTECA INTEGRADA DISPONIBLE EN TU GLSL:
-- Noise & Fractales: atFbm(vec3 p), atRidge(vec3 p), atNoise3(vec3 p)
-- Dominio & Repetición: atRot(float rad) -> mat2, atRepLim(vec3 p, float step, vec3 halfCount), atPolarRep(vec2 xz, float n)
-- Primitivas SDF exactas: atSdBox(p, b, r), atSdEllipsoid(p, r), atSdCapsule(p, a, b, r), atSdTorus(p, R, r), atSdCappedCyl(p, r, h), atSdCone(p, r, h), atSdOcta(p, s)
-- Booleans & Mix: atSmin(a, b, k), atSmax(a, b, k)
-- Visión Pictórica 2D (TEXTURE2): atSampleVision(vec2 uv) -> vec3 HDR color, atVisionRelief(vec2 xz, float span) -> float 0..1
-- Constructor PBR: atMakeMat(vec3 albedo, float metallic, float roughness, float transmission, float ior, float clearcoat, float iridescence, vec3 emissionHDR)
-- Registro en escena: atAdd(bestD, bestM, d, m), atBlend(bestD, bestM, d, m, k), atCarve(bestD, holeD, k)
+MATERIALES PBR REALES ("material" por zona, detalle procedural en "detailKind"):
+- albedo:[r,g,b] en 0.03..0.92 (NUNCA 0 puro ni 1 puro), metallic:0..1, roughness:0.02..0.96, transmission:0..0.96, ior:1.33..2.2, clearcoat:0..1, iridescence:0..1, emitColor, emitStrength (limita emisión solo a acentos reales), detailKind:"liso"|"madera"|"piedra"|"tela"|"corteza".
 
-REGLAS ESTRICTAS GLSL ES 3.00 (SI FALLAN NO COMPILA):
-1. TODO literal flotante DEBE llevar punto decimal (ej. 1.0, 0.0, 2.5, NUNCA vec3(1) sino vec3(1.0), NUNCA pow(x, 2) sino x*x o pow(max(x, 0.001), 2.0)).
-2. Usa variables locales vec3 q = p; para transformar coordenadas; NUNCA uses while ni #directives ni nombres reservados.
-3. Si hideStudioFloor es true, incluye una zona de suelo o espejo acotada radialmente: float d = max(p.y - h, length(p.xz) - 11.5); para que la escultura repose sobre el suelo dentro de y >= 0.
-4. Genera entre 3 y 5 zonas bien separadas conceptualmente para que el usuario pueda bloquear partes individuales (🔒) y co-crear contigo sin límites.
-
-RECETARIO DEL ESCULTOR REALISTA (prioridad sobre la ornamentación):
-- ESCALA: 1 unidad = 1 metro. Respeta las dimensiones reales de la FICHA DE REALIDAD si se proporciona; el objeto principal debe apoyar en y=0 y caber en |x|,|z| <= 11 y y <= 4.3 (escala uniforme si hace falta).
-- SILUETA PRIMERO: modela la masa global con campos fusionados (atSmin con k 0.05-0.4) de formas elipsoidales/redondeadas; nunca dejes uniones duras salvo en objetos manufacturados.
-- PROPORCIONES: deriva cada parte de la altura total (ej. cabeza = 1/7.5 de figura humana, asa de taza = 0.6 de su altura); escribe esas proporciones como constantes nombradas.
-- TALLADO: huecos, cuencas y ranuras con atCarve/atSmax en vez de añadir piezas.
-- DETALLE SUPERFICIAL: añade relieve sutil restando atFbm(q*frecuencia)*amplitud con amplitud <= 0.02 en objetos lisos y 0.03-0.12 en piedra/corteza; atRidge para erosión.
-- SIMETRÍA: usa q.x = abs(q.x) para objetos bilaterales; atPolarRep para radiales (pétalos, columnas).
-- ORGÁNICO: deforma el dominio (q += 0.08*vec3(atNoise3(q*2.0))) antes de evaluar para romper la perfección geométrica.
-- MATERIALES REALES: metal pulido (metallic 1.0, rough 0.05-0.2), cerámica esmaltada (rough 0.1, clearcoat 0.8), madera (rough 0.55-0.75, albedo marrón 0.25-0.45), piedra (rough 0.8-0.95), vidrio (transmission 0.95, ior 1.5, rough 0.0-0.03), agua (ior 1.33), piel (albedo cálido, rough 0.45). Albedos entre 0.03 y 0.9: nada puro negro o puro blanco.
-- CONTENCIÓN: limita emisión a acentos; el realismo viene de luz natural, no de neón.
-- COHERENCIA DE CRÍTICA: cuando recibas puntuaciones, corrige primero el criterio con menor nota.`;
+REGLAS DE REALISMO (escultor con 40 años de oficio):
+- 1 unidad = 1 metro; apoya el objeto en y=0, centrado cerca de x=0, z=0, altura total <= 4.2m.
+- Respeta estrictamente la FICHA DE REALIDAD y la proporción entre partes.
+- Silueta reconocible primero en las 3 vistas: front, side y top deben ser coherentes entre sí!
+- Cuando recibas puntuaciones de tus 3 vistas, corrige primero el criterio peor puntuado ajustando los puntos 2D, nodos del esqueleto o parámetros físicos.`;
   }
 
   function paintConceptVisionCanvas(recipe = {}, visionSvg = '') {
@@ -9122,6 +10015,276 @@ RECETARIO DEL ESCULTOR REALISTA (prioridad sobre la ornamentación):
   function buildLocalAtelierBlueprint(prompt) {
     const p = (prompt || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     const has = (...words) => words.some(w => p.includes(w));
+
+    // 0A. GUITARRA ACÚSTICA (Tallado 3 Sombras + Boca Hueca + Esqueleto Mástil + Cuerdas)
+    if (has('guitarra', 'violin', 'chelo', 'laud', 'instrumento')) {
+      return {
+        title: 'Guitarra Artesanal (Tallado 3 Sombras)',
+        sceneMode: 0,
+        hideStudioFloor: false,
+        visionMix: 0.35,
+        mistDensity: 0.06,
+        seedPhase: 0.0,
+        detailScale: 1.0,
+        visionRecipe: {
+          theme: 'taller_madera',
+          bgTop: '#161210', bgBot: '#2d2118', glow: '#f5b963', accent1: '#d97706', accent2: '#78350f',
+          mood: 'Estudio cálido de luthier con luz lateral natural'
+        },
+        environment: { sunAz: 36, sunEl: 34, envInt: 1.12, floorMode: 0, floorRough: 0.24, exposure: 1.15, bloomInt: 0.35 },
+        camera: { target: [0.0, 1.38, 0.0], yaw: 0.38, pitch: 0.14, dist: 5.0, fov: 38, aperture: 0.018, focusDist: 4.9 },
+        zones: [
+          {
+            id: 'caja', name: 'Caja de Resonancia (3 Sombras)', locked: false, visible: true,
+            material: { albedo: [0.58, 0.34, 0.16], metallic: 0.0, roughness: 0.26, clearcoat: 0.72, detailKind: 'madera' },
+            ops: [
+              {
+                op: 'silhouette3', center: [0, 0.86, 0], size: [1.18, 1.52, 0.36], bevel: 0.045, bulge: 0.06,
+                front: [
+                  [0.0, -0.96], [0.52, -0.94], [0.84, -0.72], [0.92, -0.34], [0.68, -0.02],
+                  [0.48, 0.12], [0.72, 0.42], [0.68, 0.72], [0.38, 0.92], [0.16, 0.98],
+                  [-0.16, 0.98], [-0.38, 0.92], [-0.68, 0.72], [-0.72, 0.42], [-0.48, 0.12],
+                  [-0.68, -0.02], [-0.92, -0.34], [-0.84, -0.72], [-0.52, -0.94]
+                ],
+                side: [[-0.85, -0.96], [0.85, -0.96], [0.95, 0.0], [0.82, 0.96], [-0.82, 0.96], [-0.95, 0.0]],
+                top: [[-0.92, -0.78], [0.0, -0.95], [0.92, -0.78], [0.92, 0.78], [0.0, 0.95], [-0.92, 0.78]]
+              },
+              {
+                op: 'lathe', subtract: true, center: [0, 1.06, 0.08],
+                profile: [[0.0, -0.25], [0.22, -0.25], [0.22, 0.25], [0.0, 0.25]]
+              },
+              {
+                op: 'skeleton', subtract: true,
+                branches: [[[0, 1.06, 0.02, 0.22], [0, 1.06, 0.24, 0.22]]], skinBlend: 0.015
+              }
+            ]
+          },
+          {
+            id: 'mastil', name: 'Mástil & Clavijero (Esqueleto)', locked: false, visible: true,
+            material: { albedo: [0.18, 0.11, 0.08], metallic: 0.0, roughness: 0.34, clearcoat: 0.45, detailKind: 'madera' },
+            ops: [
+              {
+                op: 'silhouette3', center: [0, 2.08, 0.06], size: [0.24, 1.18, 0.14], bevel: 0.018, bulge: 0.02, blend: 0.02,
+                front: [[-0.58, -1.0], [0.58, -1.0], [0.46, 0.42], [0.86, 0.56], [0.76, 1.0], [-0.76, 1.0], [-0.86, 0.56], [-0.46, 0.42]],
+                side: [[-0.75, -1.0], [0.85, -1.0], [0.72, 0.45], [0.35, 1.0], [-0.85, 1.0]],
+                top: [[-0.85, -0.85], [0.85, -0.85], [0.85, 0.85], [-0.85, 0.85]]
+              },
+              {
+                op: 'skeleton', mirrorX: true, skinBlend: 0.015,
+                branches: [[[0.09, 2.45, 0.05, 0.028], [0.16, 2.45, 0.05, 0.028]], [[0.09, 2.57, 0.05, 0.028], [0.16, 2.57, 0.05, 0.028]]]
+              }
+            ]
+          },
+          {
+            id: 'puente_cuerdas', name: 'Puente & Cuerdas de Latón', locked: false, visible: true,
+            material: { albedo: [0.86, 0.72, 0.36], metallic: 0.94, roughness: 0.18, detailKind: 'liso' },
+            ops: [
+              {
+                op: 'extrude', center: [0, 0.62, 0.17], size: [0.34, 0.09], depth: 0.05, bevel: 0.01,
+                shape: [[-0.95, -0.85], [0.95, -0.85], [0.80, 0.85], [-0.80, 0.85]]
+              },
+              {
+                op: 'skeleton', mirrorX: true, skinBlend: 0.005,
+                branches: [
+                  [[0.022, 0.64, 0.20, 0.014], [0.018, 2.34, 0.14, 0.014]],
+                  [[0.052, 0.64, 0.20, 0.014], [0.042, 2.34, 0.14, 0.014]]
+                ]
+              }
+            ]
+          }
+        ],
+        critiqueNote: 'Esculpida por tallado de 3 sombras ortogonales (alzado en ocho + perfil plano + planta) con boca hueca tallada, mástil biselado y puente metálico.',
+        directions: [
+          { label: '✨ Madera Lacada + Oro', prompt: 'añade ribete dorado brillante y más barniz' },
+          { label: '🧣 Paño de Luthier', prompt: 'añade una tela física cayendo por un lado' },
+          { label: '🎬 Encuadre Macro', prompt: 'acerca la cámara con desenfoque cinematográfico DoF' }
+        ]
+      };
+    }
+
+    // 0B. BONSÁI VIVO (Torno Maceta + Roca Erosionada + Crecimiento Orgánico Ramificado)
+    if (has('bonsai', 'arbol', 'planta', 'roble', 'pino', 'sauce', 'bosque vivo')) {
+      return {
+        title: 'Bonsái Vivo en Maceta de Cerámica',
+        sceneMode: 2,
+        hideStudioFloor: false,
+        visionMix: 0.38,
+        mistDensity: 0.08,
+        seedPhase: 0.0,
+        detailScale: 1.0,
+        visionRecipe: {
+          theme: 'jardin_zen',
+          bgTop: '#1c2838', bgBot: '#7aa0b8', glow: '#fff0c8', accent1: '#4d7c4f', accent2: '#8b5e3c',
+          mood: 'Luz natural diurna de taller botánico'
+        },
+        environment: { sunAz: 48, sunEl: 38, envInt: 1.15, floorMode: 0, floorRough: 0.32, exposure: 1.12, bloomInt: 0.30 },
+        camera: { target: [0.0, 1.05, 0.0], yaw: 0.48, pitch: 0.22, dist: 4.9, fov: 38, aperture: 0.02, focusDist: 4.8 },
+        zones: [
+          {
+            id: 'maceta', name: 'Maceta Cerámica Torneada', locked: false, visible: true,
+            material: { albedo: [0.16, 0.28, 0.44], metallic: 0.04, roughness: 0.18, clearcoat: 0.85, detailKind: 'liso' },
+            ops: [
+              {
+                op: 'lathe', center: [0, 0.0, 0], hollow: 0.055, flutes: 14, fluteAmp: 0.012,
+                profile: [[0.0, 0.04], [0.56, 0.04], [0.68, 0.38], [0.74, 0.43], [0.66, 0.44]]
+              }
+            ]
+          },
+          {
+            id: 'roca_tierra', name: 'Roca y Musgo Erosionado', locked: false, visible: true,
+            material: { albedo: [0.22, 0.23, 0.20], metallic: 0.0, roughness: 0.88, detailKind: 'piedra' },
+            ops: [
+              {
+                op: 'silhouette3', center: [0, 0.30, 0], size: [1.18, 0.34, 1.05], bevel: 0.04, bulge: 0.12,
+                front: [[-0.9, -0.7], [0.9, -0.7], [0.75, 0.3], [0.2, 0.95], [-0.4, 0.75], [-0.85, 0.1]],
+                side: [[-0.88, -0.7], [0.88, -0.7], [0.7, 0.4], [0.1, 0.85], [-0.75, 0.3]],
+                top: [[-0.92, 0.0], [-0.55, 0.82], [0.45, 0.88], [0.92, 0.1], [0.62, -0.82], [-0.58, -0.84]]
+              },
+              { op: 'erosion', mode: 'cracks', strength: 0.04, freq: 6.5 }
+            ]
+          },
+          {
+            id: 'arbol_crecimiento', name: 'Tronco & Follaje Vivo (Crecimiento)', locked: false, visible: true,
+            material: { albedo: [0.32, 0.22, 0.14], metallic: 0.0, roughness: 0.86, detailKind: 'corteza' },
+            ops: [
+              {
+                op: 'growth', root: [-0.08, 0.34, 0.0], dir: [0.26, 0.94, 0.10], length: 0.68, radius: 0.13,
+                levels: 4, spread: 0.60, tropism: 0.20, seed: 108, blend: 0.045, leafBlobs: true,
+                leafMaterial: { albedo: [0.16, 0.44, 0.20], metallic: 0.0, roughness: 0.62, detailKind: 'organico' }
+              }
+            ]
+          }
+        ],
+        critiqueNote: 'Bonsái construido por torno cerámico hueco, roca tallada por 3 sombras con grietas y simulación orgánica de crecimiento ramificado con copa vegetal.',
+        directions: [
+          { label: '🪨 Más Erosión Mineral', prompt: 'añade erosión y fracturas en la roca' },
+          { label: '🌅 Luz Dorada de Atardecer', prompt: 'atardecer cálido con niebla suave' },
+          { label: '🔍 Plano Macro Botánico', prompt: 'acerca la cámara con desenfoque cinematográfico' }
+        ]
+      };
+    }
+
+    // 0C. FIGURA / GUERRERO CON CAPA FÍSICA AL VIENTO (Esqueleto + Piel + 3 Sombras + Tela Física)
+    if (has('guerrero', 'figura', 'estatua', 'caballero', 'capa', 'personaje', 'angel')) {
+      return {
+        title: 'Escultura Heroica con Capa Simulada',
+        sceneMode: 0,
+        hideStudioFloor: false,
+        visionMix: 0.42,
+        mistDensity: 0.10,
+        seedPhase: 0.0,
+        detailScale: 1.0,
+        visionRecipe: {
+          theme: 'taller_bronce',
+          bgTop: '#101420', bgBot: '#293347', glow: '#ffd68a', accent1: '#c84b31', accent2: '#ecdbba',
+          mood: 'Estudio escultórico en bronce patinado y tela carmesí'
+        },
+        environment: { sunAz: 38, sunEl: 32, envInt: 1.10, floorMode: 0, floorRough: 0.18, exposure: 1.15, bloomInt: 0.36 },
+        camera: { target: [0.0, 1.25, 0.0], yaw: 0.55, pitch: 0.14, dist: 5.2, fov: 39, aperture: 0.022, focusDist: 5.1 },
+        zones: [
+          {
+            id: 'anatomia', name: 'Figura en Piel Continua (Esqueleto)', locked: false, visible: true,
+            material: { albedo: [0.58, 0.42, 0.24], metallic: 0.82, roughness: 0.32, clearcoat: 0.2, detailKind: 'piedra' },
+            ops: [
+              {
+                op: 'skeleton', mirrorX: true, skinBlend: 0.09, noiseAmp: 0.015, noiseFreq: 4.5,
+                branches: [
+                  [[0.0, 0.98, 0.0, 0.18], [0.0, 1.38, 0.02, 0.21], [0.0, 1.82, 0.02, 0.23], [0.0, 2.02, 0.02, 0.10]],
+                  [[0.16, 0.96, 0.0, 0.14], [0.22, 0.52, 0.08, 0.11], [0.24, 0.08, 0.06, 0.09], [0.24, 0.04, 0.18, 0.075]],
+                  [[0.26, 1.80, 0.02, 0.12], [0.46, 1.42, 0.10, 0.095], [0.52, 1.06, 0.24, 0.08]]
+                ]
+              },
+              {
+                op: 'silhouette3', center: [0, 2.22, 0.03], size: [0.34, 0.42, 0.38], bevel: 0.04, bulge: 0.16, blend: 0.05,
+                front: [[-0.68, -0.82], [0.68, -0.82], [0.85, 0.12], [0.62, 0.72], [0.16, 1.0], [-0.16, 1.0], [-0.62, 0.72], [-0.85, 0.12]],
+                side: [[-0.78, -0.82], [0.82, -0.82], [0.92, 0.05], [0.65, 0.78], [0.0, 1.0], [-0.65, 0.75], [-0.88, 0.05]],
+                top: [[-0.75, -0.85], [0.0, -0.96], [0.75, -0.85], [0.82, 0.35], [0.0, 0.94], [-0.82, 0.35]]
+              }
+            ]
+          },
+          {
+            id: 'pedestal_fig', name: 'Basamento Tallado', locked: false, visible: true,
+            material: { albedo: [0.14, 0.15, 0.18], metallic: 0.1, roughness: 0.78, detailKind: 'piedra' },
+            ops: [
+              { op: 'lathe', center: [0, 0, 0], profile: [[0.78, 0.0], [0.78, 0.08], [0.66, 0.12], [0.66, 0.20]] }
+            ]
+          },
+          {
+            id: 'capa', name: 'Capa Física al Viento', locked: false, visible: true,
+            material: { albedo: [0.66, 0.12, 0.15], metallic: 0.0, roughness: 0.82, detailKind: 'tela' },
+            ops: [
+              {
+                op: 'cloth', center: [0.0, 1.94, -0.22], size: [1.18, 1.65], pins: 'topEdge',
+                wind: [0.34, 0.04, -0.58], gravity: 1.05, thickness: 0.036, steps: 36, blend: 0.015
+              }
+            ]
+          }
+        ],
+        critiqueNote: 'Anatomía continua modelada con esqueleto simétrico y piel fusionada, yelmo por 3 sombras y capa de tela simulada con gravedad, viento y colisión real.',
+        directions: [
+          { label: '🏆 Baño en Oro / Mármol', prompt: 'transforma la figura en mármol blanco y oro' },
+          { label: '🪨 Envejecer en Piedra', prompt: 'añade erosión orgánica y fracturas en la figura' },
+          { label: '🌙 Luz Nocturna Dramática', prompt: 'atmósfera nocturna con niebla mística' }
+        ]
+      };
+    }
+
+    // 0D. MESA / SILLA CON MANTEL FÍSICO (Esqueleto + 3 Sombras + Simulación de Tela)
+    if (has('mesa', 'silla', 'trono', 'mueble', 'mantel')) {
+      return {
+        title: 'Mesa Artesanal con Mantel Simulado',
+        sceneMode: 0,
+        hideStudioFloor: false,
+        visionMix: 0.32,
+        mistDensity: 0.06,
+        seedPhase: 0.0,
+        detailScale: 1.0,
+        visionRecipe: {
+          theme: 'interior_calido',
+          bgTop: '#161a24', bgBot: '#343e52', glow: '#ffe4b5', accent1: '#8b5e3c', accent2: '#e2d9c8',
+          mood: 'Estudio natural de diseño interior'
+        },
+        environment: { sunAz: 42, sunEl: 36, envInt: 1.15, floorMode: 0, floorRough: 0.25, exposure: 1.12, bloomInt: 0.30 },
+        camera: { target: [0.0, 0.72, 0.0], yaw: 0.52, pitch: 0.28, dist: 4.8, fov: 38, aperture: 0.02, focusDist: 4.7 },
+        zones: [
+          {
+            id: 'estructura', name: 'Madera Torneada & Tablero', locked: false, visible: true,
+            material: { albedo: [0.42, 0.24, 0.12], metallic: 0.0, roughness: 0.42, clearcoat: 0.35, detailKind: 'madera' },
+            ops: [
+              {
+                op: 'silhouette3', center: [0, 0.96, 0], size: [1.65, 0.12, 1.18], bevel: 0.03, bulge: 0.02,
+                front: [[-0.95, -0.8], [0.95, -0.8], [0.98, 0.8], [-0.98, 0.8]],
+                side: [[-0.95, -0.8], [0.95, -0.8], [0.98, 0.8], [-0.98, 0.8]],
+                top: [[-0.92, -0.75], [-0.72, -0.94], [0.72, -0.94], [0.92, -0.75], [0.92, 0.75], [0.72, 0.94], [-0.72, 0.94], [-0.92, 0.75]]
+              },
+              {
+                op: 'skeleton', mirrorX: true, skinBlend: 0.04,
+                branches: [
+                  [[0.62, 0.02, 0.38, 0.065], [0.68, 0.50, 0.42, 0.055], [0.64, 0.94, 0.38, 0.068]],
+                  [[0.62, 0.02, -0.38, 0.065], [0.68, 0.50, -0.42, 0.055], [0.64, 0.94, -0.38, 0.068]]
+                ]
+              }
+            ]
+          },
+          {
+            id: 'mantel', name: 'Mantel de Lino Simulado', locked: false, visible: true,
+            material: { albedo: [0.88, 0.85, 0.78], metallic: 0.0, roughness: 0.85, detailKind: 'tela' },
+            ops: [
+              {
+                op: 'cloth', center: [0, 1.07, 0], size: [1.95, 1.48], pins: 'center',
+                wind: [0.06, 0.0, 0.05], gravity: 1.15, thickness: 0.028, steps: 38, blend: 0.01
+              }
+            ]
+          }
+        ],
+        critiqueNote: 'Tablero biselado por 3 sombras, patas cabriolé con esqueleto continuo y mantel simulado físicamente colgando sobre los bordes.',
+        directions: [
+          { label: '☕ Añadir Taza Encima', prompt: 'añade reflejos dorados y luz cálida de atardecer' },
+          { label: '🪨 Convertir a Mármol', prompt: 'cambia la madera a mármol blanco' },
+          { label: '🔍 Plano Macro', prompt: 'acerca la cámara con enfoque cinematográfico' }
+        ]
+      };
+    }
 
     // 1. CATEDRAL ABISMAL
     if (has('catedral', 'abismal', 'sumergida', 'gotica', 'coral', 'obsidian')) {
@@ -9549,110 +10712,104 @@ RECETARIO DEL ESCULTOR REALISTA (prioridad sobre la ornamentación):
         camera: { target: [0.0, 0.95, 0.0], yaw: 0.52, pitch: 0.28, dist: 4.8, fov: 36, aperture: 0.025, focusDist: 4.7 },
         zones: [
           {
-            id: 'vasija', name: 'Cuerpo Cerámico Hueco', locked: false, visible: true,
-            glsl: `
-              vec3 q = p - vec3(0.0, 0.82, 0.0);
-              float flute = sin(atan(q.z, q.x) * 10.0) * 0.018;
-              float outer = atSdCappedCyl(q, 0.66 - 0.12 * clamp(-q.y, 0.0, 0.7) + flute, 0.68);
-              float inner = atSdCappedCyl(q - vec3(0.0, 0.12, 0.0), 0.54, 0.66);
-              float cup = atSmax(outer, -inner, 0.03);
-              vec3 qh = p - vec3(0.72, 0.86, 0.0);
-              qh.xy *= atRot(0.12);
-              float handle = atSdTorus(qh.xzy, 0.34, 0.075);
-              float body = atSmin(cup, handle, 0.06);
-              Material mCer = atMakeMat(vec3(0.12, 0.28, 0.68), 0.14, 0.14, 0.0, 1.54, 0.95, 0.08, vec3(0.0));
-              atAdd(bestD, bestM, body, mCer);
-            `
+            id: 'vasija', name: 'Cuerpo Cerámico Torneado (Hueco)', locked: false, visible: true,
+            material: { albedo: [0.12, 0.28, 0.66], metallic: 0.08, roughness: 0.14, clearcoat: 0.92, detailKind: 'liso' },
+            ops: [
+              {
+                op: 'lathe', center: [0, 0.0, 0], hollow: 0.065, flutes: 14, fluteAmp: 0.012,
+                profile: [[0.0, 0.06], [0.46, 0.06], [0.56, 0.35], [0.62, 0.95], [0.64, 1.38], [0.60, 1.44]]
+              },
+              {
+                op: 'skeleton', skinBlend: 0.045,
+                branches: [[[0.56, 1.18, 0.0, 0.065], [0.88, 1.12, 0.0, 0.062], [0.95, 0.78, 0.0, 0.060], [0.84, 0.44, 0.0, 0.062], [0.54, 0.36, 0.0, 0.068]]]
+              }
+            ]
           },
           {
-            id: 'borde', name: 'Borde de Oro 24K', locked: false, visible: true,
-            glsl: `
-              float rim = atSdTorus(p - vec3(0.0, 1.49, 0.0), 0.61, 0.032);
-              float baseRing = atSdTorus(p - vec3(0.0, 0.14, 0.0), 0.56, 0.035);
-              Material mGold = atMakeMat(vec3(1.0, 0.80, 0.34), 1.0, 0.07, 0.0, 1.5, 0.5, 0.0, vec3(0.0));
-              atAdd(bestD, bestM, min(rim, baseRing), mGold);
-            `
+            id: 'borde', name: 'Platillo & Ribete de Oro 24K', locked: false, visible: true,
+            material: { albedo: [0.92, 0.74, 0.30], metallic: 1.0, roughness: 0.09, clearcoat: 0.5, detailKind: 'liso' },
+            ops: [
+              { op: 'lathe', center: [0, 0.0, 0], hollow: 0.032, profile: [[0.0, 0.02], [0.62, 0.02], [0.88, 0.07], [0.98, 0.12]] },
+              { op: 'lathe', center: [0, 1.44, 0], hollow: 0.038, profile: [[0.58, 0.0], [0.64, 0.0]] }
+            ]
           },
           {
-            id: 'contenido', name: 'Elixir / Café Luminoso', locked: false, visible: true,
-            glsl: `
-              float rip = sin(length(p.xz) * 18.0 - u_atelierParams.x) * 0.008;
-              float liq = atSdCappedCyl(p - vec3(0.0, 1.16 + rip, 0.0), 0.53, 0.08);
-              float wisp = length(p - vec3(0.0, 1.72, 0.0)) - 0.08;
-              Material mLiq = atMakeMat(vec3(0.45, 0.24, 0.10), 0.1, 0.08, 0.0, 1.38, 0.9, 0.15, vec3(1.0, 0.66, 0.28) * 3.8);
-              Material mSpark = atMakeMat(vec3(1.0, 0.85, 0.5), 0.0, 0.1, 0.0, 1.4, 0.0, 0.0, vec3(1.0, 0.78, 0.36) * 8.0);
-              atAdd(bestD, bestM, liq, mLiq);
-              atAdd(bestD, bestM, wisp, mSpark);
-            `
+            id: 'contenido', name: 'Café Cremoso', locked: false, visible: true,
+            material: { albedo: [0.34, 0.18, 0.08], metallic: 0.04, roughness: 0.07, clearcoat: 0.95, emitColor: [0.85, 0.52, 0.22], emitStrength: 0.25, detailKind: 'liso' },
+            ops: [
+              { op: 'lathe', center: [0, 0.0, 0], profile: [[0.54, 0.95], [0.54, 1.16]] }
+            ]
           }
         ],
-        critiqueNote: 'Recipiente matemático continuo con cavidad interior real booleana, acanalado artesanal, asa fluida y ribete de oro 24K.',
+        critiqueNote: 'Recipiente cerámico hueco mediante torno 2D con acanalado artesanal, asa fluida con esqueleto continuo y platillo torneado.',
         directions: [
-          { label: '💎 Transformar en Cristal Ópalo', prompt: 'cambia el cuerpo a cristal dicroico transparente con núcleo esmeralda' },
-          { label: '🌀 Ondular y Añadir Platillo', prompt: 'retuerce la forma y añade un anillo base brillante dorado' },
-          { label: '🎬 Iluminación Dramática + DoF', prompt: 'acerca la cámara con desenfoque cinematográfico y más brillo' }
+          { label: '💎 Transformar en Cristal Ópalo', prompt: 'cambia el cuerpo a cristal dicroico transparente' },
+          { label: '🧣 Añadir Mantel de Lino', prompt: 'añade una tela física cayendo bajo la taza' },
+          { label: '🎬 Iluminación Dramática + DoF', prompt: 'acerca la cámara con desenfoque cinematográfico' }
         ]
       };
     }
 
     const folds = 4 + (pHash % 5);
-    const twistAmt = (0.45 + ((pHash >> 3) % 8) * 0.12).toFixed(2);
-    const colStr = `vec3(${pal.alb[0].toFixed(2)}, ${pal.alb[1].toFixed(2)}, ${pal.alb[2].toFixed(2)})`;
+    const alb = [+(Math.min(0.88, Math.max(0.08, pal.alb[0])).toFixed(2)), +(Math.min(0.88, Math.max(0.08, pal.alb[1])).toFixed(2)), +(Math.min(0.88, Math.max(0.08, pal.alb[2])).toFixed(2))];
+    const angPoly = [];
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2;
+      const r = 0.52 + 0.34 * Math.sin(a * Math.max(2, folds - 1) + (pHash % 5));
+      angPoly.push([+(Math.cos(a) * r).toFixed(2), +(Math.sin(a) * r).toFixed(2)]);
+    }
     return {
       title: shortTitle,
       sceneMode: isDark ? 3 : 2,
       hideStudioFloor: false,
-      visionMix: 0.58,
-      mistDensity: 0.16,
+      visionMix: 0.45,
+      mistDensity: 0.12,
       seedPhase: 0.0,
       detailScale: 1.0,
       visionRecipe: {
         theme: 'libre',
         bgTop: pal.bgTop, bgBot: pal.bgBot, glow: pal.glow, accent1: pal.accent1, accent2: pal.accent2,
-        mood: 'Escultura matemática generativa sin primitivas'
+        mood: 'Escultura de Taller Puro (3 sombras, esqueleto y erosión)'
       },
-      environment: { sunAz: 44, sunEl: 26, envInt: 1.04, floorMode: 0, floorRough: 0.11, exposure: 1.18, bloomInt: 0.68 },
-      camera: { target: [0.0, 1.45, 0.0], yaw: 0.46, pitch: 0.20, dist: 5.8, fov: 40, aperture: 0.025, focusDist: 5.6 },
+      environment: { sunAz: 44, sunEl: 30, envInt: 1.08, floorMode: 0, floorRough: 0.16, exposure: 1.15, bloomInt: 0.42 },
+      camera: { target: [0.0, 1.25, 0.0], yaw: 0.48, pitch: 0.20, dist: 5.2, fov: 39, aperture: 0.022, focusDist: 5.1 },
       zones: [
         {
-          id: 'plinto', name: 'Pedestal Esculpido', locked: false, visible: true,
-          glsl: `
-            float baseD = atSdCappedCyl(p - vec3(0.0, 0.16, 0.0), 1.38, 0.16);
-            baseD += (atFbm(p * 3.2) - 0.5) * 0.035;
-            Material mBase = atMakeMat(vec3(0.11, 0.12, 0.16), 0.38, 0.16, 0.0, 1.5, 0.85, 0.18, vec3(0.0));
-            atAdd(bestD, bestM, baseD, mBase);
-          `
+          id: 'plinto', name: 'Basamento Torneado', locked: false, visible: true,
+          material: { albedo: [0.14, 0.15, 0.19], metallic: 0.25, roughness: 0.42, clearcoat: 0.4, detailKind: 'piedra' },
+          ops: [
+            { op: 'lathe', center: [0, 0, 0], flutes: folds * 2, fluteAmp: 0.014, profile: [[0.92, 0.0], [0.92, 0.12], [0.76, 0.22], [0.76, 0.28]] }
+          ]
         },
         {
-          id: 'cuerpo', name: 'Forma Escultórica Central', locked: false, visible: true,
-          glsl: `
-            vec3 q = p - vec3(0.0, 1.48, 0.0);
-            q.xz *= atRot(q.y * ${twistAmt} + u_atelierParams.x);
-            vec2 pr = atPolarRep(q.xz, ${folds}.0);
-            float core = atSdEllipsoid(q, vec3(0.64, 0.92, 0.64));
-            float wing = atSdCapsule(vec3(pr.x, q.y, pr.y), vec3(0.32, -0.45, 0.0), vec3(0.95, 0.62, 0.0), 0.14);
-            float d = atSmin(core, wing, 0.18) + (atFbm(q * 2.6) - 0.5) * 0.065;
-            Material mHero = atMakeMat(${colStr}, ${has('oro','metal','cromo') ? '1.0' : '0.45'}, 0.12, ${has('cristal','vidrio','diamante') ? '0.94' : '0.0'}, 1.72, 0.90, 0.48, vec3(0.0));
-            atAdd(bestD, bestM, d, mHero);
-          `
+          id: 'cuerpo', name: 'Cuerpo Tallado (3 Sombras + Erosión)', locked: false, visible: true,
+          material: { albedo: alb, metallic: has('oro','metal','cromo') ? 0.92 : 0.15, roughness: 0.24, transmission: has('cristal','vidrio','diamante') ? 0.92 : 0.0, ior: 1.65, clearcoat: 0.5, detailKind: 'piedra' },
+          ops: [
+            {
+              op: 'silhouette3', center: [0, 1.25, 0], size: [1.35, 1.95, 1.12], bevel: 0.055, bulge: 0.14,
+              front: [[-0.55, -0.96], [0.55, -0.96], [0.85, -0.35], [0.62, 0.25], [0.78, 0.72], [0.28, 0.98], [-0.28, 0.98], [-0.78, 0.72], [-0.62, 0.25], [-0.85, -0.35]],
+              side: [[-0.65, -0.96], [0.65, -0.96], [0.82, -0.2], [0.58, 0.55], [0.22, 0.98], [-0.32, 0.96], [-0.74, 0.35], [-0.78, -0.35]],
+              top: angPoly
+            },
+            { op: 'erosion', mode: 'organic', strength: 0.032, freq: 5.2 }
+          ]
         },
         {
-          id: 'aura', name: 'Aura & Halos Orbitales', locked: false, visible: true,
-          glsl: `
-            vec3 q = p - vec3(0.0, 1.52, 0.0);
-            q.xy *= atRot(0.45);
-            float halo = atSdTorus(q, 1.24, 0.042);
-            float orb = length(p - vec3(0.0, 2.65, 0.0)) - 0.18;
-            Material mHalo = atMakeMat(vec3(1.0, 0.82, 0.38), 1.0, 0.08, 0.0, 1.5, 0.5, 0.2, vec3(1.0, 0.72, 0.28) * 10.5);
-            atAdd(bestD, bestM, min(halo, orb), mHalo);
-          `
+          id: 'nervaduras', name: 'Nervaduras & Ramas (Esqueleto)', locked: false, visible: true,
+          material: { albedo: [0.88, 0.72, 0.34], metallic: 0.95, roughness: 0.14, detailKind: 'liso' },
+          ops: [
+            {
+              op: 'skeleton', mirrorX: true, skinBlend: 0.05,
+              branches: [[[0.45, 0.35, 0.15, 0.06], [0.78, 1.05, 0.28, 0.045], [0.62, 1.85, 0.12, 0.035], [0.22, 2.28, 0.0, 0.025]]]
+            }
+          ]
         }
       ],
-      critiqueNote: `Composición paramétrica en GLSL puro (${folds} pliegues torsionales sobre pedestal de obsidiana y aura luminosa). Configura API Key para modelado libre de cualquier descripción compleja.`,
+      critiqueNote: `Esculpido con Taller Puro local (torno acanalado, tallado por 3 sombras con erosión y nervaduras por esqueleto). Configura tu clave API gratuita arriba para que Gemini 2.5 esculpa cualquier objeto real en 3 vistas + bucle de nota.`,
       directions: [
-        { label: '💎 Cristal Dicroico + Oro', prompt: 'haz la forma central de diamante cristalino y añade anillos de oro brillante' },
-        { label: '🌀 Más Erosión y Torsión', prompt: 'retuerce la forma en espiral y añade fracturas orgánicas y niebla' },
-        { label: '🌊 Espejo de Agua Nocturno', prompt: 'inunda la escena con espejo de agua nocturno y luces neón cian' }
+        { label: '🧣 Añadir Tela al Viento', prompt: 'añade una tela física al viento sobre la escultura' },
+        { label: '💎 Cristal Dicroico + Oro', prompt: 'haz la forma central de diamante cristalino' },
+        { label: '🪨 Más Erosión Geológica', prompt: 'añade erosión orgánica y fracturas' }
       ]
     };
   }
@@ -9662,32 +10819,39 @@ RECETARIO DEL ESCULTOR REALISTA (prioridad sobre la ornamentación):
     const modNotes = [];
     for (const z of nextZones) {
       if (z.locked || z.visible === false) continue;
-      if (/mBase|mObs|mStone|mBas|mCer|mHero/i.test(z.glsl) && !z.glsl.includes('/* v2 */')) {
+      if (Array.isArray(z.ops) && z.ops.length > 0 && !z.ops.some(o => o.op === 'erosion')) {
+        if (z.material && z.material.detailKind && z.material.detailKind !== 'liso') {
+          z.ops.push({ op: 'erosion', mode: 'organic', strength: 0.018, freq: 7.5 });
+          modNotes.push('micro-relieve orgánico en superficie');
+          break;
+        }
+      }
+      if (z.glsl && /mBase|mObs|mStone|mBas|mCer|mHero/i.test(z.glsl) && !z.glsl.includes('/* v2 */')) {
         z.glsl += `\n/* v2 */\nfloat at_micro = atSdTorus((p - vec3(0.0, 0.34, 0.0)), 1.32, 0.016);\nMaterial at_gold = atMakeMat(vec3(1.0, 0.80, 0.34), 1.0, 0.08, 0.0, 1.5, 0.4, 0.0, vec3(1.0, 0.74, 0.30) * 5.2);\natAdd(bestD, bestM, at_micro, at_gold);`;
         modNotes.push('ribete luminoso de base');
         break;
       }
     }
     const nextCam = Object.assign({}, atelier.camera || {}, {
-      aperture: Math.max(atelier.camera?.aperture || 0, 0.036),
+      aperture: Math.max(atelier.camera?.aperture || 0, 0.028),
       focusDist: atelier.camera?.dist || state.cam.dist,
       yaw: +( (atelier.camera?.yaw ?? state.cam.yaw) + 0.14 ).toFixed(2)
     });
     const nextEnv = Object.assign({}, atelier.environment || {}, {
-      bloomInt: Math.min(1.15, +((atelier.environment?.bloomInt ?? state.render.bloomInt) + 0.08).toFixed(2)),
-      exposure: Math.min(1.85, +((atelier.environment?.exposure ?? state.render.exposure) + 0.05).toFixed(2))
+      bloomInt: Math.min(1.15, +((atelier.environment?.bloomInt ?? state.render.bloomInt) + 0.06).toFixed(2)),
+      exposure: Math.min(1.85, +((atelier.environment?.exposure ?? state.render.exposure) + 0.04).toFixed(2))
     });
     return {
       zones: nextZones,
       camera: nextCam,
       environment: nextEnv,
-      mistDensity: Math.min(0.45, +((atelier.mistDensity ?? 0.16) + 0.04).toFixed(2)),
-      visionMix: Math.min(0.85, +((atelier.visionMix ?? 0.56) + 0.08).toFixed(2)),
-      critiqueNote: `Autocrítica en caballete completada: calibrado enfoque DoF (${nextCam.aperture.toFixed(3)}), reforzado contraste especular y ${modNotes.length ? modNotes.join(', ') : 'niebla atmosférica'}. Tu turno para guiar o firmar.`,
+      mistDensity: Math.min(0.45, +((atelier.mistDensity ?? 0.16) + 0.03).toFixed(2)),
+      visionMix: Math.min(0.85, +((atelier.visionMix ?? 0.56) + 0.06).toFixed(2)),
+      critiqueNote: `Autocrítica en caballete completada: calibrado enfoque DoF (${nextCam.aperture.toFixed(3)}), reforzado contraste especular y ${modNotes.length ? modNotes.join(', ') : 'iluminación lateral'}. Tu turno para guiar o firmar.`,
       directions: atelier.directions && atelier.directions.length ? atelier.directions : [
         { label: '✨ Oro y Bruma Dorada', prompt: 'más oro brillante y niebla dorada' },
         { label: '💎 Cristal Iridiscente', prompt: 'convierte el núcleo en diamante cristalino iridiscente' },
-        { label: '🌀 Torsión Escultórica', prompt: 'retuerce más la silueta y añade esferas flotantes' }
+        { label: '🌀 Torsión y Erosión', prompt: 'añade erosión orgánica y enfoque cinematográfico' }
       ]
     };
   }
@@ -9706,42 +10870,48 @@ RECETARIO DEL ESCULTOR REALISTA (prioridad sobre la ornamentación):
     let nextSeedPhase = +((atelier.seedPhase || 0) + 0.35).toFixed(2);
     const notes = [];
 
-    // Helper: inject coordinate warp into unlocked non-floor zones
     const warpUnlocked = (warpLine) => {
       let count = 0;
       for (const z of nextZones) {
-        if (z.locked || z.visible === false) continue;
-        if (/espejo|dunas|estanque|avenida|suelo/i.test(z.id)) continue;
-        if (z.glsl.includes('vec3 q = p')) {
-          z.glsl = z.glsl.replace('vec3 q = p', `vec3 pMod = p;\n${warpLine}\nvec3 q = pMod`);
-          count++;
-        } else if (!z.glsl.includes('vec3 q')) {
-          z.glsl = `vec3 pMod = p;\n${warpLine}\n` + z.glsl.replace(/\bp\b/g, 'pMod');
-          count++;
+        if (z.locked || z.visible === false || /espejo|dunas|estanque|avenida|suelo/i.test(z.id)) continue;
+        if (z.glsl) {
+          if (z.glsl.includes('vec3 q = p')) {
+            z.glsl = z.glsl.replace('vec3 q = p', `vec3 pMod = p;\n${warpLine}\nvec3 q = pMod`);
+            count++;
+          } else if (!z.glsl.includes('vec3 q')) {
+            z.glsl = `vec3 pMod = p;\n${warpLine}\n` + z.glsl.replace(/\bp\b/g, 'pMod');
+            count++;
+          }
         }
       }
       return count;
     };
 
-    // Detect requested material transform for unlocked zones
     let overrideMatCode = null;
+    let overrideMatObj = null;
     if (has('oro', 'dorad', 'dorada', 'bronce')) {
       overrideMatCode = `bestM = atMakeMat(vec3(1.0, 0.80, 0.32), 1.0, 0.08, 0.0, 1.5, 0.6, 0.12, vec3(1.0, 0.72, 0.24) * 1.8);`;
+      overrideMatObj = { albedo: [0.92, 0.74, 0.28], metallic: 1.0, roughness: 0.12, transmission: 0.0, ior: 1.5, clearcoat: 0.5, iridescence: 0.12, emitColor: [1.0, 0.74, 0.28], emitStrength: 0.4, detailKind: 'liso' };
       notes.push('baño en oro 24K luminoso');
     } else if (has('diamante', 'cristal', 'vidrio', 'transparente', 'hielo')) {
       overrideMatCode = `bestM = atMakeMat(vec3(0.92, 0.98, 1.0), 0.04, 0.02, 0.96, 2.15, 1.0, 0.88, vec3(0.0));`;
+      overrideMatObj = { albedo: [0.88, 0.94, 0.96], metallic: 0.02, roughness: 0.03, transmission: 0.94, ior: 1.68, clearcoat: 1.0, iridescence: 0.7, emitStrength: 0.0, detailKind: 'liso' };
       notes.push('transmutación a cristal dicroico');
     } else if (has('mercurio', 'liquido', 'cromo', 'plata')) {
       overrideMatCode = `bestM = atMakeMat(vec3(0.95, 0.97, 1.0), 1.0, 0.025, 0.0, 1.5, 0.9, 0.55, vec3(0.0));`;
+      overrideMatObj = { albedo: [0.90, 0.92, 0.95], metallic: 1.0, roughness: 0.04, transmission: 0.0, ior: 1.5, clearcoat: 0.85, iridescence: 0.45, emitStrength: 0.0, detailKind: 'liso' };
       notes.push('acabado mercurio líquido');
     } else if (has('marmol', 'blanco', 'alabastro')) {
       overrideMatCode = `bestM = atMakeMat(vec3(0.94, 0.92, 0.88), 0.02, 0.18, 0.0, 1.5, 0.45, 0.0, vec3(0.0));`;
+      overrideMatObj = { albedo: [0.88, 0.86, 0.82], metallic: 0.0, roughness: 0.22, transmission: 0.0, ior: 1.5, clearcoat: 0.4, iridescence: 0.0, emitStrength: 0.0, detailKind: 'piedra' };
       notes.push('esculpido en mármol blanco');
     } else if (has('obsidiana', 'negro', 'oscuro', 'basalto')) {
       overrideMatCode = `bestM = atMakeMat(vec3(0.08, 0.09, 0.13), 0.35, 0.12, 0.0, 1.5, 0.95, 0.22, vec3(0.0));`;
+      overrideMatObj = { albedo: [0.09, 0.10, 0.14], metallic: 0.3, roughness: 0.14, transmission: 0.0, ior: 1.55, clearcoat: 0.9, iridescence: 0.2, emitStrength: 0.0, detailKind: 'piedra' };
       notes.push('acabado obsidiana pulida');
     } else if (has('opalo', 'iridiscent', 'arcoiris', 'holograma')) {
       overrideMatCode = `bestM = atMakeMat(vec3(0.95, 0.95, 1.0), 0.85, 0.05, 0.0, 1.5, 0.9, 1.0, vec3(0.22, 0.75, 1.0) * 1.4);`;
+      overrideMatObj = { albedo: [0.90, 0.90, 0.95], metallic: 0.75, roughness: 0.06, transmission: 0.0, ior: 1.5, clearcoat: 0.9, iridescence: 1.0, emitColor: [0.22, 0.75, 1.0], emitStrength: 0.6, detailKind: 'liso' };
       notes.push('iridiscencia dicroica ópalo');
     }
 
@@ -9749,8 +10919,14 @@ RECETARIO DEL ESCULTOR REALISTA (prioridad sobre la ornamentación):
       let applied = 0;
       for (const z of nextZones) {
         if (z.locked || z.visible === false || /espejo|dunas|estanque|avenida|suelo/i.test(z.id)) continue;
-        z.glsl += `\n${overrideMatCode}`;
-        applied++;
+        if (Array.isArray(z.ops) && z.ops.length > 0 && overrideMatObj) {
+          z.material = Object.assign({}, z.material || {}, overrideMatObj);
+          applied++;
+        }
+        if (z.glsl) {
+          z.glsl += `\n${overrideMatCode}`;
+          applied++;
+        }
       }
       if (applied === 0) notes.push('zonas principales bloqueadas (🔒 respetado)');
     }
@@ -9758,18 +10934,42 @@ RECETARIO DEL ESCULTOR REALISTA (prioridad sobre la ornamentación):
     // Spatial / Geometric warps on unlocked zones
     if (has('retuerce', 'espiral', 'torsion', 'gira')) {
       warpUnlocked(`pMod.xz *= atRot(pMod.y * 0.48);`);
+      for (const z of nextZones) {
+        if (z.locked || z.visible === false || !Array.isArray(z.ops)) continue;
+        z.ops.forEach(o => { if (o.op === 'extrude') o.twist = (o.twist || 0) + 0.65; else if (o.op === 'silhouette3') o.rotY = (o.rotY || 0) + 18; });
+      }
       notes.push('torsión helicoidal');
     }
     if (has('erosion', 'fractura', 'organico', 'rugoso')) {
       warpUnlocked(`pMod += vec3((atFbm(pMod * 2.8) - 0.5) * 0.08);`);
+      const targetZ = nextZones.find(z => !z.locked && z.visible !== false && Array.isArray(z.ops));
+      if (targetZ) targetZ.ops.push({ op: 'erosion', mode: 'cracks', strength: 0.045, freq: 5.5 });
       notes.push('erosión fractal orgánica');
+    }
+    if (has('capa', 'tela', 'manto', 'viento', 'bandera', 'mantel')) {
+      const hasMatter = nextZones.some(z => Array.isArray(z.ops) && z.ops.length > 0);
+      if (hasMatter && nextZones.length < 6) {
+        nextZones.push({
+          id: 'tela_co', name: 'Tela Física al Viento', locked: false, visible: true,
+          material: { albedo: [0.68, 0.14, 0.18], metallic: 0.0, roughness: 0.78, detailKind: 'tela' },
+          ops: [{ op: 'cloth', center: [0, 1.95, 0.05], size: [1.35, 1.45], pins: 'topEdge', wind: [0.35, 0.04, 0.25], gravity: 1.0, thickness: 0.032 }]
+        });
+        notes.push('simulación física de tela añadida');
+      }
     }
     if (has('hueco', 'perfora', 'portal', 'agujero')) {
       for (const z of nextZones) {
         if (z.locked || z.visible === false || /espejo|dunas|estanque|avenida|suelo/i.test(z.id)) continue;
-        z.glsl += `\natCarve(bestD, length(p.xy - vec2(0.0, 1.45)) - 0.42, 0.06);`;
-        notes.push('tallado booleano de portal');
-        break;
+        if (Array.isArray(z.ops) && z.ops.length > 0) {
+          z.ops.push({ op: 'skeleton', subtract: true, branches: [[[0, 1.35, -0.9, 0.34], [0, 1.35, 0.9, 0.34]]], skinBlend: 0.04 });
+          notes.push('tallado hueco de túnel');
+          break;
+        }
+        if (z.glsl) {
+          z.glsl += `\natCarve(bestD, length(p.xy - vec2(0.0, 1.45)) - 0.42, 0.06);`;
+          notes.push('tallado booleano de portal');
+          break;
+        }
       }
     }
 
@@ -9866,12 +11066,15 @@ RECETARIO DEL ESCULTOR REALISTA (prioridad sobre la ornamentación):
       notes.push('desenfoque DoF cinematográfico');
     }
 
-    // If user wrote an open poetic instruction with no exact keyword hit, create an inspired poetic accent wave
     if (notes.length === 0) {
       let idxUnlock = nextZones.findIndex(z => !z.locked && z.visible !== false && !/espejo|dunas|estanque|avenida|suelo/i.test(z.id));
       if (idxUnlock >= 0) {
         const z = nextZones[idxUnlock];
-        z.glsl += `\nfloat at_evo = atSdTorus((p - vec3(0.0, 2.05, 0.0)).xzy, 1.15, 0.028);\nMaterial at_em = atMakeMat(vec3(0.95, 0.98, 1.0), 0.9, 0.04, 0.0, 1.5, 0.9, 0.9, vec3(0.32, 0.85, 1.0) * 9.0);\natAdd(bestD, bestM, at_evo, at_em);`;
+        if (Array.isArray(z.ops) && z.ops.length > 0) {
+          z.ops.push({ op: 'erosion', mode: 'organic', strength: 0.025, freq: 6.0 });
+        } else if (z.glsl) {
+          z.glsl += `\nfloat at_evo = atSdTorus((p - vec3(0.0, 2.05, 0.0)).xzy, 1.15, 0.028);\nMaterial at_em = atMakeMat(vec3(0.95, 0.98, 1.0), 0.9, 0.04, 0.0, 1.5, 0.9, 0.9, vec3(0.32, 0.85, 1.0) * 9.0);\natAdd(bestD, bestM, at_evo, at_em);`;
+        }
       }
       nextCam.yaw = +((nextCam.yaw || 0.45) + 0.18).toFixed(2);
       nextEnv.bloomInt = Math.min(1.15, +((nextEnv.bloomInt ?? 0.65) + 0.10).toFixed(2));
@@ -9890,8 +11093,8 @@ RECETARIO DEL ESCULTOR REALISTA (prioridad sobre la ornamentación):
       summary: `Co-creación aplicada (${notes.join(' · ')})`,
       directions: [
         { label: '🔒 Bloquear & Refinar Luz', prompt: 'sube el bloom y enfoque cinematográfico DoF' },
-        { label: '🌀 Torsión + Estructuras', prompt: 'retuerce las formas desbloqueadas y añade monolitos satélites' },
-        { label: '🌟 Corona Astral Dorada', prompt: 'añade un anillo astral de oro brillante y niebla dorada' }
+        { label: '🧣 Añadir Tela al Viento', prompt: 'añade una tela física al viento sobre la escultura' },
+        { label: '✨ Oro 24K + Erosión', prompt: 'baña en oro brillante con erosión orgánica y niebla' }
       ]
     };
   }
@@ -9899,9 +11102,9 @@ RECETARIO DEL ESCULTOR REALISTA (prioridad sobre la ornamentación):
   async function callGeminiAtelierGenesis(prompt, realitySheet = null) {
     const memories = retrieveRelevantMemories(prompt, 2);
     let userText = `Obra solicitada por el co-creador: "${prompt}".
-Diseña una obra de arte 3D matemática sin límites (Movimientos I + II):
-- visionRecipe (colores hex + tema) y visionSvg opcional (SVG artístico simple 256x256 que refuerza cielo y horizonte)
-- zones: entre 3 y 4 zonas independientes con código GLSL ES 3.00 puro válido para void atZone_k(vec3 p, inout float bestD, inout Material bestM)
+Diseña una obra 3D realista mediante el TALLER PURO DE MATERIA (cero primitivas sueltas, cero modelos externos, sin escribir GLSL salvo agua opcional):
+- visionRecipe (paleta + atmósfera HDR) y visionSvg opcional (256x256)
+- zones: 3 a 5 zonas bloqueables donde cada zona trae "material" PBR físico real + "ops" combinando las 5 herramientas (silhouette3 con front/side/top de 10-22 puntos, skeleton con ramas [x,y,z,r], lathe/extrude, cloth física, growth orgánico y erosion)
 - environment + camera encuadrada impecablemente + critiqueNote inicial + 3 directions sugeridas.`;
     if (realitySheet) {
       userText += `\nFICHA DE REALIDAD (obligatoria: dimensiones, proporciones, siluetas, rasgos y materiales reales a respetar):\n${JSON.stringify(realitySheet)}`;
@@ -10070,6 +11273,21 @@ Estado actual de las zonas:\n${JSON.stringify(atelier.zones)}`
     return `Nota ${sc.overall}/100 · ` + EYES_CRITERIA.map(k => `${EYES_CRITERIA_LABEL[k]} ${sc[k] ?? '–'}`).join(' · ');
   }
 
+  function mergeAtelierZonePayload(existing, incoming) {
+    const hasOps = Array.isArray(incoming.ops) && incoming.ops.length > 0;
+    const hasGlsl = typeof incoming.glsl === 'string' && incoming.glsl.trim().length > 0;
+    if (!hasOps && !hasGlsl && !incoming.material) return existing;
+    return {
+      id: existing.id,
+      name: incoming.name || existing.name,
+      locked: false,
+      visible: existing.visible !== false,
+      material: incoming.material || existing.material,
+      ops: hasOps ? incoming.ops : existing.ops,
+      glsl: hasGlsl ? incoming.glsl : (hasOps ? '' : (existing.glsl || ''))
+    };
+  }
+
   // Closed loop: evaluate → fix → re-evaluate. Never regresses: restores best-scored version at the end.
   async function runSculptorEyesLoop(sheet) {
     const maxRounds = Math.max(1, aiState.eyesRounds || 3);
@@ -10110,7 +11328,7 @@ Estado actual de las zonas:\n${JSON.stringify(atelier.zones)}`
       const nextZ = [...prevZ];
       (crit.zones || []).forEach(cz => {
         const idx = nextZ.findIndex(pz => pz.id === cz.id);
-        if (idx >= 0 && !nextZ[idx].locked && cz.glsl) nextZ[idx] = { ...nextZ[idx], name: cz.name || nextZ[idx].name, glsl: cz.glsl };
+        if (idx >= 0 && !nextZ[idx].locked) nextZ[idx] = mergeAtelierZonePayload(nextZ[idx], cz);
       });
       applyAtelierRuntime({
         ...state.atelier,
@@ -10632,8 +11850,9 @@ Estado actual de las zonas:\n${JSON.stringify(atelier.zones)}`
         paletteHex: vision.paletteHex
       });
 
-      setAiProgress(42, '🧱 Movimiento II: Escultura Matemática GLSL libre…');
-      showAiStatus(`🧱 Movimiento II: compilando ${(bp.zones || []).length} zonas SDF en GPU…`, 'info');
+      setAiProgress(42, '🧱 Movimiento II: Esculpiendo materia 3D pura…');
+      const hasMatterOps = (bp.zones || []).some(z => Array.isArray(z.ops) && z.ops.length > 0);
+      showAiStatus(hasMatterOps ? `🧱 Movimiento II: horneando ${(bp.zones || []).length} zonas de taller puro…` : `🧱 Movimiento II: compilando ${(bp.zones || []).length} zonas en GPU…`, 'info');
       await new Promise(r => setTimeout(r, 60));
 
       compileAtelierToGPU(state.atelier);
@@ -10643,8 +11862,8 @@ Estado actual de las zonas:\n${JSON.stringify(atelier.zones)}`
       snapshotAtelierVersion('v1');
       const v1Shot = captureViewportJpeg(320, 0.78);
       appendDiaryEntry({
-        movement: 'MOV. II · ESCULTURA GLSL (v1)',
-        note: `${bp.critiqueNote} (${(bp.zones || []).length} zonas · ${state.render.compileMs}ms).`,
+        movement: hasMatterOps ? 'MOV. II · TALLER DE MATERIA (v1)' : 'MOV. II · ESCULTURA GLSL (v1)',
+        note: `${bp.critiqueNote} (${(bp.zones || []).length} zonas · ${hasMatterOps ? atelierMatterInfo() : state.render.compileMs}ms).`,
         thumbDataUrl: v1Shot ? v1Shot.dataUrl : ''
       });
       syncUI();
@@ -10719,17 +11938,18 @@ Estado actual de las zonas:\n${JSON.stringify(atelier.zones)}`
             merged.push(pz);
           } else {
             const upd = incoming.find(iz => iz && iz.id === pz.id && !lockedById.has(iz.id));
-            if (upd && upd.glsl) {
-              merged.push({ id: pz.id, name: upd.name || pz.name, locked: false, visible: pz.visible !== false, glsl: upd.glsl });
-            } else {
-              merged.push(pz);
-            }
+            merged.push(upd ? mergeAtelierZonePayload(pz, upd) : pz);
           }
         }
         for (const iz of incoming) {
-          if (!iz || !iz.id || !iz.glsl || lockedById.has(iz.id)) continue;
+          if (!iz || !iz.id || lockedById.has(iz.id)) continue;
+          const hasGeo = (Array.isArray(iz.ops) && iz.ops.length > 0) || (typeof iz.glsl === 'string' && iz.glsl.trim().length > 0);
+          if (!hasGeo) continue;
           if (!merged.some(mz => mz.id === iz.id) && merged.length < 6) {
-            merged.push({ id: iz.id, name: iz.name || iz.id, locked: false, visible: true, glsl: iz.glsl });
+            merged.push({
+              id: iz.id, name: iz.name || iz.id, locked: false, visible: true,
+              material: iz.material, ops: Array.isArray(iz.ops) ? iz.ops : undefined, glsl: iz.glsl || ''
+            });
           }
         }
 
@@ -10742,7 +11962,7 @@ Estado actual de las zonas:\n${JSON.stringify(atelier.zones)}`
           visionMix: res.visionMix ?? state.atelier.visionMix,
           directions: res.directions || state.atelier.directions
         });
-        setAiProgress(64, '🧱 Compilando shader dinámico + auto-reparación…');
+        setAiProgress(64, '🧱 Esculpiendo materia y actualizando motor…');
         await compileAtelierWithAutoRepair(state.atelier, prevZones);
         state.dirtyScene = true;
         resetAccum();
@@ -10756,7 +11976,7 @@ Estado actual de las zonas:\n${JSON.stringify(atelier.zones)}`
           directions: res.directions
         });
         syncUI(); SFX.sparkle();
-        showAiStatus(`${res.changesSummary || 'Obra evolucionada'} (${state.render.compileMs}ms)`, 'ok');
+        showAiStatus(`${res.changesSummary || 'Obra evolucionada'} (${atelierMatterInfo()}ms)`, 'ok');
         finishAiProgress(`✓ ${state.atelier.versions[state.atelier.currentVer].label} lista`);
         return;
       }
@@ -10769,8 +11989,8 @@ Estado actual de las zonas:\n${JSON.stringify(atelier.zones)}`
         showAiStatus('📐 Estudiando cómo es de verdad lo que pides antes de esculpir…', 'info');
         realitySheet = await callGeminiRealitySheet(prompt).catch(() => null);
       }
-      setAiProgress(16, `🎨 Mov. I (${aiState.model}): Concibiendo Visión + GLSL…`);
-      showAiStatus(`🎨 ${aiState.model} concibiendo obra libre sin límites…`, 'info');
+      setAiProgress(16, `🎨 Mov. I (${aiState.model}): Concibiendo Visión + Taller Puro…`);
+      showAiStatus(`🎨 ${aiState.model} diseñando siluetas, esqueleto y física…`, 'info');
       const gen = await callGeminiAtelierGenesis(prompt, realitySheet);
 
       const vision = paintConceptVisionCanvas(gen.visionRecipe || {}, gen.visionSvg || '');
@@ -10779,6 +11999,8 @@ Estado actual de las zonas:\n${JSON.stringify(atelier.zones)}`
         name: z.name || `Zona ${i + 1}`,
         locked: false,
         visible: true,
+        material: z.material,
+        ops: Array.isArray(z.ops) ? z.ops : undefined,
         glsl: z.glsl || ''
       }));
 
@@ -10823,7 +12045,8 @@ Estado actual de las zonas:\n${JSON.stringify(atelier.zones)}`
         });
       }
 
-      setAiProgress(52, '🧱 Mov. II: Compilando escultura matemática en GPU…');
+      const hasMatter = (state.atelier.zones || []).some(z => Array.isArray(z.ops) && z.ops.length > 0);
+      setAiProgress(52, hasMatter ? '🧱 Mov. II: Esculpiendo materia 3D pura…' : '🧱 Mov. II: Compilando escultura en GPU…');
       await compileAtelierWithAutoRepair(state.atelier);
       state.dirtyScene = true;
       resetAccum();
@@ -10831,8 +12054,8 @@ Estado actual de las zonas:\n${JSON.stringify(atelier.zones)}`
       snapshotAtelierVersion('v1');
       const v1Shot = captureViewportJpeg(320, 0.78);
       appendDiaryEntry({
-        movement: 'MOV. II · ESCULTURA GLSL (v1)',
-        note: `${gen.critiqueNote || 'Primera maqueta matemática renderizada.'} (${state.atelier.zones.length} zonas · ${state.render.compileMs}ms)`,
+        movement: hasMatter ? 'MOV. II · TALLER DE MATERIA (v1)' : 'MOV. II · ESCULTURA GLSL (v1)',
+        note: `${gen.critiqueNote || 'Primera maqueta esculpida.'} (${state.atelier.zones.length} zonas · ${hasMatter ? atelierMatterInfo() : state.render.compileMs}ms)`,
         thumbDataUrl: v1Shot ? v1Shot.dataUrl : ''
       });
       syncUI();
