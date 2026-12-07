@@ -1119,6 +1119,10 @@
                   📓 <span id="diaryCountBadge">0</span>
                 </button>
 
+                <button type="button" id="btnEyesCompareRef" title="Escultor con Ojos: comparar y puntuar contra tu imagen de referencia (si has subido una)" class="cp-btn">
+                  🎯 <span>Comparar</span>
+                </button>
+
                 <button type="button" id="btnQuickSign" title="Firmar y sellar la obra actual cuando alcances tu objetivo" class="cp-btn on-gold hidden">
                   ✒️ <span>Firmar</span>
                 </button>
@@ -7330,6 +7334,9 @@ void main() {
     buildMode: 'atelier', // 'atelier' (default: Orquesta Mixta GLSL + Visión + Diario) | 'slices' | 'primitives'
     persona: 'director',
     visionPolish: true,
+    eyesCompareRef: false,
+    eyesRounds: 3,
+    eyesTargetScore: 80,
     busy: false,
     lastPrompt: '',
     lastMode: 'auto',
@@ -8981,7 +8988,19 @@ REGLAS ESTRICTAS GLSL ES 3.00 (SI FALLAN NO COMPILA):
 1. TODO literal flotante DEBE llevar punto decimal (ej. 1.0, 0.0, 2.5, NUNCA vec3(1) sino vec3(1.0), NUNCA pow(x, 2) sino x*x o pow(max(x, 0.001), 2.0)).
 2. Usa variables locales vec3 q = p; para transformar coordenadas; NUNCA uses while ni #directives ni nombres reservados.
 3. Si hideStudioFloor es true, incluye una zona de suelo o espejo acotada radialmente: float d = max(p.y - h, length(p.xz) - 11.5); para que la escultura repose sobre el suelo dentro de y >= 0.
-4. Genera entre 3 y 5 zonas bien separadas conceptualmente para que el usuario pueda bloquear partes individuales (🔒) y co-crear contigo sin límites.`;
+4. Genera entre 3 y 5 zonas bien separadas conceptualmente para que el usuario pueda bloquear partes individuales (🔒) y co-crear contigo sin límites.
+
+RECETARIO DEL ESCULTOR REALISTA (prioridad sobre la ornamentación):
+- ESCALA: 1 unidad = 1 metro. Respeta las dimensiones reales de la FICHA DE REALIDAD si se proporciona; el objeto principal debe apoyar en y=0 y caber en |x|,|z| <= 11 y y <= 4.3 (escala uniforme si hace falta).
+- SILUETA PRIMERO: modela la masa global con campos fusionados (atSmin con k 0.05-0.4) de formas elipsoidales/redondeadas; nunca dejes uniones duras salvo en objetos manufacturados.
+- PROPORCIONES: deriva cada parte de la altura total (ej. cabeza = 1/7.5 de figura humana, asa de taza = 0.6 de su altura); escribe esas proporciones como constantes nombradas.
+- TALLADO: huecos, cuencas y ranuras con atCarve/atSmax en vez de añadir piezas.
+- DETALLE SUPERFICIAL: añade relieve sutil restando atFbm(q*frecuencia)*amplitud con amplitud <= 0.02 en objetos lisos y 0.03-0.12 en piedra/corteza; atRidge para erosión.
+- SIMETRÍA: usa q.x = abs(q.x) para objetos bilaterales; atPolarRep para radiales (pétalos, columnas).
+- ORGÁNICO: deforma el dominio (q += 0.08*vec3(atNoise3(q*2.0))) antes de evaluar para romper la perfección geométrica.
+- MATERIALES REALES: metal pulido (metallic 1.0, rough 0.05-0.2), cerámica esmaltada (rough 0.1, clearcoat 0.8), madera (rough 0.55-0.75, albedo marrón 0.25-0.45), piedra (rough 0.8-0.95), vidrio (transmission 0.95, ior 1.5, rough 0.0-0.03), agua (ior 1.33), piel (albedo cálido, rough 0.45). Albedos entre 0.03 y 0.9: nada puro negro o puro blanco.
+- CONTENCIÓN: limita emisión a acentos; el realismo viene de luz natural, no de neón.
+- COHERENCIA DE CRÍTICA: cuando recibas puntuaciones, corrige primero el criterio con menor nota.`;
   }
 
   function paintConceptVisionCanvas(recipe = {}, visionSvg = '') {
@@ -9877,13 +9896,16 @@ REGLAS ESTRICTAS GLSL ES 3.00 (SI FALLAN NO COMPILA):
     };
   }
 
-  async function callGeminiAtelierGenesis(prompt) {
+  async function callGeminiAtelierGenesis(prompt, realitySheet = null) {
     const memories = retrieveRelevantMemories(prompt, 2);
     let userText = `Obra solicitada por el co-creador: "${prompt}".
 Diseña una obra de arte 3D matemática sin límites (Movimientos I + II):
 - visionRecipe (colores hex + tema) y visionSvg opcional (SVG artístico simple 256x256 que refuerza cielo y horizonte)
 - zones: entre 3 y 4 zonas independientes con código GLSL ES 3.00 puro válido para void atZone_k(vec3 p, inout float bestD, inout Material bestM)
 - environment + camera encuadrada impecablemente + critiqueNote inicial + 3 directions sugeridas.`;
+    if (realitySheet) {
+      userText += `\nFICHA DE REALIDAD (obligatoria: dimensiones, proporciones, siluetas, rasgos y materiales reales a respetar):\n${JSON.stringify(realitySheet)}`;
+    }
     if (memories.length > 0) {
       userText += `\nObras previas apreciadas por el usuario:\n${JSON.stringify(memories.map(m => ({ title: m.title, tags: m.tags })))}`;
     }
@@ -9922,6 +9944,197 @@ Devuelve el array actualizado de "zones" libres + nuevas zonas, cámara/entorno 
     }];
     if (shot) parts.push({ inlineData: { mimeType: 'image/jpeg', data: shot.base64 } });
     return callGeminiRaw(parts, GEMINI_ATELIER_CRITIQUE_SCHEMA, 0.72, false, buildAtelierSystemInstruction());
+  }
+
+  // =========================================================================
+  // ESCULTOR CON OJOS — Ficha de realidad + 3 vistas + nota objetiva + bucle
+  // =========================================================================
+  const GEMINI_REALITY_SHEET_SCHEMA = {
+    type: 'OBJECT',
+    required: ['subject', 'dimensionsM', 'proportions', 'mustHave', 'materials'],
+    properties: {
+      subject: { type: 'STRING' },
+      dimensionsM: {
+        type: 'OBJECT',
+        properties: { width: { type: 'NUMBER' }, height: { type: 'NUMBER' }, depth: { type: 'NUMBER' } }
+      },
+      sceneScale: { type: 'NUMBER' },
+      proportions: { type: 'ARRAY', items: { type: 'STRING' } },
+      silhouetteFront: { type: 'STRING' },
+      silhouetteSide: { type: 'STRING' },
+      silhouetteTop: { type: 'STRING' },
+      mustHave: { type: 'ARRAY', items: { type: 'STRING' } },
+      materials: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            part: { type: 'STRING' }, albedoHex: { type: 'STRING' },
+            metallic: { type: 'NUMBER' }, roughness: { type: 'NUMBER' },
+            transmission: { type: 'NUMBER' }, ior: { type: 'NUMBER' }
+          }
+        }
+      }
+    }
+  };
+
+  const EYES_CRITERIA = ['silhouette', 'proportions', 'detail', 'materials', 'light'];
+  const EYES_CRITERIA_LABEL = { silhouette: 'Silueta', proportions: 'Proporción', detail: 'Detalle', materials: 'Materiales', light: 'Luz' };
+
+  const GEMINI_EYES_CRITIQUE_SCHEMA = {
+    ...GEMINI_ATELIER_CRITIQUE_SCHEMA,
+    required: ['scores', 'critiqueNote', 'changesSummary', 'directions'],
+    properties: {
+      ...GEMINI_ATELIER_CRITIQUE_SCHEMA.properties,
+      scores: {
+        type: 'OBJECT',
+        required: [...EYES_CRITERIA, 'overall'],
+        properties: Object.fromEntries([...EYES_CRITERIA, 'overall'].map(k => [k, { type: 'INTEGER' }]))
+      },
+      fixes: { type: 'ARRAY', items: { type: 'STRING' } }
+    }
+  };
+
+  const sleepMs = (ms) => new Promise(r => setTimeout(r, ms));
+
+  // Free-tier friendly: one retry with backoff on rate limit / overload.
+  async function callGeminiEyesSafe(parts, schema, temp) {
+    try {
+      return await callGeminiRaw(parts, schema, temp, false, buildAtelierSystemInstruction());
+    } catch (err) {
+      if (!/\((429|500|503)\)/.test(String(err?.message || ''))) throw err;
+      showAiStatus('⏳ Cupo gratuito saturado: reintentando en 12 s…', 'info');
+      await sleepMs(12000);
+      return callGeminiRaw(parts, schema, temp, false, buildAtelierSystemInstruction());
+    }
+  }
+
+  async function callGeminiRealitySheet(prompt) {
+    const parts = [{
+      text: `FICHA DE REALIDAD previa a esculpir "${prompt}".
+Actúa como experto documentalista del objeto/escena real. Devuelve: dimensiones reales en metros, sceneScale (factor uniforme para que quepa en 4.3 m de alto y 22 m de ancho; 1.0 si ya cabe), 4-8 proporciones clave relativas a la altura total, descripción precisa de silueta frontal, lateral y cenital, 4-8 rasgos imprescindibles para reconocerlo, y materiales reales por parte con valores PBR físicos.`
+    }];
+    if (aiState.refImage) parts.push({ inlineData: { mimeType: 'image/jpeg', data: aiState.refImage.base64 } });
+    return callGeminiEyesSafe(parts, GEMINI_REALITY_SHEET_SCHEMA, 0.3);
+  }
+
+  // Render & capture 3 orthogonal-ish views, restoring the user's camera afterwards.
+  async function captureAtelierMultiView() {
+    if (!gl || gl.isContextLost()) return [];
+    const saved = JSON.parse(JSON.stringify(state.cam));
+    const views = [
+      { label: 'frontal', yaw: 0.0, pitch: 0.08 },
+      { label: 'lateral', yaw: Math.PI * 0.5, pitch: 0.08 },
+      { label: 'superior', yaw: 0.35, pitch: 1.05 }
+    ];
+    const shots = [];
+    try {
+      for (const v of views) {
+        state.cam.yaw = v.yaw;
+        state.cam.pitch = v.pitch;
+        if ('aperture' in state.cam) state.cam.aperture = 0.0;
+        state.dirtyScene = true;
+        resetAccum();
+        await renderAtelierPreviewPasses(3);
+        const s = captureViewportJpeg(384, 0.80);
+        if (s) shots.push({ ...s, label: v.label });
+      }
+    } finally {
+      Object.assign(state.cam, saved);
+      state.dirtyScene = true;
+      resetAccum();
+      if (gl && !gl.isContextLost()) uploadSceneUniforms();
+    }
+    return shots;
+  }
+
+  async function callGeminiEyesCritique(atelier, sheet, shots, round, maxRounds) {
+    const useRef = Boolean(aiState.eyesCompareRef && aiState.refImage);
+    const lockedIds = (atelier.zones || []).filter(z => z.locked).map(z => z.id);
+    const parts = [{
+      text: `ESCULTOR CON OJOS — RONDA ${round}/${maxRounds} de "${atelier.title}".
+Recibes ${shots.length} vistas renderizadas (${shots.map(s => s.label).join(', ')})${useRef ? ' y, al final, la IMAGEN DE REFERENCIA OBJETIVO del usuario' : ''}.
+${sheet ? `FICHA DE REALIDAD (vara de medir):\n${JSON.stringify(sheet)}` : ''}
+1) Puntúa de 0 a 100, siendo implacable, cuánto se parece la escultura ${useRef ? 'a la imagen de referencia' : 'al objeto real de la ficha'} en: silhouette, proportions, detail, materials, light; y overall (media ponderada, silueta y proporción pesan doble).
+2) "fixes": lista concreta de correcciones geométricas/materiales ordenadas de mayor a menor impacto, empezando por el criterio peor puntuado.
+3) Devuelve "zones" reescritas aplicando esas correcciones SOLO en zonas no bloqueadas (bloqueadas, NO tocar: ${JSON.stringify(lockedIds)}). Mantén los mismos id. No cambies la cámara.
+Estado actual de las zonas:\n${JSON.stringify(atelier.zones)}`
+    }];
+    shots.forEach(s => parts.push({ inlineData: { mimeType: 'image/jpeg', data: s.base64 } }));
+    if (useRef) parts.push({ inlineData: { mimeType: 'image/jpeg', data: aiState.refImage.base64 } });
+    return callGeminiEyesSafe(parts, GEMINI_EYES_CRITIQUE_SCHEMA, 0.5);
+  }
+
+  function formatEyesScores(sc) {
+    if (!sc) return '';
+    return `Nota ${sc.overall}/100 · ` + EYES_CRITERIA.map(k => `${EYES_CRITERIA_LABEL[k]} ${sc[k] ?? '–'}`).join(' · ');
+  }
+
+  // Closed loop: evaluate → fix → re-evaluate. Never regresses: restores best-scored version at the end.
+  async function runSculptorEyesLoop(sheet) {
+    const maxRounds = Math.max(1, aiState.eyesRounds || 3);
+    const target = aiState.eyesTargetScore || 80;
+    let best = { score: -1, verIdx: state.atelier.currentVer ?? 0 };
+
+    for (let round = 1; round <= maxRounds + 1; round++) {
+      if (atelierInterruptRequested) break;
+      const isFinalEval = round === maxRounds + 1;
+      setAiProgress(Math.min(96, 70 + round * 6), `👁 Escultor con Ojos: mirando 3 vistas (ronda ${Math.min(round, maxRounds)}/${maxRounds})…`);
+      showAiStatus(`👁 Ronda ${Math.min(round, maxRounds)}/${maxRounds}: renderizando vistas frontal, lateral y superior…`, 'info');
+      const shots = await captureAtelierMultiView();
+      if (shots.length === 0) break;
+
+      let crit = null;
+      try {
+        crit = await callGeminiEyesCritique(state.atelier, sheet, shots, Math.min(round, maxRounds), maxRounds);
+      } catch (err) {
+        appendDiaryEntry({ movement: '👁 ESCULTOR CON OJOS', note: `Crítica interrumpida: ${err.message}` });
+        break;
+      }
+      const score = clampNum(crit?.scores?.overall, 0, 100, 0);
+      const curVer = state.atelier.versions?.[state.atelier.currentVer];
+      if (curVer) curVer.score = score;
+      if (score > best.score) best = { score, verIdx: state.atelier.currentVer ?? 0 };
+
+      const reached = score >= target;
+      appendDiaryEntry({
+        movement: `👁 OJOS · ${curVer?.label || 'v?'} · ${score}/100`,
+        note: `${formatEyesScores(crit.scores)}. ${crit.critiqueNote || ''}${(crit.fixes || []).length ? ` Correcciones: ${crit.fixes.slice(0, 3).join('; ')}.` : ''}`,
+        thumbDataUrl: shots[0].dataUrl,
+        directions: crit.directions
+      });
+      if (reached || isFinalEval || atelierInterruptRequested) break;
+
+      // Apply corrections to unlocked zones only.
+      const prevZ = JSON.parse(JSON.stringify(state.atelier.zones || []));
+      const nextZ = [...prevZ];
+      (crit.zones || []).forEach(cz => {
+        const idx = nextZ.findIndex(pz => pz.id === cz.id);
+        if (idx >= 0 && !nextZ[idx].locked && cz.glsl) nextZ[idx] = { ...nextZ[idx], name: cz.name || nextZ[idx].name, glsl: cz.glsl };
+      });
+      applyAtelierRuntime({
+        ...state.atelier,
+        zones: nextZ,
+        environment: crit.environment || state.atelier.environment,
+        mistDensity: crit.mistDensity ?? state.atelier.mistDensity,
+        visionMix: crit.visionMix ?? state.atelier.visionMix,
+        directions: crit.directions || state.atelier.directions
+      });
+      setAiProgress(Math.min(96, 73 + round * 6), `🧱 Aplicando correcciones (ronda ${round})…`);
+      await compileAtelierWithAutoRepair(state.atelier, prevZ);
+      state.dirtyScene = true;
+      resetAccum();
+      await renderAtelierPreviewPasses(3);
+      snapshotAtelierVersion(`v${(state.atelier.versions || []).length + 1}`);
+      syncUI();
+      await sleepMs(1500); // breathing room for free-tier rate limits
+    }
+
+    if (best.score >= 0 && best.verIdx !== state.atelier.currentVer && state.atelier.versions?.[best.verIdx]) {
+      restoreAtelierVersion(best.verIdx);
+      appendDiaryEntry({ movement: '🏆 MEJOR VERSIÓN', note: `Restaurada ${state.atelier.versions[best.verIdx].label} (${best.score}/100): la última ronda no la superó.` });
+    }
+    return best;
   }
 
   async function repairGlslZoneWithGemini(brokenZone, glError) {
@@ -10550,9 +10763,15 @@ Devuelve el array actualizado de "zones" libres + nuevas zonas, cámara/entorno 
 
       // ONLINE GENESIS (Movements I -> II -> III)
       pushHistory();
+      let realitySheet = null;
+      if (aiState.visionPolish) {
+        setAiProgress(8, '📐 Ficha de realidad: documentando proporciones y materiales reales…');
+        showAiStatus('📐 Estudiando cómo es de verdad lo que pides antes de esculpir…', 'info');
+        realitySheet = await callGeminiRealitySheet(prompt).catch(() => null);
+      }
       setAiProgress(16, `🎨 Mov. I (${aiState.model}): Concibiendo Visión + GLSL…`);
       showAiStatus(`🎨 ${aiState.model} concibiendo obra libre sin límites…`, 'info');
-      const gen = await callGeminiAtelierGenesis(prompt);
+      const gen = await callGeminiAtelierGenesis(prompt, realitySheet);
 
       const vision = paintConceptVisionCanvas(gen.visionRecipe || {}, gen.visionSvg || '');
       const zones = (gen.zones || []).slice(0, 6).map((z, i) => ({
@@ -10595,6 +10814,14 @@ Devuelve el array actualizado de "zones" libres + nuevas zonas, cámara/entorno 
         thumbDataUrl: vision.dataUrl,
         paletteHex: vision.paletteHex
       });
+      if (realitySheet) {
+        state.atelier.realitySheet = realitySheet;
+        const dm = realitySheet.dimensionsM || {};
+        appendDiaryEntry({
+          movement: '📐 FICHA DE REALIDAD',
+          note: `${realitySheet.subject || prompt}: ${dm.width ?? '?'}×${dm.height ?? '?'}×${dm.depth ?? '?'} m. Rasgos clave: ${(realitySheet.mustHave || []).slice(0, 5).join(', ')}.`
+        });
+      }
 
       setAiProgress(52, '🧱 Mov. II: Compilando escultura matemática en GPU…');
       await compileAtelierWithAutoRepair(state.atelier);
@@ -10610,45 +10837,14 @@ Devuelve el array actualizado de "zones" libres + nuevas zonas, cámara/entorno 
       });
       syncUI();
 
+      let eyesBest = null;
       if (!atelierInterruptRequested && aiState.visionPolish) {
-        setAiProgress(78, '👁 Mov. III: Autocrítica multimodal en caballete…');
-        showAiStatus('👁 Mov. III: la IA observa su propio render y refina v2…', 'info');
-        const crit = await callGeminiAtelierSelfCritique(state.atelier, captureViewportJpeg(512, 0.82)).catch(() => null);
-        if (crit && !atelierInterruptRequested) {
-          const prevZ = JSON.parse(JSON.stringify(state.atelier.zones || []));
-          const nextZ = [...prevZ];
-          (crit.zones || []).forEach(cz => {
-            const idx = nextZ.findIndex(pz => pz.id === cz.id);
-            if (idx >= 0 && !nextZ[idx].locked && cz.glsl) {
-              nextZ[idx] = { ...nextZ[idx], name: cz.name || nextZ[idx].name, glsl: cz.glsl };
-            }
-          });
-          applyAtelierRuntime({
-            ...state.atelier,
-            zones: nextZ,
-            camera: crit.camera || state.atelier.camera,
-            environment: crit.environment || state.atelier.environment,
-            mistDensity: crit.mistDensity ?? state.atelier.mistDensity,
-            visionMix: crit.visionMix ?? state.atelier.visionMix,
-            directions: crit.directions || state.atelier.directions
-          });
-          await compileAtelierWithAutoRepair(state.atelier, prevZ);
-          state.dirtyScene = true;
-          resetAccum();
-          await renderAtelierPreviewPasses(4);
-          snapshotAtelierVersion('v2');
-          const v2Shot = captureViewportJpeg(320, 0.82);
-          appendDiaryEntry({
-            movement: 'MOV. III · AUTOCRÍTICA (v2)',
-            note: `${crit.critiqueNote} (${crit.changesSummary})`,
-            thumbDataUrl: v2Shot ? v2Shot.dataUrl : '',
-            directions: crit.directions
-          });
-        }
+        eyesBest = await runSculptorEyesLoop(realitySheet);
       }
       syncUI(); SFX.sparkle();
-      showAiStatus(`🎨 "${state.atelier.title}" lista · Comenta para co-crear o pulsa ✒️ Firmar`, 'ok');
-      finishAiProgress(`✓ Obra v${(state.atelier.currentVer ?? 0) + 1} lista`);
+      const scoreTag = eyesBest && eyesBest.score >= 0 ? ` · nota ${eyesBest.score}/100` : '';
+      showAiStatus(`🎨 "${state.atelier.title}" lista${scoreTag} · Comenta para co-crear o pulsa ✒️ Firmar`, 'ok');
+      finishAiProgress(`✓ Obra v${(state.atelier.currentVer ?? 0) + 1} lista${scoreTag}`);
     } finally {
       if (btnInt) btnInt.classList.add('hidden');
     }
@@ -11709,6 +11905,13 @@ Estado JSON actual:\n${JSON.stringify(snapshot)}`
     e.currentTarget.classList.toggle('on', aiState.visionPolish);
     SFX.select();
     showToast(aiState.visionPolish ? '👁 Visión + Auto-Pulido activado' : '👁 Modo 1 pasada rápida');
+  });
+  document.getElementById('btnEyesCompareRef')?.addEventListener('click', (e) => {
+    aiState.eyesCompareRef = !aiState.eyesCompareRef;
+    e.currentTarget.classList.toggle('on', aiState.eyesCompareRef);
+    SFX.select();
+    if (aiState.eyesCompareRef && !aiState.refImage) showToast('🎯 Comparación activada: sube una imagen con 🖼 Ref para usarla como objetivo');
+    else showToast(aiState.eyesCompareRef ? '🎯 El escultor se puntuará contra tu referencia' : '🎯 Comparación con referencia desactivada');
   });
   document.getElementById('btnAiRemember').addEventListener('click', () => rememberCurrentScene());
   document.getElementById('btnSaveCurrentFromModal').addEventListener('click', () => rememberCurrentScene());
